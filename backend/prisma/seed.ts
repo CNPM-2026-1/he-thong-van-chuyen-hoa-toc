@@ -47,7 +47,7 @@ const DRIVERS = [
 ];
 
 const PRICE_RULES = [
-  { id: '88888888-8888-4888-8888-888888888888', routeId: '33333333-3333-4333-8333-333333333333', baseFeeVnd: 30000, pricePerKgVnd: 12000, expressMultiplier: 1.5, codFeeVnd: 10000, effectiveFrom: new Date('2026-11-01T00:00:00Z'), effectiveTo: new Date('2026-12-01T00:00:00Z') },
+  { id: '88888888-8888-4888-8888-888888888888', routeId: '33333333-3333-4333-8333-333333333333', baseFeeVnd: 30000, pricePerKgVnd: 12000, expressMultiplier: 1.5, codFeeVnd: 10000, effectiveFrom: new Date('2026-11-01T00:00:00Z'), effectiveTo: null },
   { id: '89898989-8989-4898-8898-898989898989', routeId: '34343434-3434-4343-8343-343434343434', baseFeeVnd: 20000, pricePerKgVnd: 5000, expressMultiplier: 1.3, codFeeVnd: 8000, effectiveFrom: new Date('2026-11-01T00:00:00Z'), effectiveTo: null },
   { id: '8a8a8a8a-8a8a-48a8-88a8-8a8a8a8a8a8a', routeId: '35353535-3535-4353-8353-353535353535', baseFeeVnd: 25000, pricePerKgVnd: 9000, expressMultiplier: 1.5, codFeeVnd: 10000, effectiveFrom: new Date('2026-11-01T00:00:00Z'), effectiveTo: null },
   { id: '8b8b8b8b-8b8b-48b8-88b8-8b8b8b8b8b8b', routeId: '36363636-3636-4363-8363-363636363636', baseFeeVnd: 25000, pricePerKgVnd: 10000, expressMultiplier: 1.5, codFeeVnd: 10000, effectiveFrom: new Date('2026-11-01T00:00:00Z'), effectiveTo: null },

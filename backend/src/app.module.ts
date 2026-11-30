@@ -9,6 +9,8 @@ import { RoutesModule } from './routes/routes.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
 import { DriversModule } from './drivers/drivers.module';
 import { PriceRulesModule } from './price-rules/price-rules.module';
+import { PricingModule } from './pricing/pricing.module';
+import { OrdersModule } from './orders/orders.module';
 import { TripsModule } from './trips/trips.module';
 import { TrackingModule } from './tracking/tracking.module';
 import { RealtimeModule } from './realtime/realtime.module';
@@ -33,6 +35,8 @@ import { RolesGuard } from './common/guards/roles.guard';
     VehiclesModule,
     DriversModule,
     PriceRulesModule,
+    PricingModule,
+    OrdersModule,
     TripsModule,
     TrackingModule,
     RealtimeModule,
