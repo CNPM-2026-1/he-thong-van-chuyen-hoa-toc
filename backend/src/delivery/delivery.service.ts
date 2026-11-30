@@ -46,23 +46,21 @@ export class DeliveryService {
     user: User,
     key: string | undefined,
   ) {
-    this.assertDriver(user);
+    this.assertCounterStaff(user);
     const result = await this.idempotency.execute(
       user.id,
       `POST:/orders/${orderId}/delivery/start`,
       key,
       { orderId },
       async (tx) => {
-        const { order, driver, trip } = await this.getAssignedOrderContext(tx, orderId, user.id);
+        const { order, driver, trip } = await this.getCounterOrderContext(tx, orderId);
         if (order.status !== OrderStatus.AT_DESTINATION) {
           throw ApiException.conflict(
             'ORDER_NOT_AT_DESTINATION',
-            'Chỉ bắt đầu giao khi đơn đã đến bến đích',
+            'Chỉ trả hàng khi đơn đã về bến nhận',
           );
         }
-        if (trip.status !== TripStatus.ARRIVED) {
-          throw ApiException.conflict('TRIP_NOT_ARRIVED', 'Chuyến xe chưa đến bến đích');
-        }
+
 
         const manifest = await tx.manifest.findUnique({
           where: { tripId: trip.id },
@@ -75,7 +73,7 @@ export class DeliveryService {
         ) {
           throw ApiException.conflict(
             'PACKAGES_NOT_UNLOADED',
-            'Tất cả kiện của đơn phải được xác nhận dỡ tại bến đích trước khi giao',
+            'Tất cả kiện của đơn phải được dỡ tại bến nhận trước khi trả hàng',
           );
         }
 
@@ -89,7 +87,7 @@ export class DeliveryService {
             changedById: user.id,
             fromStatus: OrderStatus.AT_DESTINATION,
             toStatus: OrderStatus.OUT_FOR_DELIVERY,
-            reason: 'Tài xế bắt đầu giao hàng',
+            reason: 'Người nhận đến quầy, bắt đầu trả hàng',
           },
         });
         const notification = await tx.notification.create({
@@ -97,8 +95,8 @@ export class DeliveryService {
             userId: order.customerId,
             orderId: order.id,
             type: NotificationType.DELIVERY,
-            title: 'Đơn hàng đang được giao',
-            body: `Đơn ${order.trackingCode} đang được tài xế giao đến người nhận`,
+            title: 'Đang trả hàng tại bến nhận',
+            body: `Đơn ${order.trackingCode} đang được nhân viên bến trả cho người nhận`,
             resourceType: 'order',
             resourceId: order.id,
           },
@@ -123,7 +121,7 @@ export class DeliveryService {
     user: User,
     key: string | undefined,
   ) {
-    this.assertDriver(user);
+    this.assertCounterStaff(user);
     if (!key) {
       throw ApiException.badRequest('VALIDATION_ERROR', 'Header Idempotency-Key là bắt buộc');
     }
@@ -137,13 +135,11 @@ export class DeliveryService {
       key,
       { orderId },
       async (tx) => {
-        const { order, driver, trip } = await this.getAssignedOrderContext(tx, orderId, user.id);
+        const { order, driver, trip } = await this.getCounterOrderContext(tx, orderId);
         if (order.status !== OrderStatus.OUT_FOR_DELIVERY) {
-          throw ApiException.conflict('ORDER_NOT_OUT_FOR_DELIVERY', 'Đơn chưa ở trạng thái đang giao');
+          throw ApiException.conflict('ORDER_NOT_OUT_FOR_DELIVERY', 'Đơn chưa ở trạng thái đang trả hàng');
         }
-        if (trip.status !== TripStatus.ARRIVED) {
-          throw ApiException.conflict('TRIP_NOT_AT_DESTINATION', 'Chuyến xe chưa đến bến đích');
-        }
+
 
         const now = new Date();
         const code = randomInt(100000, 1000000).toString();
@@ -183,7 +179,7 @@ export class DeliveryService {
     const code = this.decryptOtp(otp.codeCiphertext);
     await this.sms.send(
       (await this.prisma.order.findUniqueOrThrow({ where: { id: orderId } })).recipientPhone,
-      `Ma OTP giao hang cua ban la ${code}. Ma co hieu luc trong 5 phut. Khong chia se ma nay voi nguoi khac.`,
+      `Ma OTP nhan hang cua ban la ${code}. Doc ma nay cho nhan vien quay tai ben nhan. Ma co hieu luc 5 phut.`,
     );
 
     return result;
@@ -195,22 +191,21 @@ export class DeliveryService {
     user: User,
     key: string | undefined,
   ) {
-    this.assertDriver(user);
+    this.assertCounterStaff(user);
     const result = await this.idempotency.execute(
       user.id,
       `POST:/orders/${orderId}/delivery/confirm`,
       key,
       { orderId, ...dto },
       async (tx) => {
-        const { order, driver, trip } = await this.getAssignedOrderContext(tx, orderId, user.id);
+        const { order, driver, trip } = await this.getCounterOrderContext(tx, orderId);
         if (order.status !== OrderStatus.OUT_FOR_DELIVERY) {
-          throw ApiException.conflict('ORDER_NOT_OUT_FOR_DELIVERY', 'Đơn không ở trạng thái đang giao');
+          throw ApiException.conflict('ORDER_NOT_OUT_FOR_DELIVERY', 'Đơn không ở trạng thái đang trả hàng');
         }
 
         const otp = await tx.deliveryOtp.findFirst({
           where: {
             orderId: order.id,
-            driverId: driver.id,
             consumedAt: null,
           },
           orderBy: { createdAt: 'desc' },
@@ -304,7 +299,7 @@ export class DeliveryService {
             changedById: user.id,
             fromStatus: OrderStatus.OUT_FOR_DELIVERY,
             toStatus: OrderStatus.DELIVERED,
-            reason: 'Xác nhận OTP giao hàng thành công',
+            reason: 'Người nhận xác nhận OTP, đã nhận hàng tại quầy',
           },
         });
         const notification = await tx.notification.create({
@@ -312,8 +307,8 @@ export class DeliveryService {
             userId: order.customerId,
             orderId: order.id,
             type: NotificationType.DELIVERY,
-            title: 'Giao hàng thành công',
-            body: `Đơn ${order.trackingCode} đã được giao thành công`,
+            title: 'Người nhận đã nhận hàng',
+            body: `Đơn ${order.trackingCode} đã được trả cho người nhận tại bến`,
             resourceType: 'order',
             resourceId: order.id,
           },
@@ -368,16 +363,16 @@ export class DeliveryService {
     user: User,
     key: string | undefined,
   ) {
-    this.assertDriver(user);
+    this.assertCounterStaff(user);
     const result = await this.idempotency.execute(
       user.id,
       `POST:/orders/${orderId}/delivery/failed`,
       key,
       { orderId, ...dto },
       async (tx) => {
-        const { order, driver } = await this.getAssignedOrderContext(tx, orderId, user.id);
+        const { order, driver } = await this.getCounterOrderContext(tx, orderId);
         if (order.status !== OrderStatus.OUT_FOR_DELIVERY) {
-          throw ApiException.conflict('ORDER_NOT_OUT_FOR_DELIVERY', 'Đơn không ở trạng thái đang giao');
+          throw ApiException.conflict('ORDER_NOT_OUT_FOR_DELIVERY', 'Đơn không ở trạng thái đang trả hàng');
         }
 
         const attempt = await tx.deliveryAttempt.create({
@@ -408,8 +403,8 @@ export class DeliveryService {
             userId: order.customerId,
             orderId: order.id,
             type: NotificationType.DELIVERY,
-            title: 'Giao hàng chưa thành công',
-            body: `Đơn ${order.trackingCode} chưa giao được. Bộ phận vận hành sẽ xử lý tiếp.`,
+            title: 'Trả hàng chưa thành công',
+            body: `Đơn ${order.trackingCode} chưa trả được cho người nhận. Bộ phận vận hành sẽ xử lý tiếp.`,
             resourceType: 'order',
             resourceId: order.id,
           },
@@ -483,7 +478,7 @@ export class DeliveryService {
             package: { is: { orderId: order.id } },
             manifest: {
               is: {
-                trip: { is: { status: TripStatus.ARRIVED } },
+                trip: { is: { status: { in: [TripStatus.ARRIVED, TripStatus.COMPLETED] } } },
               },
             },
           },
@@ -492,7 +487,7 @@ export class DeliveryService {
         if (!assignment) {
           throw ApiException.conflict(
             'RETURN_OR_RETRY_TRIP_NOT_FOUND',
-            'Không tìm thấy chuyến đã đến bến đích chứa kiện hàng để phân công giao lại',
+            'Không tìm thấy chuyến đã về bến nhận chứa kiện hàng của đơn',
           );
         }
 
@@ -700,48 +695,34 @@ export class DeliveryService {
     return toOrderResponse(result.order);
   }
 
-  private async getAssignedOrderContext(
-    tx: Prisma.TransactionClient,
-    orderId: string,
-    userId: string,
-  ) {
-    const [order, driver] = await Promise.all([
-      tx.order.findUnique({ where: { id: orderId } }),
-      tx.driver.findFirst({
-        where: {
-          userId,
-          isActive: true,
-          deletedAt: null,
-          user: { deletedAt: null, status: 'ACTIVE', role: Role.DRIVER },
-        },
-      }),
-    ]);
+  /**
+   * Mô hình bến → bến: nhân viên quầy ở bến nhận trả hàng cho người nhận.
+   * Đơn phải nằm trên một chuyến đã về bến (ARRIVED hoặc đã COMPLETED, vì người nhận
+   * có thể ra lấy hàng sau khi chuyến kết thúc). `driver` là tài xế đã chở chuyến đó,
+   * được lưu kèm lần giao/OTP/COD để truy vết; người thao tác lưu ở actorId/requestedById.
+   */
+  private async getCounterOrderContext(tx: Prisma.TransactionClient, orderId: string) {
+    const order = await tx.order.findUnique({ where: { id: orderId } });
     if (!order) throw ApiException.notFound('Không tìm thấy đơn hàng');
-    if (!driver) throw ApiException.forbidden('FORBIDDEN', 'Tài khoản chưa có hồ sơ tài xế hợp lệ');
 
-    const assignment = await tx.manifestItem.findFirst({
+    const item = await tx.manifestItem.findFirst({
       where: {
         package: { is: { orderId } },
-        manifest: {
-          is: {
-            trip: { is: { driverId: driver.id, status: TripStatus.ARRIVED } },
-          },
-        },
+        manifest: { is: { trip: { is: { status: { in: [TripStatus.ARRIVED, TripStatus.COMPLETED] } } } } },
       },
+      orderBy: { createdAt: 'desc' },
       include: { manifest: { include: { trip: true } } },
     });
-    if (!assignment) {
-      throw ApiException.forbidden(
-        'FORBIDDEN',
-        'Bạn không được phân công chuyến đã đến bến đích có chứa đơn hàng này',
-      );
+    if (!item) {
+      throw ApiException.conflict('ORDER_NOT_AT_DESTINATION', 'Đơn chưa về đến bến nhận');
     }
-    return { order, driver, trip: assignment.manifest.trip };
+    const trip = item.manifest.trip;
+    return { order, trip, driver: { id: trip.driverId } };
   }
 
-  private assertDriver(user: User) {
-    if (user.role !== Role.DRIVER) {
-      throw ApiException.forbidden('FORBIDDEN', 'Chỉ tài xế được thực hiện thao tác giao hàng');
+  private assertCounterStaff(user: User) {
+    if (user.role !== Role.STAFF && user.role !== Role.MANAGER && user.role !== Role.ADMIN) {
+      throw ApiException.forbidden('FORBIDDEN', 'Chỉ nhân viên bến hoặc quản lý được trả hàng tại quầy');
     }
   }
 

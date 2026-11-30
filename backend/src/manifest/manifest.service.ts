@@ -430,12 +430,8 @@ export class ManifestService {
       if (driver && trip?.driverId === driver.id) return;
       throw ApiException.forbidden('FORBIDDEN', 'Bạn chỉ được thao tác manifest của chuyến được phân công');
     }
-    if (user.role === Role.STAFF) {
-      throw ApiException.forbidden(
-        'ASSIGNMENT_SCOPE_NOT_CONFIGURED',
-        'Chưa có bảng phân công nhân viên theo bến; không thể cấp quyền thao tác manifest',
-      );
-    }
+    // Nhân viên bến xếp/dỡ kiện tại quầy; chưa giới hạn theo bến (nhóm chọn để sau).
+    if (user.role === Role.STAFF) return;
     throw ApiException.forbidden('FORBIDDEN', 'Không có quyền thao tác manifest');
   }
 

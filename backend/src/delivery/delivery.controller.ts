@@ -13,9 +13,9 @@ export class DeliveryController {
   constructor(private readonly delivery: DeliveryService) {}
 
   @Post('delivery/start')
-  @Roles(Role.DRIVER)
+  @Roles(Role.STAFF, Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Bắt đầu giao hàng' })
+  @ApiOperation({ summary: 'Bắt đầu trả hàng tại quầy bến nhận' })
   start(
     @Param('orderId', ParseUUIDPipe) orderId: string,
     @CurrentUser() user: User,
@@ -25,9 +25,9 @@ export class DeliveryController {
   }
 
   @Post('delivery/otp')
-  @Roles(Role.DRIVER)
+  @Roles(Role.STAFF, Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Yêu cầu gửi OTP cho người nhận' })
+  @ApiOperation({ summary: 'Gửi OTP nhận hàng cho người nhận' })
   requestOtp(
     @Param('orderId', ParseUUIDPipe) orderId: string,
     @CurrentUser() user: User,
@@ -37,9 +37,9 @@ export class DeliveryController {
   }
 
   @Post('delivery/confirm')
-  @Roles(Role.DRIVER)
+  @Roles(Role.STAFF, Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Xác nhận giao hàng bằng OTP' })
+  @ApiOperation({ summary: 'Xác nhận trả hàng bằng OTP người nhận đọc' })
   confirm(
     @Param('orderId', ParseUUIDPipe) orderId: string,
     @Body() dto: DeliveryConfirmDto,
@@ -50,9 +50,9 @@ export class DeliveryController {
   }
 
   @Post('delivery/failed')
-  @Roles(Role.DRIVER)
+  @Roles(Role.STAFF, Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Ghi nhận giao hàng thất bại' })
+  @ApiOperation({ summary: 'Ghi nhận trả hàng không thành công' })
   failed(
     @Param('orderId', ParseUUIDPipe) orderId: string,
     @Body() dto: DeliveryFailedDto,

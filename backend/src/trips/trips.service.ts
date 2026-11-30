@@ -491,13 +491,8 @@ export class TripsService {
   }
 
   private assertRoleCanReadTrips(user: User) {
-    if (user.role === Role.STAFF) {
-      throw ApiException.forbidden(
-        'ASSIGNMENT_SCOPE_NOT_CONFIGURED',
-        'Chưa có dữ liệu phân công nhân viên theo bến; tạm thời không thể giới hạn danh sách chuyến an toàn',
-      );
-    }
-    if (user.role !== Role.DRIVER && user.role !== Role.MANAGER && user.role !== Role.ADMIN) {
+    // STAFF xem mọi chuyến để quét phiếu kê tại bến (nhóm chọn chưa làm bảng phân công theo bến).
+    if (![Role.STAFF, Role.DRIVER, Role.MANAGER, Role.ADMIN].includes(user.role as any)) {
       throw ApiException.forbidden('FORBIDDEN', 'Bạn không có quyền xem chuyến xe');
     }
   }

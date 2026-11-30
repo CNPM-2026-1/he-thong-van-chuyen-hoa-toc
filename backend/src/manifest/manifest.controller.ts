@@ -13,7 +13,7 @@ export class ManifestController {
   constructor(private readonly manifest: ManifestService) {}
 
   @Get('trips/:tripId/manifest')
-  @Roles(Role.DRIVER, Role.MANAGER, Role.ADMIN)
+  @Roles(Role.STAFF, Role.DRIVER, Role.MANAGER, Role.ADMIN)
   @ApiOperation({ summary: 'Xem bảng kê kiện hàng của chuyến' })
   getManifest(
     @Param('tripId', ParseUUIDPipe) tripId: string,
@@ -36,7 +36,7 @@ export class ManifestController {
   }
 
   @Patch('manifest/items/:itemId')
-  @Roles(Role.DRIVER, Role.MANAGER, Role.ADMIN)
+  @Roles(Role.STAFF, Role.DRIVER, Role.MANAGER, Role.ADMIN)
   @ApiOperation({ summary: 'Xác nhận xếp/dỡ hoặc báo thiếu/hỏng kiện' })
   updateItem(
     @Param('itemId', ParseUUIDPipe) itemId: string,

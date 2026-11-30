@@ -127,12 +127,8 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     const room = `trip:${tripId}`;
     this.emitToRoom(room, event, data, resourceVersion);
 
-    // A CUSTOMER is only allowed to view a trip while at least one of their
-    // orders on it remains IN_TRANSIT. Re-check after state/manifest events,
-    // but not on every high-frequency GPS update.
-    if (event !== 'trip:location_updated') {
-      void this.pruneUnauthorizedTripMembers(tripId);
-    }
+    // Quyền vào room chuyến có thể đổi (đổi tài xế, chuyến kết thúc) nên rà lại thành viên sau mỗi sự kiện.
+    void this.pruneUnauthorizedTripMembers(tripId);
   }
 
   emitToOrder(orderId: string, event: string, data: Record<string, unknown>, resourceVersion = 1) {
@@ -199,20 +195,8 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         return !!driver && trip.driverId === driver.id;
       }
 
-      if (user.role === Role.CUSTOMER) {
-        const linkedOrder = await this.prisma.manifestItem.findFirst({
-          where: {
-            manifest: { is: { tripId: trip.id } },
-            package: {
-              is: {
-                order: { is: { customerId: user.id, status: 'IN_TRANSIT' } },
-              },
-            },
-          },
-          select: { id: true },
-        });
-        return !!linkedOrder;
-      }
+      // STAFF tra cứu/quét phiếu kê ở mọi bến (chưa có bảng phân công theo bến).
+      if (user.role === Role.STAFF) return true;
       return false;
     }
 

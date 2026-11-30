@@ -32,12 +32,12 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   RECEIVED: 'Bến gửi đã tiếp nhận',
   WAITING_FOR_DISPATCH: 'Đã xếp lên chuyến, chờ xuất bến',
   IN_TRANSIT: 'Đang vận chuyển',
-  AT_DESTINATION: 'Đã đến bến nhận',
-  OUT_FOR_DELIVERY: 'Đang giao hàng',
-  DELIVERY_FAILED: 'Giao hàng không thành công',
+  AT_DESTINATION: 'Đã đến bến nhận, chờ người nhận ra lấy',
+  OUT_FOR_DELIVERY: 'Đang trả hàng tại quầy',
+  DELIVERY_FAILED: 'Trả hàng không thành công',
   INCIDENT_HOLD: 'Tạm giữ do sự cố',
   RETURNING: 'Đang hoàn hàng',
-  DELIVERED: 'Giao hàng thành công',
+  DELIVERED: 'Người nhận đã nhận hàng',
   RETURNED: 'Đã hoàn về bến gửi',
   CANCELLED: 'Đã hủy',
 };
@@ -161,41 +161,47 @@ export class OrdersService {
       note: h.reason ?? STATUS_LABEL[h.toStatus],
     }));
 
-    let latestLocation: Record<string, unknown> | undefined;
-    if (order.status === OrderStatus.IN_TRANSIT) {
-      const item = await this.prisma.manifestItem.findFirst({
-        where: {
-          package: { is: { orderId } },
-          manifest: { is: { trip: { is: { status: TripStatus.IN_TRANSIT } } } },
-        },
-        select: { manifest: { select: { tripId: true } } },
-      });
-      if (item) {
-        const loc = await this.prisma.tripLocation.findFirst({
-          where: { tripId: item.manifest.tripId },
-          orderBy: { recordedAt: 'desc' },
-        });
-        if (loc) {
-          latestLocation = {
-            tripId: loc.tripId,
-            vehicleId: loc.vehicleId,
-            driverId: loc.driverId,
-            latitude: loc.latitude,
-            longitude: loc.longitude,
-            speedKph: loc.speedKph,
-            headingDegrees: loc.headingDegrees,
-            recordedAt: loc.recordedAt,
-          };
-        }
-      }
-    }
-
     return {
       orderId: order.id,
       trackingCode: order.trackingCode,
       currentStatus: order.status,
       events,
-      ...(latestLocation ? { latestLocation } : {}),
+    };
+  }
+
+  /**
+   * Tra cứu công khai theo mã vận đơn (không cần đăng nhập). Chỉ trả thông tin không nhạy cảm:
+   * trạng thái, hành trình theo nhãn chuẩn (không lộ ghi chú nội bộ), bến gửi/nhận và tên người nhận đã che.
+   */
+  async publicTracking(trackingCode: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { trackingCode: trackingCode.trim().toUpperCase() },
+      include: {
+        originStation: { select: { code: true, name: true, address: true, phone: true } },
+        destinationStation: { select: { code: true, name: true, address: true, phone: true } },
+        statusHistory: { orderBy: { changedAt: 'asc' }, select: { toStatus: true, changedAt: true } },
+      },
+    });
+    if (!order) throw ApiException.notFound('Không tìm thấy đơn hàng với mã vận đơn này');
+    const name = (id: string) =>
+      id === order.originStationId ? order.originStation.name : id === order.destinationStationId ? order.destinationStation.name : undefined;
+    return {
+      trackingCode: order.trackingCode,
+      currentStatus: order.status,
+      currentStatusLabel: STATUS_LABEL[order.status],
+      serviceLevel: order.serviceLevel,
+      packageCount: order.packageCount,
+      recipientName: maskName(order.recipientName),
+      originStation: order.originStation,
+      destinationStation: order.destinationStation,
+      createdAt: order.createdAt,
+      deliveredAt: order.deliveredAt,
+      events: order.statusHistory.map((h) => ({
+        status: h.toStatus,
+        label: STATUS_LABEL[h.toStatus],
+        occurredAt: h.changedAt,
+        stationName: this.stationForStatus(h.toStatus, order, name),
+      })),
     };
   }
 
@@ -442,6 +448,12 @@ export class OrdersService {
       });
     }
   }
+}
+
+/** Che tên khi tra cứu công khai: "Tran Thi D" -> "T*** T** D". */
+export function maskName(full: string): string {
+  const parts = full.trim().split(/\s+/);
+  return parts.map((p, i) => (i === parts.length - 1 ? p : p[0] + '*'.repeat(Math.max(2, p.length - 1)))).join(' ');
 }
 
 /** Chia tổng khối lượng cho n kiện, phần dư dồn vào kiện cuối. */
