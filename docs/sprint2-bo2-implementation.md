@@ -12,12 +12,14 @@ Nền: `feature/tv7-trips-tracking` (đã kế thừa backend TV1 trên NestJS/P
 - Socket.IO Gateway: JWT handshake, rooms and server-side realtime events.
 
 ### TV8 – Kiên
-- Delivery start, OTP request, confirm delivery, failure, manager-approved retry, return initiation and return completion APIs.
-- OTP hash + AES-GCM ciphertext, expiry, attempt count and SMS adapter.
-- DeliveryAttempt, COD transactions and reconciliation.
-- Incident report/resolution, customer and manager notifications.
-- Dashboard metrics for overview, orders and COD.
+- Delivery start, OTP request, confirm delivery, failure, manager-approved retry, return initiation and return completion APIs (HTTP `200 OK` khớp OpenAPI).
+- OTP hash + AES-GCM ciphertext, expiry, attempt count, vô hiệu hóa OTP khi giao thất bại/giao lại và SMS adapter.
+- DeliveryAttempt, COD transactions (hỗ trợ DRIVER xem giao dịch của mình, MANAGER/ADMIN xem toàn bộ) và reconciliation.
+- Incident report/resolution (chặn tạo sự cố tạm giữ trên đơn đã kết thúc, phát `order:status_changed` khi chuyển `INCIDENT_HOLD`), customer and manager notifications.
+- Dashboard metrics for overview, orders and COD (tính đủ `PENDING_REMITTANCE` + `REMITTED` trong `pendingVnd`, kiểm tra ngày lịch `YYYY-MM-DD`).
 - Presigned upload endpoint with S3-compatible SigV4 URLs and MediaObject metadata.
+- Chống nhân đôi notification/realtime event khi replay `Idempotency-Key` (`IdempotencyService.executeWithMeta`).
+- Bộ unit test Jest cho toàn bộ 6 module TV8, DTO validation và `IdempotencyService` (đã nối vào GitHub Actions Backend CI).
 
 ## Mô hình dữ liệu Manifest
 

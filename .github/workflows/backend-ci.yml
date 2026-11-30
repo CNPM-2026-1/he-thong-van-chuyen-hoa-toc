@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/sprint2-bo2-backend
+      - feature/tv8-delivery-cod-stats
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
@@ -49,3 +50,6 @@ jobs:
 
       - name: Build NestJS backend
         run: npm run build
+
+      - name: Run unit tests
+        run: npm test -- --ci
