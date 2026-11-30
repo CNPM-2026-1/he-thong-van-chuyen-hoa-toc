@@ -9,7 +9,7 @@ Yêu cầu: Node.js 20 trở lên, Docker.
 1. Chạy PostgreSQL bằng Docker (chọn một trong hai cách):
 
    ```bash
-   docker run -d --name hoatoc-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=hoatoc -p 5432:5432 -v hoatoc-pgdata:/var/lib/postgresql/data postgres:16
+   docker run -d --name hoatoc-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=hoatoc -p 5433:5432 -v hoatoc-pgdata:/var/lib/postgresql/data postgres:16
    ```
 
    ```bash
@@ -268,7 +268,8 @@ npm run build
 npm run start:dev
 ```
 
-- PostgreSQL: `localhost:5432`.
+- PostgreSQL: `localhost:5433` (cổng 5433 để không trùng PostgreSQL cài sẵn trên máy).
+- MinIO là tùy chọn, chỉ cần khi thử tải ảnh: `docker compose --profile storage up -d`.
 - MinIO S3 API: `http://localhost:9000`; Console: `http://localhost:9001`; bucket `hoatoc-media`; local credentials mặc định `minioadmin/minioadmin`.
 - Swagger: `http://localhost:3000/api/docs`.
 - Cấu hình OTP và storage trong `.env.example`. Thay toàn bộ secret/credentials mặc định trước khi triển khai thật.

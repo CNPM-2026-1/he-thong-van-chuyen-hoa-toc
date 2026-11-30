@@ -33,6 +33,16 @@ cd web-admin && npm install && cp .env.example .env && npm run dev
 
 Máy dev không cấu hình SMS: mã OTP trả hàng được in ra log của backend.
 
+### Lỗi thường gặp khi cài
+
+| Lỗi | Cách xử lý |
+|---|---|
+| `P1000: Authentication failed` khi `db:deploy` | Máy có PostgreSQL khác. Project dùng cổng **5433**; kiểm tra `DATABASE_URL` trong `backend/.env` là `localhost:5433`. Nếu vẫn lỗi: `docker compose down -v` rồi `docker compose up -d` |
+| Không tải được image `minio/...` | MinIO là tùy chọn; `docker compose up -d` mặc định chỉ chạy PostgreSQL |
+| `Can't reach database server` | Mở Docker Desktop, chờ container `hoatoc-postgres` lên (`docker ps`) rồi chạy lại |
+| PowerShell không cho chạy `npm` | Dùng CMD, hoặc `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| Muốn xóa sạch dữ liệu | `npm run db:reset` trong `backend/` |
+
 ## Vòng đời đơn hàng
 
 | Trạng thái | Ai làm | Ở đâu |
