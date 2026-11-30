@@ -8,7 +8,7 @@ rectangle "Web Admin - quản lý nhà xe" {
   usecase "Quản lý tài khoản nhân viên/tài xế" as C
   usecase "Tạo chuyến và phân công xe/tài xế" as D
   usecase "Lập và kiểm tra manifest" as E
-  usecase "Theo dõi vị trí và trạng thái chuyến" as F
+  usecase "Theo dõi trạng thái chuyến" as F
   usecase "Xử lý sự cố" as G
   usecase "Đối soát COD" as H
   usecase "Xem báo cáo thống kê" as I

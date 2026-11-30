@@ -1,5 +1,8 @@
 # Bộ Thiết Kế Chung (Design System) — VietLogix (TV6)
 
+> **Ghi chú (30/11/2026):** tài liệu này viết cho bản mẫu mobile ở nhánh `UI-Figma`. Nhóm đã bỏ app mobile và GPS; giao diện khách hàng hiện là `web-customer/` (mô hình bến → bến). Phần màu sắc/bố cục vẫn dùng làm tham khảo.
+
+
 Tài liệu đặc tả hệ thống giao diện dùng chung cho **App Mobile (React Native / Expo — TV2)** và **Web Admin (React + Ant Design — TV3, TV4, TV5)**.
 
 ---

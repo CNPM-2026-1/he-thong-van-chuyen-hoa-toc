@@ -1,35 +1,51 @@
 # Hệ thống vận chuyển hỏa tốc
 
-Phần mềm quản lý đơn hàng vận chuyển hỏa tốc qua mạng lưới bến xe: khách tạo đơn và theo dõi hành trình, nhân viên tiếp nhận hàng tại quầy, quản lý điều phối chuyến xe, tài xế quét kiện – gửi GPS – giao hàng bằng OTP và thu COD.
+Phần mềm quản lý đơn hàng gửi hỏa tốc giữa các bến xe theo mô hình **bến → bến**: khách tạo đơn trên web và mang hàng ra bến gửi, nhân viên quầy tiếp nhận và xếp hàng lên chuyến, người nhận ra bến nhận lấy hàng bằng mã OTP gửi qua tin nhắn. Đồ án môn Công nghệ phần mềm (không dùng app mobile, không theo dõi GPS).
 
-| Thư mục | Nội dung | Công nghệ |
-|---|---|---|
-| `backend/` | REST API + Socket.IO realtime | NestJS 10, Prisma 5, PostgreSQL 16, MinIO |
-| `web-admin/` | Giao diện quản trị cho MANAGER/ADMIN | React 18, Vite, Ant Design 5 |
-| `mobile/` | Bản mẫu giao diện app khách hàng / tài xế (HTML tĩnh, chưa nối API) | HTML, CSS, JS |
-| `docs/` | Hợp đồng API (OpenAPI, Postman), sơ đồ PlantUML, sự kiện realtime | |
+| Thư mục | Nội dung | Công nghệ | Cổng |
+|---|---|---|---|
+| `backend/` | REST API + Socket.IO realtime | NestJS 10, Prisma 5, PostgreSQL 16, MinIO | 3000 |
+| `web-customer/` | Web cho khách: tra cứu công khai, tính cước, đặt đơn, theo dõi | React 18, Vite, Ant Design 5 | 5174 |
+| `web-admin/` | Web quản trị: nhân viên bến (tiếp nhận, xếp/dỡ kiện, trả hàng), quản lý, quản trị | React 18, Vite, Ant Design 5 | 5173 |
+| `docs/` | OpenAPI, Postman, sơ đồ PlantUML, ERD, sự kiện realtime | | |
 
 ## Chạy nhanh
 
+Yêu cầu: Node.js 20+, Docker Desktop (PostgreSQL + MinIO). Không có Docker thì cài PostgreSQL 16, tạo database `hoatoc` và sửa `DATABASE_URL` trong `backend/.env`.
+
 ```bash
-cd backend && docker compose up -d && npm install && cp .env.example .env
-npm run db:deploy && npm run db:seed && npm run start:dev
+cd backend && docker compose up -d && npm install && cp .env.example .env && npm run db:deploy && npm run db:seed && npm run start:dev
+```
+
+```bash
+cd web-customer && npm install && cp .env.example .env && npm run dev
 ```
 
 ```bash
 cd web-admin && npm install && cp .env.example .env && npm run dev
 ```
 
-- API: http://localhost:3000/api/v1 – Swagger: http://localhost:3000/api/docs
-- Web admin: http://localhost:5173 (đăng nhập `manager@example.com` / `Password123!`)
-- Bản mẫu mobile: mở trực tiếp `mobile/index.html` bằng trình duyệt.
-- CSDL: tài liệu ERD, từ điển dữ liệu và script SQL Server tham khảo ở `docs/database-design/` (backend dùng PostgreSQL qua Prisma, **không** chạy script SQL Server này).
+| Địa chỉ | Dùng để | Tài khoản mẫu (mật khẩu `Password123!`) |
+|---|---|---|
+| http://localhost:5174 | Web khách hàng | `customer@example.com` hoặc tự đăng ký |
+| http://localhost:5173 | Web quản trị | `staff@example.com` (nhân viên bến), `manager@example.com`, `admin@example.com` |
+| http://localhost:3000/api/docs | Swagger | |
 
-Yêu cầu: Node.js 20 trở lên, Docker Desktop (cho PostgreSQL + MinIO). Không có Docker thì cài PostgreSQL 16, tạo database `hoatoc` và sửa `DATABASE_URL` trong `backend/.env`.
+Máy dev không cấu hình SMS: mã OTP trả hàng được in ra log của backend.
 
 ## Vòng đời đơn hàng
 
-`PENDING_RECEIPT` (khách tạo) → `RECEIVED` (quầy tiếp nhận, cân lại, chốt cước) → `WAITING_FOR_DISPATCH` (xếp lên manifest) → `IN_TRANSIT` (xe xuất bến) → `AT_DESTINATION` (dỡ đủ kiện) → `OUT_FOR_DELIVERY` → `DELIVERED` (OTP hợp lệ).
-Nhánh phụ: `DELIVERY_FAILED` → giao lại / `RETURNING` → `RETURNED`; `INCIDENT_HOLD` khi có sự cố; `CANCELLED` khi hủy trước khi xếp chuyến.
+| Trạng thái | Ai làm | Ở đâu |
+|---|---|---|
+| `PENDING_RECEIPT` | Khách tạo đơn | web-customer |
+| `RECEIVED` | Nhân viên quầy bến gửi cân lại, chốt cước | web-admin → Đơn hàng → Tiếp nhận |
+| `WAITING_FOR_DISPATCH` | Quản lý xếp đơn lên phiếu kê của chuyến | web-admin → Chuyến xe → Manifest |
+| `IN_TRANSIT` | Quản lý cho xe xuất bến (kiện đã được nhân viên xếp) | web-admin → Chuyến xe |
+| `AT_DESTINATION` | Chuyến đến bến, nhân viên dỡ đủ kiện | web-admin → Manifest → Dỡ xuống |
+| `OUT_FOR_DELIVERY` → `DELIVERED` | Nhân viên quầy bến nhận gửi OTP, người nhận đọc mã, thu COD | web-admin → Đơn hàng → Trả hàng |
 
-Chi tiết: `backend/README.md`, `web-admin/README.md`, `docs/README.md`.
+Nhánh phụ: `DELIVERY_FAILED` (người nhận không đến/từ chối) → quản lý cho trả lại hoặc hoàn hàng (`RETURNING` → `RETURNED`); `INCIDENT_HOLD` khi kiện thất lạc/hư hỏng; `CANCELLED` khi hủy trước khi xếp chuyến.
+
+Khách và người nhận theo dõi mọi bước ở web-customer; người nhận tra cứu bằng mã vận đơn không cần đăng nhập.
+
+Chi tiết: `backend/README.md`, `web-customer/README.md`, `web-admin/README.md`, `docs/README.md`, ERD ở `docs/database-design/erd.md`.

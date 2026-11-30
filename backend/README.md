@@ -1,6 +1,6 @@
 # Backend – Hệ thống vận chuyển hỏa tốc
 
-NestJS 10 + Prisma 5 + PostgreSQL 16. Sprint 1: xác thực JWT, phân quyền theo vai trò, quản lý tài khoản và danh mục. Sprint 2 (TV7, phần nền đã triển khai): quản lý chuyến xe, lịch sử trạng thái chuyến và ghi nhận GPS bằng REST API.
+NestJS 10 + Prisma 5 + PostgreSQL 16. Sprint 1: xác thực JWT, phân quyền theo vai trò, quản lý tài khoản và danh mục. Sprint 2: đơn hàng, chuyến xe, phiếu kê, trả hàng tại quầy bằng OTP, COD, sự cố, thông báo, thống kê. Mô hình **bến → bến**, không theo dõi GPS.
 
 ## Chạy lần đầu
 
@@ -102,7 +102,7 @@ create(@CurrentUser() user: User, @Body() dto: CreateXDto) { ... }
 | Resource | Xem | Thêm/sửa/xóa |
 |---|---|---|
 | `/users` | MANAGER, ADMIN | MANAGER, ADMIN (*) |
-| `/stations`, `/routes` | mọi vai trò đã đăng nhập | MANAGER, ADMIN |
+| `/stations`, `/routes` | công khai (không cần đăng nhập) | MANAGER, ADMIN |
 | `/vehicles`, `/drivers`, `/price-rules` | MANAGER, ADMIN | MANAGER, ADMIN |
 
 (*) MANAGER chỉ quản lý được tài khoản STAFF/DRIVER/CUSTOMER. Chỉ ADMIN tạo được MANAGER. Không ai tự khóa, tự xóa hay tự đổi vai trò của chính mình.
@@ -124,6 +124,7 @@ create(@CurrentUser() user: User, @Body() dto: CreateXDto) { ... }
 | POST | `/orders` | CUSTOMER + `Idempotency-Key` |
 | GET | `/orders/:orderId` | Như `GET /orders` |
 | GET | `/orders/:orderId/tracking` | Như `GET /orders` |
+| GET | `/public/tracking/:trackingCode` | Công khai; không trả SĐT/địa chỉ/ghi chú, tên người nhận được che |
 | POST | `/orders/:orderId/receipt` | STAFF, MANAGER + `Idempotency-Key` |
 | POST | `/orders/:orderId/cancel` | CUSTOMER (đơn của mình), MANAGER, ADMIN + `Idempotency-Key` |
 
@@ -133,7 +134,7 @@ Quy tắc nghiệp vụ:
 - **Tiếp nhận tại quầy**: chỉ khi `PENDING_RECEIPT` (409 `ORDER_NOT_PENDING_RECEIPT`), phải tiếp nhận tại đúng bến gửi (422 `STATION_MISMATCH`). Cân lại → cập nhật khối lượng đơn/kiện và **tính lại cước**; chuyển `RECEIVED`, thông báo khách và phát `order:status_changed`.
 - **Hủy đơn**: CUSTOMER chỉ hủy khi `PENDING_RECEIPT`; MANAGER/ADMIN hủy khi `PENDING_RECEIPT` hoặc `RECEIVED` (đơn đã lên manifest phải gỡ khỏi chuyến trước). Sai trạng thái → 409 `ORDER_NOT_CANCELLABLE`.
 - **Tracking**: danh sách sự kiện từ OrderStatusHistory kèm tên bến; khi đơn `IN_TRANSIT` trả thêm `latestLocation` của xe.
-- STAFF tạm thời xem được mọi đơn (để tra cứu khi tiếp nhận) vì schema chưa có bảng phân công nhân viên theo bến.
+- STAFF xem được mọi đơn, mọi chuyến và phiếu kê (nhóm chọn chưa làm bảng phân công nhân viên theo bến).
 
 ## Cấu trúc thư mục
 
@@ -157,7 +158,7 @@ Mỗi module gồm `*.controller.ts` (route + Swagger), `*.service.ts` (nghiệp
 
 ## Ghi chú
 
-- `prisma/schema.prisma` hiện gồm mô hình Sprint 1, chuyến/GPS và các bảng vận hành Sprint 2. Tuy nhiên mô hình `Order` vẫn là projection tạm, chưa khớp đầy đủ bảng `DonHang` của TV5 (thiếu thông tin người gửi/địa chỉ nhận và khóa tuyến/bảng giá); xem mục tích hợp CSDL bên dưới trước khi merge.
+- `prisma/schema.prisma` hiện gồm mô hình Sprint 1, chuyến xe và các bảng vận hành Sprint 2 (bảng GPS đã bỏ). Mô hình `Order` đã đồng bộ với `DonHang` của TV5 (người gửi, địa chỉ, tuyến, bảng giá) ở migration `20261130090000_align_order_with_erd`; đối chiếu chi tiết ở `docs/database-design/doi-chieu-postgresql.md`.
 - Khi deploy, nhớ đổi `JWT_ACCESS_SECRET` và `JWT_REFRESH_SECRET` thành chuỗi ngẫu nhiên dài, và giới hạn `CORS_ORIGINS`.
 
 
@@ -171,25 +172,21 @@ Mỗi dòng manifest đại diện cho **một kiện Package**. Một request `
 
 Đây là quyết định triển khai tạm của Bộ 2, cần TV5/nhóm xác nhận trước khi merge. Bộ 1 phải tạo đủ Package khi tạo Order; nếu `packages.length` khác `packageCount`, backend từ chối thêm đơn vào manifest.
 
-### Đối chiếu với SQL TV5 – còn chờ xác nhận
+### Đối chiếu với SQL TV5 – đã đồng bộ
 
-SQL Server script ở nhánh `database` mô tả `DonHang` với các trường `MaTuyenDuong`, `MaBangGia`, `TenNguoiGui`, `SDTNguoiGui`, `DiaChiNguoiGui`, `DiaChiNguoiNhan`, cùng `TenNguoiNhan`, `SDTNguoiNhan`, `TongCuoc`, `TienCOD`. Model Prisma `Order` hiện dùng `originStationId`/`destinationStationId`, tên/ngày/địa chỉ người nhận chưa đầy đủ và không lưu riêng người gửi, địa chỉ nhận, routeId/priceRuleId. `packageCount`/`weightGrams` trong Prisma cũng cần thống nhất là dữ liệu tổng hợp hay dữ liệu lưu tại đơn, vì SQL TV5 đặt khối lượng ở `KienHang`.
+Bảng `orders` đã có `route_id`, `price_rule_id`, `sender_name/phone/address`, `recipient_address` theo `DonHang` (migration `20261130090000_align_order_with_erd`, có bước điền dữ liệu cho đơn cũ). Không chạy SQL Server script trực tiếp trên PostgreSQL; xem `docs/database-design/doi-chieu-postgresql.md` và `docs/database-design/erd.md`.
 
-Do PR #2 của TV5 chưa được nhóm xác nhận/merge, Bộ 2 chưa tự đổi các trường này để tránh chốt sai mô hình. Cần TV5/TV1 quyết định mapping chính thức và sau đó tạo migration PostgreSQL bổ sung; không chạy SQL Server script trực tiếp trên PostgreSQL.
-
-### TV7 – Chuyến xe, manifest, GPS và realtime
+### TV7 – Chuyến xe, manifest và realtime
 
 | Method | Endpoint | Quyền |
 |---|---|---|
-| GET | `/api/v1/trips` | DRIVER được phân công, MANAGER, ADMIN |
+| GET | `/api/v1/trips` | STAFF, DRIVER (chuyến được phân công), MANAGER, ADMIN |
 | POST | `/api/v1/trips` | MANAGER, ADMIN + `Idempotency-Key` |
-| GET | `/api/v1/trips/:tripId` | DRIVER được phân công, MANAGER, ADMIN |
+| GET | `/api/v1/trips/:tripId` | STAFF, DRIVER được phân công, MANAGER, ADMIN |
 | PATCH | `/api/v1/trips/:tripId/status` | DRIVER được phân công, MANAGER, ADMIN |
-| GET | `/api/v1/trips/:tripId/manifest` | DRIVER được phân công, MANAGER, ADMIN |
+| GET | `/api/v1/trips/:tripId/manifest` | STAFF, DRIVER được phân công, MANAGER, ADMIN |
 | POST | `/api/v1/trips/:tripId/manifest/items` | MANAGER, ADMIN + `Idempotency-Key`; body `{ orderId }` |
-| PATCH | `/api/v1/manifest/items/:itemId` | DRIVER được phân công, MANAGER, ADMIN |
-| POST | `/api/v1/trips/:tripId/locations` | DRIVER được phân công + `Idempotency-Key` |
-| GET | `/api/v1/trips/:tripId/locations/latest` | DRIVER được phân công, MANAGER, ADMIN; CUSTOMER chỉ khi có Order của mình trên chuyến IN_TRANSIT |
+| PATCH | `/api/v1/manifest/items/:itemId` | STAFF, DRIVER được phân công, MANAGER, ADMIN |
 
 Quy tắc nghiệp vụ:
 - Chuyển trạng thái chuyến theo chuỗi `PLANNED → BOARDING → DISPATCHED → IN_TRANSIT → ARRIVED → COMPLETED`; chỉ hủy từ PLANNED/BOARDING.
@@ -197,17 +194,16 @@ Quy tắc nghiệp vụ:
 - Khi chuyến chuyển sang IN_TRANSIT, các Order trên manifest chuyển sang IN_TRANSIT và được ghi OrderStatusHistory.
 - Chỉ cho dỡ kiện khi trip ARRIVED; Order chuyển AT_DESTINATION khi toàn bộ kiện của Order đã UNLOADED.
 - Kiện MISSING/DAMAGED được ghi sự cố và đưa Order vào INCIDENT_HOLD.
-- GPS chỉ nhận từ tài xế được phân công khi chuyến IN_TRANSIT; backend lưu tọa độ trước khi phát `trip:location_updated`.
 - REST write operations quan trọng yêu cầu `Idempotency-Key` UUID; cùng actor/operation/key/payload trong 24 giờ sẽ nhận response cũ, dùng key với payload khác trả 409.
 
-### TV8 – Giao hàng, OTP, COD, sự cố và Dashboard
+### TV8 – Trả hàng tại quầy, OTP, COD, sự cố và Dashboard
 
 | Method | Endpoint | Quyền |
 |---|---|---|
-| POST | `/api/v1/orders/:orderId/delivery/start` | DRIVER được phân công + `Idempotency-Key` |
-| POST | `/api/v1/orders/:orderId/delivery/otp` | DRIVER được phân công + `Idempotency-Key` |
-| POST | `/api/v1/orders/:orderId/delivery/confirm` | DRIVER được phân công + `Idempotency-Key` |
-| POST | `/api/v1/orders/:orderId/delivery/failed` | DRIVER được phân công + `Idempotency-Key` |
+| POST | `/api/v1/orders/:orderId/delivery/start` | STAFF, MANAGER, ADMIN + `Idempotency-Key` |
+| POST | `/api/v1/orders/:orderId/delivery/otp` | STAFF, MANAGER, ADMIN + `Idempotency-Key` |
+| POST | `/api/v1/orders/:orderId/delivery/confirm` | STAFF, MANAGER, ADMIN + `Idempotency-Key` |
+| POST | `/api/v1/orders/:orderId/delivery/failed` | STAFF, MANAGER, ADMIN + `Idempotency-Key` |
 | POST | `/api/v1/orders/:orderId/return` | MANAGER, ADMIN + `Idempotency-Key` |
 | POST | `/api/v1/orders/:orderId/delivery/retry` | MANAGER, ADMIN + `Idempotency-Key` |
 | POST | `/api/v1/orders/:orderId/return/complete` | MANAGER, ADMIN + `Idempotency-Key` |
@@ -222,12 +218,12 @@ Quy tắc nghiệp vụ:
 | GET | `/api/v1/notifications` | Tài khoản hiện tại |
 | PATCH | `/api/v1/notifications/:notificationId/read` | Chủ sở hữu thông báo |
 
-Luồng giao hàng:
-- DRIVER chỉ bắt đầu giao sau khi chuyến ARRIVED và toàn bộ kiện của Order đã UNLOADED.
+Luồng trả hàng (người nhận ra quầy bến nhận):
+- Nhân viên quầy bắt đầu trả hàng khi đơn AT_DESTINATION, chuyến đã ARRIVED hoặc COMPLETED (người nhận có thể đến sau khi chuyến kết thúc) và toàn bộ kiện đã UNLOADED. `driverId` trong DeliveryAttempt/OTP/COD là tài xế đã chở chuyến (để truy vết); người thao tác lưu ở `actorId`/`requestedById`.
 - OTP 6 chữ số, hiệu lực 5 phút, tối đa 5 lần thử; DB lưu HMAC hash và AES-256-GCM ciphertext. OTP không trả trong response.
 - Local development không cấu hình SMS provider sẽ ghi OTP vào log backend; production sẽ trả 503 nếu thiếu SMS provider.
-- Giao thành công cần OTP hợp lệ; nếu Order có COD, `codCollectedVnd` phải khớp `codAmountVnd`. Backend tạo DeliveryAttempt, COD transaction, cập nhật Order DELIVERED và phát event.
-- Quản lý có thể duyệt giao lại đơn `DELIVERY_FAILED` khi chuyến đã `ARRIVED` và toàn bộ kiện đã `UNLOADED`; sau khi duyệt, DRIVER tiếp tục yêu cầu OTP.
+- Trả hàng thành công cần OTP hợp lệ; nếu Order có COD, `codCollectedVnd` phải khớp `codAmountVnd`. Backend tạo DeliveryAttempt, COD transaction, cập nhật Order DELIVERED và phát event.
+- Quản lý có thể duyệt trả lại đơn `DELIVERY_FAILED` (chuyến ARRIVED/COMPLETED, toàn bộ kiện đã UNLOADED); sau khi duyệt, nhân viên quầy gửi lại OTP khi người nhận đến.
 - Hoàn trực tiếp chỉ bắt đầu từ `DELIVERY_FAILED`. Đơn `INCIDENT_HOLD` phải được giải quyết qua Incident; quản lý chọn `RETURN` ở bước xử lý cuối cùng. Khi hàng thực sự về bến gửi, quản lý xác nhận `RETURNED`, cập nhật `returnedAt` và ghi OrderStatusHistory.
 - Ảnh chứng minh/ảnh sự cố dùng presigned PUT URL lên MinIO/S3-compatible storage; API chỉ lưu object key và metadata.
 
@@ -243,7 +239,7 @@ Sự cố:
 ### Realtime events
 
 Gateway dùng Socket.IO namespace mặc định, handshake `auth.token` là access JWT. Các event được phát sau khi dữ liệu REST/DB được lưu:
-- `trip:location_updated`, `trip:status_changed`
+- `trip:status_changed`
 - `manifest:updated`, `manifest:item_scanned`
 - `order:status_changed`, `delivery:completed`
 - `incident:created`, `incident:updated`
@@ -254,7 +250,7 @@ Envelope: `{ eventId, occurredAt, resourceVersion, data }`. Client không đư�
 ### Migration, môi trường và kiểm tra
 
 Các migration Sprint 2:
-- `20261127070000_add_trips_tracking`
+- `20261127070000_add_trips_tracking` (bảng `trip_locations` của migration này đã bị xóa ở `20261130100000_remove_gps_tracking`)
 - `20261127080000_add_idempotency_records`
 - `20261127100000_add_sprint2_operations`
 
@@ -282,6 +278,6 @@ npm run start:dev
 ### Các giới hạn tích hợp còn lại cần nhóm xác nhận
 
 - Mô hình mỗi ManifestItem là một Package cần TV5/nhóm duyệt; ERD, data dictionary và tài liệu SQL Server của nhánh `database` cần cập nhật đồng bộ với PostgreSQL/Prisma.
-- Schema hiện chưa có bảng phân công STAFF theo bến. Vì vậy, một số API và room vận hành từ chối STAFF thay vì cấp quyền xem rộng. Cần bổ sung bảng assignment nếu nhóm muốn STAFF thao tác manifest/sự cố theo bến.
+- Chưa có bảng phân công STAFF theo bến (nhóm chọn để sau): STAFF hiện thao tác được đơn/phiếu kê ở mọi bến.
 - SMS provider cần cấu hình URL/API key thật; local chỉ log OTP để demo.
 - Media metadata được xác minh theo user/purpose/objectKey; cần kiểm tra object thực tế trên storage trong bước tích hợp cuối cùng trước khi coi ảnh đã upload hợp lệ.

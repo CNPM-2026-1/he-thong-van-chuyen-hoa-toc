@@ -9,7 +9,7 @@ Nền: `feature/tv7-trips-tracking` (đã kế thừa backend TV1 trên NestJS/P
 - Trip, TripLocation, TripStatusHistory và PostgreSQL migrations.
 - Trips REST API: list/create/detail/update status.
 - Package-level Manifest: add all packages of an order, list manifest, scan/load/unload packages, mark missing/damaged.
-- GPS REST API: driver assignment validation, coordinate/time validation, latest location.
+- ~~GPS REST API~~: đã bỏ ở nhánh `feature/orders-pricing` (mô hình bến → bến, không theo dõi vị trí).
 - Socket.IO Gateway: JWT handshake, rooms and server-side realtime events.
 
 ### TV8 – Kiên

@@ -2,7 +2,7 @@
 left to right direction
 skinparam shadowing false
 actor STAFF
-rectangle "Ứng dụng nhân viên quầy/bến" {
+rectangle "Web quản trị – nhân viên quầy/bến" {
   usecase "Đăng nhập" as A
   usecase "Tra cứu đơn / quét QR" as B
   usecase "Kiểm tra kiện hàng" as C
@@ -12,6 +12,10 @@ rectangle "Ứng dụng nhân viên quầy/bến" {
   usecase "Xem manifest chuyến" as G
   usecase "Quét xếp / dỡ kiện" as H
   usecase "Tra cứu bến / tuyến" as I
+  usecase "Gửi OTP cho người nhận" as J
+  usecase "Trả hàng tại quầy bằng OTP" as K
+  usecase "Thu COD khi trả hàng" as L
+  usecase "Ghi nhận trả hàng không thành công" as M
 }
 STAFF --> A
 STAFF --> B
@@ -22,7 +26,11 @@ STAFF --> F
 STAFF --> G
 STAFF --> H
 STAFF --> I
+STAFF --> K
+STAFF --> M
 E .> B : <<include>>
 E .> D : <<include>>
 H .> G : <<include>>
+K .> J : <<include>>
+K .> L : <<extend>>
 @enduml

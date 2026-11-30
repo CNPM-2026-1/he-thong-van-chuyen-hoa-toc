@@ -1,5 +1,8 @@
 # Đặc tả UI Figma & Prototype — VietLogix (TV6)
 
+> **Ghi chú (30/11/2026):** tài liệu này viết cho bản mẫu mobile ở nhánh `UI-Figma`. Nhóm đã bỏ app mobile và GPS; giao diện khách hàng hiện là `web-customer/` (mô hình bến → bến). Phần màu sắc/bố cục vẫn dùng làm tham khảo.
+
+
 - **Link Figma Make (Interactive Design System & Prototype):** https://www.figma.com/make/5G3UJbpvPi5ZvPYRMPJfMx
 - **Phạm vi TV6:** Bộ thiết kế chung, App Khách (`CUSTOMER`), App Nhân viên/Tài xế (`STAFF` / `DRIVER`), Prototype 3 luồng bấm thử.
 - **Mã nguồn giao diện tĩnh (đã import vào Figma Make):** `figma-make-app/` (`index.html`, `styles.css`, `app.js`).

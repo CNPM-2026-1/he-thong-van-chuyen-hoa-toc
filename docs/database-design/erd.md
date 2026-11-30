@@ -1,5 +1,7 @@
 # ERD cơ sở dữ liệu (PostgreSQL)
 
+Mô hình bến → bến, không theo dõi GPS (bảng `trip_locations` đã bỏ ở migration `20261130100000_remove_gps_tracking`).
+
 Sinh từ `backend/prisma/schema.prisma`. GitHub tự vẽ các khối `mermaid` bên dưới thành sơ đồ.
 Ký hiệu: `||--o{` một–nhiều, `||--o|` một–một, `|o--o{` khóa ngoại được để trống; PK khóa chính, FK khóa ngoại, UK duy nhất, "null" cho phép trống.
 
@@ -17,9 +19,6 @@ erDiagram
   routes ||--o{ trips : "chạy tuyến"
   vehicles ||--o{ trips : "dùng xe"
   drivers ||--o{ trips : "do lái"
-  trips ||--o{ trip_locations : "chuyến"
-  vehicles ||--o{ trip_locations : "xe"
-  drivers ||--o{ trip_locations : "tài xế"
   trips ||--o{ trip_status_history : "chuyến"
   users ||--o{ orders : "khách tạo"
   stations ||--o{ orders : "bến gửi"
@@ -222,7 +221,7 @@ erDiagram
   routes ||--o{ price_rules : "giá của"
 ```
 
-## Chuyến xe, phiếu kê và GPS
+## Chuyến xe và phiếu kê
 
 ```mermaid
 erDiagram
@@ -249,18 +248,6 @@ erDiagram
     TripStatus to_status
     string note "null"
     timestamptz changed_at
-  }
-  trip_locations {
-    string id PK
-    string trip_id FK
-    string vehicle_id FK
-    string driver_id FK
-    float latitude
-    float longitude
-    float speed_kph "null"
-    float heading_degrees "null"
-    timestamptz recorded_at
-    timestamptz created_at
   }
   manifests {
     string id PK
@@ -304,9 +291,6 @@ erDiagram
   drivers ||--o{ trips : "do lái"
   trips ||--o{ trip_status_history : "chuyến"
   users ||--o{ trip_status_history : "người đổi"
-  trips ||--o{ trip_locations : "chuyến"
-  vehicles ||--o{ trip_locations : "xe"
-  drivers ||--o{ trip_locations : "tài xế"
   trips ||--o| manifests : "phiếu kê của"
   users ||--o{ manifests : "người tạo"
   manifests ||--o{ manifest_items : "dòng của"

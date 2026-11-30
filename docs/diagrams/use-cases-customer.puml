@@ -9,7 +9,7 @@ rectangle "Ứng dụng khách hàng" {
   usecase "Yêu cầu báo giá" as D
   usecase "Tạo đơn vận chuyển" as E
   usecase "Xem danh sách / chi tiết đơn" as F
-  usecase "Theo dõi trạng thái và vị trí xe" as G
+  usecase "Theo dõi trạng thái đơn" as G
   usecase "Nhận OTP và cung cấp khi nhận hàng" as H
   usecase "Hủy đơn khi còn đủ điều kiện" as I
 }

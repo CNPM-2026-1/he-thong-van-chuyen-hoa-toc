@@ -2,9 +2,7 @@ openapi: 3.1.0
 info:
   title: Express Inter-Provincial Delivery Management API
   version: 1.0.0
-  description: 'Hợp đồng REST API đề xuất cho hệ thống quản lý quy trình vận chuyển hàng hóa hỏa tốc liên tỉnh.
-    Quy ước Sprint 1: /api/v1, JSON, role CUSTOMER/STAFF/DRIVER/MANAGER/ADMIN; list {items,page,total}; errors {code,message}.
-    Endpoint auth/users/danh mục là nền tảng Sprint 1. Các endpoint nghiệp vụ Sprint 2 được đồng bộ với backend branch feature/sprint2-bo2-backend; mô hình manifest hiện quản lý từng Package thuộc Order, dựa trên KienHang/ChiTietPhieuKe trong ERD và cần TV5/nhóm xác nhận trước khi merge. API có thể bị giới hạn quyền STAFF theo bến cho tới khi schema có bảng phân công nhân viên. Mã lỗi dùng VALIDATION_ERROR (400), UNAUTHENTICATED (401), FORBIDDEN (403), NOT_FOUND (404), CONFLICT (409), UNPROCESSABLE_ENTITY (422). x-roles chỉ là role tối thiểu; backend vẫn phải kiểm tra quyền sở hữu/phân công theo resource.'
+  description: 'Hợp đồng REST API đề xuất cho hệ thống quản lý quy trình vận chuyển hàng hóa hỏa tốc liên tỉnh. Quy ước Sprint 1: /api/v1, JSON, role CUSTOMER/STAFF/DRIVER/MANAGER/ADMIN; list {items,page,total}; errors {code,message}. Endpoint auth/users/danh mục là nền tảng Sprint 1. Các endpoint nghiệp vụ Sprint 2 được đồng bộ với backend branch feature/sprint2-bo2-backend; mô hình manifest hiện quản lý từng Package thuộc Order, dựa trên KienHang/ChiTietPhieuKe trong ERD và cần TV5/nhóm xác nhận trước khi merge. Mô hình bến → bến, không theo dõi GPS; nhân viên quầy (STAFF) tiếp nhận, xếp/dỡ kiện và trả hàng cho người nhận bằng OTP. STAFF chưa bị giới hạn theo bến. Mã lỗi dùng VALIDATION_ERROR (400), UNAUTHENTICATED (401), FORBIDDEN (403), NOT_FOUND (404), CONFLICT (409), UNPROCESSABLE_ENTITY (422). x-roles chỉ là role tối thiểu; backend vẫn phải kiểm tra quyền sở hữu/phân công theo resource.'
 servers:
 - url: http://localhost:3000/api/v1
   description: Backend local (NestJS)
@@ -139,7 +137,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RegisterRequest'
-            example: &id026
+            example: &id023
               fullName: Nguyen Van A
               email: customer@example.com
               phone: 0900000001
@@ -229,7 +227,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LoginRequest'
-            example: &id025
+            example: &id022
               identifier: customer@example.com
               password: Password123!
   /auth/refresh:
@@ -246,7 +244,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TokenPair'
-              example: &id028
+              example: &id025
                 accessToken: <new-access-token>
                 refreshToken: <new-refresh-token>
         '400':
@@ -316,7 +314,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RefreshRequest'
-            example: &id027
+            example: &id024
               refreshToken: <refresh-token>
   /auth/logout:
     post:
@@ -408,7 +406,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LogoutRequest'
-            example: &id029
+            example: &id026
               refreshToken: <refresh-token>
   /auth/me:
     get:
@@ -698,7 +696,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UserCreate'
-            example: &id030
+            example: &id027
               fullName: Tran Thi B
               email: staff@example.com
               phone: 0900000002
@@ -879,7 +877,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UserUpdate'
-            example: &id031
+            example: &id028
               fullName: Tran Thi B
               phone: 0900000002
     delete:
@@ -1057,7 +1055,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UserStatusUpdate'
-            example: &id032
+            example: &id029
               status: LOCKED
   /stations:
     get:
@@ -1112,15 +1110,6 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Dữ liệu không hợp lệ
-        '401':
-          description: Thiếu hoặc token không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNAUTHENTICATED
-                message: Thiếu hoặc token không hợp lệ
         '403':
           description: Không có quyền
           content:
@@ -1161,14 +1150,9 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-      x-roles: &id005
-      - CUSTOMER
-      - STAFF
-      - DRIVER
-      - MANAGER
-      - ADMIN
-      security:
-      - bearerAuth: []
+      x-roles:
+      - PUBLIC
+      security: []
       parameters:
       - name: page
         in: query
@@ -1277,7 +1261,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationInput'
-            example: &id006
+            example: &id005
               code: HN-01
               name: Ben xe Ha Noi
               type: BUS_STATION
@@ -1310,15 +1294,6 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Dữ liệu không hợp lệ
-        '401':
-          description: Thiếu hoặc token không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNAUTHENTICATED
-                message: Thiếu hoặc token không hợp lệ
         '403':
           description: Không có quyền
           content:
@@ -1359,9 +1334,9 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-      x-roles: *id005
-      security:
-      - bearerAuth: []
+      x-roles:
+      - PUBLIC
+      security: []
       parameters:
       - name: stationId
         in: path
@@ -1459,7 +1434,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationUpdate'
-            example: *id006
+            example: *id005
     delete:
       operationId: deactivateStation
       tags:
@@ -1575,7 +1550,7 @@ paths:
                 - total
                 example:
                   items:
-                  - &id007
+                  - &id006
                     id: 33333333-3333-4333-8333-333333333333
                     code: HN-HCM
                     name: Ha Noi - TP Ho Chi Minh
@@ -1595,15 +1570,6 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Dữ liệu không hợp lệ
-        '401':
-          description: Thiếu hoặc token không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNAUTHENTICATED
-                message: Thiếu hoặc token không hợp lệ
         '403':
           description: Không có quyền
           content:
@@ -1644,14 +1610,9 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-      x-roles: &id008
-      - CUSTOMER
-      - STAFF
-      - DRIVER
-      - MANAGER
-      - ADMIN
-      security:
-      - bearerAuth: []
+      x-roles:
+      - PUBLIC
+      security: []
       parameters:
       - name: page
         in: query
@@ -1690,7 +1651,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Route'
-              example: *id007
+              example: *id006
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -1760,7 +1721,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RouteInput'
-            example: &id009
+            example: &id007
               code: HN-HCM
               name: Ha Noi - TP Ho Chi Minh
               originStationId: 22222222-2222-4222-8222-222222222222
@@ -1782,7 +1743,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Route'
-              example: *id007
+              example: *id006
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -1792,15 +1753,6 @@ paths:
               example:
                 code: VALIDATION_ERROR
                 message: Dữ liệu không hợp lệ
-        '401':
-          description: Thiếu hoặc token không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNAUTHENTICATED
-                message: Thiếu hoặc token không hợp lệ
         '403':
           description: Không có quyền
           content:
@@ -1841,9 +1793,9 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-      x-roles: *id008
-      security:
-      - bearerAuth: []
+      x-roles:
+      - PUBLIC
+      security: []
       parameters:
       - name: routeId
         in: path
@@ -1864,7 +1816,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Route'
-              example: *id007
+              example: *id006
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -1941,7 +1893,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RouteUpdate'
-            example: *id009
+            example: *id007
     delete:
       operationId: deactivateRoute
       tags:
@@ -2057,7 +2009,7 @@ paths:
                 - total
                 example:
                   items:
-                  - &id010
+                  - &id008
                     id: 55555555-5555-4555-8555-555555555555
                     plateNumber: 29H-12345
                     vehicleType: TRUCK
@@ -2125,7 +2077,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-      x-roles: &id011
+      x-roles: &id009
       - MANAGER
       - ADMIN
       security:
@@ -2168,7 +2120,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Vehicle'
-              example: *id010
+              example: *id008
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -2238,7 +2190,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/VehicleInput'
-            example: &id012
+            example: &id010
               plateNumber: 29H-12345
               vehicleType: TRUCK
               capacityKg: 5000
@@ -2259,7 +2211,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Vehicle'
-              example: *id010
+              example: *id008
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -2318,7 +2270,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-      x-roles: *id011
+      x-roles: *id009
       security:
       - bearerAuth: []
       parameters:
@@ -2341,7 +2293,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Vehicle'
-              example: *id010
+              example: *id008
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -2418,7 +2370,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/VehicleUpdate'
-            example: *id012
+            example: *id010
     delete:
       operationId: deactivateVehicle
       tags:
@@ -2534,7 +2486,7 @@ paths:
                 - total
                 example:
                   items:
-                  - &id013
+                  - &id011
                     id: 66666666-6666-4666-8666-666666666666
                     userId: 77777777-7777-4777-8777-777777777777
                     fullName: Le Van C
@@ -2602,7 +2554,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-      x-roles: &id014
+      x-roles: &id012
       - MANAGER
       - ADMIN
       security:
@@ -2645,7 +2597,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Driver'
-              example: *id013
+              example: *id011
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -2715,7 +2667,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DriverInput'
-            example: &id015
+            example: &id013
               userId: 77777777-7777-4777-8777-777777777777
               licenseNumber: B2-123456
               defaultVehicleId: 55555555-5555-4555-8555-555555555555
@@ -2734,7 +2686,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Driver'
-              example: *id013
+              example: *id011
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -2793,7 +2745,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-      x-roles: *id014
+      x-roles: *id012
       security:
       - bearerAuth: []
       parameters:
@@ -2816,7 +2768,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Driver'
-              example: *id013
+              example: *id011
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -2893,7 +2845,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DriverUpdate'
-            example: *id015
+            example: *id013
     delete:
       operationId: deactivateDriver
       tags:
@@ -3009,7 +2961,7 @@ paths:
                 - total
                 example:
                   items:
-                  - &id016
+                  - &id014
                     id: 88888888-8888-4888-8888-888888888888
                     routeId: 33333333-3333-4333-8333-333333333333
                     baseFeeVnd: 30000
@@ -3079,7 +3031,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-      x-roles: &id017
+      x-roles: &id015
       - MANAGER
       - ADMIN
       security:
@@ -3122,7 +3074,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PriceRule'
-              example: *id016
+              example: *id014
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -3192,7 +3144,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PriceRuleInput'
-            example: &id018
+            example: &id016
               routeId: 33333333-3333-4333-8333-333333333333
               baseFeeVnd: 30000
               pricePerKgVnd: 12000
@@ -3215,7 +3167,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PriceRule'
-              example: *id016
+              example: *id014
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -3274,7 +3226,7 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '500':
           $ref: '#/components/responses/InternalError'
-      x-roles: *id017
+      x-roles: *id015
       security:
       - bearerAuth: []
       parameters:
@@ -3297,7 +3249,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PriceRule'
-              example: *id016
+              example: *id014
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -3374,7 +3326,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PriceRuleUpdate'
-            example: *id018
+            example: *id016
     delete:
       operationId: deactivatePriceRule
       tags:
@@ -3473,7 +3425,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PriceQuote'
-              example: &id034
+              example: &id031
                 currency: VND
                 baseFeeVnd: 30000
                 weightFeeVnd: 24000
@@ -3548,7 +3500,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PriceQuoteRequest'
-            example: &id033
+            example: &id030
               routeId: 33333333-3333-4333-8333-333333333333
               weightGrams: 2000
               serviceLevel: EXPRESS
@@ -3584,7 +3536,7 @@ paths:
                 - total
                 example:
                   items:
-                  - &id019
+                  - &id017
                     id: 99999999-9999-4999-8999-999999999999
                     trackingCode: HT202611110001
                     customerId: 11111111-1111-4111-8111-111111111111
@@ -3706,7 +3658,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
-              example: *id019
+              example: *id017
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -3775,7 +3727,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OrderCreate'
-            example: &id035
+            example: &id032
               recipientName: Tran Thi D
               recipientPhone: 0900000004
               originStationId: 22222222-2222-4222-8222-222222222222
@@ -3799,7 +3751,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
-              example: *id019
+              example: *id017
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -3976,7 +3928,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OrderReceiptRequest'
-            example: &id036
+            example: &id033
               actualWeightGrams: 2050
               receivedAtStationId: 22222222-2222-4222-8222-222222222222
               note: Kien nguyen ven
@@ -4089,7 +4041,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OrderCancelRequest'
-            example: &id023
+            example: &id020
               reason: Customer requested cancellation
   /orders/{orderId}/tracking:
     get:
@@ -4105,7 +4057,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrderTracking'
-              example: &id044
+              example: &id039
                 orderId: 99999999-9999-4999-8999-999999999999
                 trackingCode: HT202611110001
                 currentStatus: IN_TRANSIT
@@ -4182,6 +4134,43 @@ paths:
         schema:
           type: string
           format: uuid
+  /public/tracking/{trackingCode}:
+    get:
+      operationId: publicTrackOrder
+      tags:
+      - Tracking
+      summary: Tra cứu đơn theo mã vận đơn (không cần đăng nhập)
+      description: Dành cho người nhận/khách chưa đăng nhập. Không trả thông tin cá nhân.
+      x-roles:
+      - PUBLIC
+      security: []
+      parameters:
+      - name: trackingCode
+        in: path
+        required: true
+        schema:
+          type: string
+          example: HT202611110001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicTracking'
+        '404':
+          description: Không tìm thấy mã vận đơn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: NOT_FOUND
+                message: Không tìm thấy đơn hàng với mã vận đơn này
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /trips:
     get:
       operationId: listTrips
@@ -4213,7 +4202,7 @@ paths:
                 - total
                 example:
                   items:
-                  - &id020
+                  - &id018
                     id: aaaaaaaa-1111-4111-8111-111111111111
                     code: TRIP-HN-HCM-001
                     routeId: 33333333-3333-4333-8333-333333333333
@@ -4283,6 +4272,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
+      - STAFF
       - DRIVER
       - MANAGER
       - ADMIN
@@ -4326,7 +4316,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Trip'
-              example: *id020
+              example: *id018
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -4396,7 +4386,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TripCreate'
-            example: &id037
+            example: &id034
               code: TRIP-HN-HCM-001
               routeId: 33333333-3333-4333-8333-333333333333
               vehicleId: 55555555-5555-4555-8555-555555555555
@@ -4417,7 +4407,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Trip'
-              example: *id020
+              example: *id018
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -4477,6 +4467,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
+      - STAFF
       - DRIVER
       - MANAGER
       - ADMIN
@@ -4495,8 +4486,7 @@ paths:
       tags:
       - Trips
       summary: Cập nhật trạng thái chuyến
-      description: DRIVER chỉ cập nhật chuyến được phân công; thay đổi chuyến có thể làm thay đổi trạng thái các
-        đơn trong manifest.
+      description: DRIVER chỉ cập nhật chuyến được phân công; thay đổi chuyến có thể làm thay đổi trạng thái các đơn trong manifest.
       responses:
         '200':
           description: OK
@@ -4591,7 +4581,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TripStatusUpdate'
-            example: &id038
+            example: &id035
               status: IN_TRANSIT
               note: Xe da xuat ben
   /trips/{tripId}/manifest:
@@ -4608,7 +4598,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Manifest'
-              example: &id041
+              example:
                 tripId: aaaaaaaa-1111-4111-8111-111111111111
                 manifestId: cccccccc-1111-4111-8111-111111111111
                 code: MAN-TRIP-HN-HCM-001
@@ -4676,6 +4666,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
+      - STAFF
       - DRIVER
       - MANAGER
       - ADMIN
@@ -4707,7 +4698,7 @@ paths:
                 manifestId: cccccccc-1111-4111-8111-111111111111
                 addedCount: 1
                 items:
-                - &id021
+                - &id019
                   id: bbbbbbbb-1111-4111-8111-111111111111
                   tripId: aaaaaaaa-1111-4111-8111-111111111111
                   orderId: 99999999-9999-4999-8999-999999999999
@@ -4792,7 +4783,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ManifestItemCreate'
-            example: &id039
+            example: &id036
               orderId: 99999999-9999-4999-8999-999999999999
   /manifest/items/{itemId}:
     patch:
@@ -4808,7 +4799,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ManifestItem'
-              example: *id021
+              example: *id019
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -4868,6 +4859,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
+      - STAFF
       - DRIVER
       - MANAGER
       - ADMIN
@@ -4886,207 +4878,15 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ManifestItemUpdate'
-            example: &id040
+            example: &id037
               status: LOADED
               note: Da quet QR tai ben xuat phat
-  /trips/{tripId}/locations:
-    post:
-      operationId: createTripLocation
-      tags:
-      - Tracking
-      summary: Gửi tọa độ GPS của chuyến
-      description: Chỉ tài xế được phân công gửi vị trí; backend phát trip:location_updated sau khi lưu.
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TripLocation'
-              example: &id022
-                tripId: aaaaaaaa-1111-4111-8111-111111111111
-                vehicleId: 55555555-5555-4555-8555-555555555555
-                driverId: 66666666-6666-4666-8666-666666666666
-                latitude: 21.0285
-                longitude: 105.8542
-                speedKph: 48.5
-                headingDegrees: 135
-                recordedAt: '2026-11-11T08:31:00Z'
-        '400':
-          description: Dữ liệu không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: VALIDATION_ERROR
-                message: Dữ liệu không hợp lệ
-        '401':
-          description: Thiếu hoặc token không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNAUTHENTICATED
-                message: Thiếu hoặc token không hợp lệ
-        '403':
-          description: Không có quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: FORBIDDEN
-                message: Không có quyền
-        '404':
-          description: Không tìm thấy resource
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: NOT_FOUND
-                message: Không tìm thấy resource
-        '409':
-          description: Xung đột trạng thái/nghiệp vụ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: CONFLICT
-                message: Xung đột trạng thái/nghiệp vụ
-        '422':
-          description: Không thể xử lý dữ liệu
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNPROCESSABLE_ENTITY
-                message: Không thể xử lý dữ liệu
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '500':
-          $ref: '#/components/responses/InternalError'
-      x-roles:
-      - DRIVER
-      security:
-      - bearerAuth: []
-      parameters:
-      - $ref: "#/components/parameters/IdempotencyKey"
-      - name: tripId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TripLocationInput'
-            example: &id042
-              latitude: 21.0285
-              longitude: 105.8542
-              speedKph: 48.5
-              headingDegrees: 135
-              recordedAt: '2026-11-11T08:31:00Z'
-  /trips/{tripId}/locations/latest:
-    get:
-      operationId: getLatestTripLocation
-      tags:
-      - Tracking
-      summary: Lấy vị trí mới nhất của chuyến
-      description: ''
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TripLocation'
-              example: *id022
-        '400':
-          description: Dữ liệu không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: VALIDATION_ERROR
-                message: Dữ liệu không hợp lệ
-        '401':
-          description: Thiếu hoặc token không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNAUTHENTICATED
-                message: Thiếu hoặc token không hợp lệ
-        '403':
-          description: Không có quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: FORBIDDEN
-                message: Không có quyền
-        '404':
-          description: Không tìm thấy resource
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: NOT_FOUND
-                message: Không tìm thấy resource
-        '409':
-          description: Xung đột trạng thái/nghiệp vụ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: CONFLICT
-                message: Xung đột trạng thái/nghiệp vụ
-        '422':
-          description: Không thể xử lý dữ liệu
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNPROCESSABLE_ENTITY
-                message: Không thể xử lý dữ liệu
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '500':
-          $ref: '#/components/responses/InternalError'
-      x-roles:
-      - DRIVER
-      - MANAGER
-      - ADMIN
-      - CUSTOMER
-      security:
-      - bearerAuth: []
-      parameters:
-      - name: tripId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
   /orders/{orderId}/delivery/otp:
     post:
       operationId: requestDeliveryOtp
       tags:
       - Delivery
-      summary: Yêu cầu gửi OTP cho người nhận
+      summary: Gửi OTP nhận hàng cho người nhận
       description: Chỉ tài xế được phân công trên chuyến hiện tại được yêu cầu gửi OTP. Không trả OTP trong response; chỉ trả thông tin đã gửi/thời hạn.
       responses:
         '200':
@@ -5095,7 +4895,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeliveryOtpResponse'
-              example: &id045
+              example: &id040
                 message: OTP sent to recipient
                 sentAt: '2026-11-11T08:30:00Z'
                 expiresAt: '2026-11-11T08:35:00Z'
@@ -5158,7 +4958,9 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
-      - DRIVER
+      - STAFF
+      - MANAGER
+      - ADMIN
       security:
       - bearerAuth: []
       parameters:
@@ -5174,7 +4976,7 @@ paths:
       operationId: confirmDelivery
       tags:
       - Delivery
-      summary: Xác nhận giao hàng bằng OTP
+      summary: Xác nhận trả hàng bằng OTP người nhận đọc
       description: Kiểm tra OTP, phân công tài xế, chứng từ và COD; backend chuyển đơn DELIVERED.
       responses:
         '200':
@@ -5183,7 +4985,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DeliveryAttempt'
-              example: &id047
+              example: &id042
                 id: cccccccc-1111-4111-8111-111111111111
                 orderId: 99999999-9999-4999-8999-999999999999
                 driverId: 66666666-6666-4666-8666-666666666666
@@ -5252,7 +5054,9 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
-      - DRIVER
+      - STAFF
+      - MANAGER
+      - ADMIN
       security:
       - bearerAuth: []
       parameters:
@@ -5269,7 +5073,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DeliveryConfirmRequest'
-            example: &id046
+            example: &id041
               otp: '123456'
               photoObjectKeys:
               - delivery-proof/2026/11/image-001.jpg
@@ -5280,8 +5084,8 @@ paths:
       operationId: startDelivery
       tags:
       - Delivery
-      summary: Bắt đầu giao hàng
-      description: Chỉ tài xế được phân công; chuyển AT_DESTINATION sang OUT_FOR_DELIVERY trước khi gửi OTP.
+      summary: Bắt đầu trả hàng tại quầy bến nhận
+      description: 'Mô hình bến → bến: nhân viên quầy ở bến nhận trả hàng cho người nhận. Đơn phải AT_DESTINATION, nằm trên chuyến đã ARRIVED hoặc COMPLETED và mọi kiện đã UNLOADED.'
       responses:
         '200':
           description: OK
@@ -5365,7 +5169,9 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
-      - DRIVER
+      - STAFF
+      - MANAGER
+      - ADMIN
       security:
       - bearerAuth: []
       parameters:
@@ -5381,7 +5187,7 @@ paths:
       operationId: recordDeliveryFailure
       tags:
       - Delivery
-      summary: Ghi nhận giao hàng thất bại
+      summary: Ghi nhận trả hàng không thành công
       description: Ghi nhận lần giao thất bại; manager quyết định giao lại hoặc hoàn hàng.
       responses:
         '200':
@@ -5458,7 +5264,9 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
-      - DRIVER
+      - STAFF
+      - MANAGER
+      - ADMIN
       security:
       - bearerAuth: []
       parameters:
@@ -5475,7 +5283,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DeliveryFailedRequest'
-            example: &id048
+            example: &id043
               reasonCode: RECIPIENT_ABSENT
               note: Khong lien lac duoc nguoi nhan
   /orders/{orderId}/delivery/retry:
@@ -5489,44 +5297,44 @@ paths:
       - name: orderId
         in: path
         required: true
-        schema: { type: string, format: uuid }
+        schema: {type: string, format: uuid}
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/RetryDeliveryRequest' }
-            example: { note: "Người nhận hẹn giao lại vào buổi chiều" }
+            schema: {$ref: '#/components/schemas/RetryDeliveryRequest'}
+            example: {note: "Người nhận hẹn giao lại vào buổi chiều"}
       responses:
         '200':
           description: Đơn đã chuyển sang OUT_FOR_DELIVERY
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Order' }
+              schema: {$ref: '#/components/schemas/Order'}
         '400':
           description: Dữ liệu không hợp lệ
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '401':
           description: Chưa xác thực
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '403':
           description: Không có quyền
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '404':
           description: Không tìm thấy đơn
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '409':
           description: Đơn không ở trạng thái có thể giao lại hoặc chưa sẵn sàng
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
       x-roles: [MANAGER, ADMIN]
       security:
       - bearerAuth: []
@@ -5541,44 +5349,44 @@ paths:
       - name: orderId
         in: path
         required: true
-        schema: { type: string, format: uuid }
+        schema: {type: string, format: uuid}
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/ReturnCompleteRequest' }
-            example: { confirmationNote: "Người gửi đã nhận lại kiện hàng tại bến gửi" }
+            schema: {$ref: '#/components/schemas/ReturnCompleteRequest'}
+            example: {confirmationNote: "Người gửi đã nhận lại kiện hàng tại bến gửi"}
       responses:
         '200':
           description: Đơn đã chuyển sang RETURNED
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Order' }
+              schema: {$ref: '#/components/schemas/Order'}
         '400':
           description: Dữ liệu không hợp lệ
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '401':
           description: Chưa xác thực
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '403':
           description: Không có quyền
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '404':
           description: Không tìm thấy đơn
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '409':
           description: Đơn không ở trạng thái RETURNING
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
       x-roles: [MANAGER, ADMIN]
       security:
       - bearerAuth: []
@@ -5691,7 +5499,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OrderCancelRequest'
-            example: *id023
+            example: *id020
   /cod/transactions:
     get:
       operationId: listCodTransactions
@@ -5723,7 +5531,7 @@ paths:
                 - total
                 example:
                   items:
-                  - &id049
+                  - &id044
                     id: dddddddd-1111-4111-8111-111111111111
                     orderId: 99999999-9999-4999-8999-999999999999
                     tripId: aaaaaaaa-1111-4111-8111-111111111111
@@ -5836,7 +5644,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CodReconciliation'
-              example: &id051
+              example: &id046
                 id: eeeeeeee-1111-4111-8111-111111111111
                 tripId: aaaaaaaa-1111-4111-8111-111111111111
                 expectedAmountVnd: 500000
@@ -5913,7 +5721,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CodReconciliationRequest'
-            example: &id050
+            example: &id045
               tripId: aaaaaaaa-1111-4111-8111-111111111111
               transactionIds:
               - dddddddd-1111-4111-8111-111111111111
@@ -5950,7 +5758,7 @@ paths:
                 - total
                 example:
                   items:
-                  - &id024
+                  - &id021
                     id: ffffffff-1111-4111-8111-111111111111
                     type: DAMAGED_PACKAGE
                     severity: MEDIUM
@@ -6056,8 +5864,7 @@ paths:
       tags:
       - Incidents
       summary: Báo sự cố
-      description: Khi gắn orderId, backend có thể chuyển đơn sang INCIDENT_HOLD và lưu previousStatus; cần ghi
-        nhận lịch sử trong cùng transaction.
+      description: Khi gắn orderId, backend có thể chuyển đơn sang INCIDENT_HOLD và lưu previousStatus; cần ghi nhận lịch sử trong cùng transaction.
       responses:
         '201':
           description: Created
@@ -6065,7 +5872,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Incident'
-              example: *id024
+              example: *id021
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -6136,7 +5943,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/IncidentCreate'
-            example: &id052
+            example: &id047
               type: DAMAGED_PACKAGE
               severity: MEDIUM
               orderId: 99999999-9999-4999-8999-999999999999
@@ -6157,7 +5964,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Incident'
-              example: *id024
+              example: *id021
         '400':
           description: Dữ liệu không hợp lệ
           content:
@@ -6234,8 +6041,7 @@ paths:
       tags:
       - Incidents
       summary: Cập nhật/xử lý sự cố
-      description: Khi RESOLVED, orderResolution=RESUME để khôi phục trạng thái trước sự cố hoặc RETURN để chuyển
-        sang RETURNING.
+      description: Khi RESOLVED, orderResolution=RESUME để khôi phục trạng thái trước sự cố hoặc RETURN để chuyển sang RETURNING.
       responses:
         '200':
           description: OK
@@ -6331,7 +6137,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/IncidentUpdate'
-            example: &id053
+            example: &id048
               status: RESOLVED
               resolution: Da dong goi lai va xac nhan voi quan ly
               orderResolution: RESUME
@@ -6349,7 +6155,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatisticsOverview'
-              example: &id054
+              example: &id049
                 from: '2026-11-01'
                 to: '2026-11-11'
                 totalOrders: 1200
@@ -6449,7 +6255,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatisticsOrders'
-              example: &id055
+              example: &id050
                 from: '2026-11-01'
                 to: '2026-11-11'
                 byStatus:
@@ -6548,7 +6354,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatisticsCod'
-              example: &id056
+              example: &id051
                 from: '2026-11-01'
                 to: '2026-11-11'
                 collectedVnd: 125000000
@@ -6646,7 +6452,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PresignedUpload'
-              example: &id058
+              example: &id053
                 uploadUrl: https://storage.example.com/presigned-upload
                 objectKey: delivery-proof/2026/11/random-id.jpg
                 expiresInSeconds: 300
@@ -6719,7 +6525,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PresignedUploadRequest'
-            example: &id057
+            example: &id052
               fileName: delivery-proof.jpg
               contentType: image/jpeg
               purpose: DELIVERY_PROOF
@@ -6732,15 +6538,15 @@ paths:
       - name: page
         in: query
         required: false
-        schema: { type: integer, minimum: 1, default: 1 }
+        schema: {type: integer, minimum: 1, default: 1}
       - name: pageSize
         in: query
         required: false
-        schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        schema: {type: integer, minimum: 1, maximum: 100, default: 20}
       - name: unreadOnly
         in: query
         required: false
-        schema: { type: boolean, default: false }
+        schema: {type: boolean, default: false}
       responses:
         '200':
           description: Danh sách thông báo
@@ -6753,14 +6559,14 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Notification'
-                  page: { type: integer }
-                  total: { type: integer }
+                  page: {type: integer}
+                  total: {type: integer}
                 required: [items, page, total]
         '401':
           description: Chưa xác thực
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '500':
           $ref: '#/components/responses/InternalError'
       security:
@@ -6774,7 +6580,7 @@ paths:
       - name: notificationId
         in: path
         required: true
-        schema: { type: string, format: uuid }
+        schema: {type: string, format: uuid}
       responses:
         '200':
           description: Thông báo đã được đánh dấu đã đọc
@@ -6786,12 +6592,12 @@ paths:
           description: Chưa xác thực
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '404':
           description: Không tìm thấy thông báo thuộc tài khoản hiện tại
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ApiError' }
+              schema: {$ref: '#/components/schemas/ApiError'}
         '500':
           $ref: '#/components/responses/InternalError'
       security:
@@ -6895,7 +6701,7 @@ components:
       required:
       - identifier
       - password
-      example: *id025
+      example: *id022
     RegisterRequest:
       type: object
       properties:
@@ -6912,7 +6718,7 @@ components:
       - fullName
       - phone
       - password
-      example: *id026
+      example: *id023
     LoginResponse:
       type: object
       properties:
@@ -6946,7 +6752,7 @@ components:
       additionalProperties: false
       required:
       - refreshToken
-      example: *id027
+      example: *id024
     TokenPair:
       type: object
       properties:
@@ -6958,7 +6764,7 @@ components:
       required:
       - accessToken
       - refreshToken
-      example: *id028
+      example: *id025
     LogoutRequest:
       type: object
       properties:
@@ -6967,7 +6773,7 @@ components:
       additionalProperties: false
       required:
       - refreshToken
-      example: *id029
+      example: *id026
     MessageResponse:
       type: object
       properties:
@@ -7000,7 +6806,7 @@ components:
       - phone
       - password
       - role
-      example: *id030
+      example: *id027
     UserUpdate:
       type: object
       properties:
@@ -7015,7 +6821,7 @@ components:
           enum: *id002
       additionalProperties: false
       minProperties: 1
-      example: *id031
+      example: *id028
     UserStatusUpdate:
       type: object
       properties:
@@ -7028,7 +6834,7 @@ components:
       additionalProperties: false
       required:
       - status
-      example: *id032
+      example: *id029
     Station:
       type: object
       properties:
@@ -7103,7 +6909,7 @@ components:
       - type
       - address
       - province
-      example: *id006
+      example: *id005
     StationUpdate:
       type: object
       description: Payload cập nhật một phần; cần gửi ít nhất một trường.
@@ -7168,7 +6974,7 @@ components:
       - distanceKm
       - estimatedDurationMinutes
       - isActive
-      example: *id007
+      example: *id006
     RouteInput:
       type: object
       properties:
@@ -7196,7 +7002,7 @@ components:
       - name
       - originStationId
       - destinationStationId
-      example: *id009
+      example: *id007
     RouteUpdate:
       type: object
       description: Payload cập nhật một phần; cần gửi ít nhất một trường.
@@ -7257,7 +7063,7 @@ components:
       - capacityKg
       - status
       - isActive
-      example: *id010
+      example: *id008
     VehicleInput:
       type: object
       properties:
@@ -7288,7 +7094,7 @@ components:
       - plateNumber
       - vehicleType
       - capacityKg
-      example: *id012
+      example: *id010
     VehicleUpdate:
       type: object
       description: Payload cập nhật một phần; cần gửi ít nhất một trường.
@@ -7349,7 +7155,7 @@ components:
       - phone
       - licenseNumber
       - isActive
-      example: *id013
+      example: *id011
     DriverInput:
       type: object
       properties:
@@ -7371,7 +7177,7 @@ components:
       required:
       - userId
       - licenseNumber
-      example: *id015
+      example: *id013
     DriverUpdate:
       type: object
       description: Payload cập nhật một phần; cần gửi ít nhất một trường.
@@ -7431,7 +7237,7 @@ components:
       - codFeeVnd
       - effectiveFrom
       - isActive
-      example: *id016
+      example: *id014
     PriceRuleInput:
       type: object
       properties:
@@ -7464,7 +7270,7 @@ components:
       - baseFeeVnd
       - pricePerKgVnd
       - effectiveFrom
-      example: *id018
+      example: *id016
     PriceRuleUpdate:
       type: object
       description: Payload cập nhật một phần; cần gửi ít nhất một trường.
@@ -7516,7 +7322,7 @@ components:
       - routeId
       - weightGrams
       - serviceLevel
-      example: *id033
+      example: *id030
     PriceQuote:
       type: object
       properties:
@@ -7546,7 +7352,7 @@ components:
       required:
       - currency
       - totalVnd
-      example: *id034
+      example: *id031
     Order:
       type: object
       properties:
@@ -7607,7 +7413,7 @@ components:
           minimum: 0
         status:
           type: string
-          enum: &id043
+          enum: &id038
           - PENDING_RECEIPT
           - RECEIVED
           - WAITING_FOR_DISPATCH
@@ -7645,7 +7451,7 @@ components:
       - shippingFeeVnd
       - status
       - createdAt
-      example: *id019
+      example: *id017
     OrderCreate:
       type: object
       properties:
@@ -7698,7 +7504,7 @@ components:
       - packageCount
       - weightGrams
       - serviceLevel
-      example: *id035
+      example: *id032
     OrderReceiptRequest:
       type: object
       properties:
@@ -7714,7 +7520,7 @@ components:
       required:
       - actualWeightGrams
       - receivedAtStationId
-      example: *id036
+      example: *id033
     OrderCancelRequest:
       type: object
       properties:
@@ -7723,7 +7529,7 @@ components:
       additionalProperties: false
       required:
       - reason
-      example: *id023
+      example: *id020
     Trip:
       type: object
       properties:
@@ -7784,7 +7590,7 @@ components:
       - driverId
       - plannedDepartureAt
       - status
-      example: *id020
+      example: *id018
     TripCreate:
       type: object
       properties:
@@ -7812,7 +7618,7 @@ components:
       - vehicleId
       - driverId
       - plannedDepartureAt
-      example: *id037
+      example: *id034
     TripStatusUpdate:
       type: object
       properties:
@@ -7830,7 +7636,7 @@ components:
       additionalProperties: false
       required:
       - status
-      example: *id038
+      example: *id035
     ManifestItem:
       type: object
       properties:
@@ -7873,7 +7679,7 @@ components:
       additionalProperties: false
       required:
       - orderId
-      example: *id039
+      example: *id036
 
     ManifestAddOrderResponse:
       type: object
@@ -7908,7 +7714,7 @@ components:
       additionalProperties: false
       required:
       - status
-      example: *id040
+      example: *id037
     Manifest:
       type: object
       properties:
@@ -7940,70 +7746,12 @@ components:
           minimum: 0
       additionalProperties: false
       required: [tripId, items, totalItems, loadedItems, unloadedItems]
-    TripLocationInput:
-      type: object
-      properties:
-        latitude:
-          type: number
-          minimum: -90
-        longitude:
-          type: number
-          minimum: -180
-        speedKph:
-          type: number
-          minimum: 0
-        headingDegrees:
-          type: number
-          minimum: 0
-        recordedAt:
-          type: string
-          format: date-time
-      additionalProperties: false
-      required:
-      - latitude
-      - longitude
-      - recordedAt
-      example: *id042
-    TripLocation:
-      type: object
-      properties:
-        tripId:
-          type: string
-          format: uuid
-        vehicleId:
-          type: string
-          format: uuid
-        driverId:
-          type: string
-          format: uuid
-        latitude:
-          type: number
-          minimum: -90
-        longitude:
-          type: number
-          minimum: -180
-        speedKph:
-          type: number
-          minimum: 0
-        headingDegrees:
-          type: number
-          minimum: 0
-        recordedAt:
-          type: string
-          format: date-time
-      additionalProperties: false
-      required:
-      - tripId
-      - latitude
-      - longitude
-      - recordedAt
-      example: *id022
     TrackingEvent:
       type: object
       properties:
         status:
           type: string
-          enum: *id043
+          enum: *id038
         occurredAt:
           type: string
           format: date-time
@@ -8030,20 +7778,18 @@ components:
           type: string
         currentStatus:
           type: string
-          enum: *id043
+          enum: *id038
         events:
           type: array
           items:
             $ref: '#/components/schemas/TrackingEvent'
-        latestLocation:
-          $ref: '#/components/schemas/TripLocation'
       additionalProperties: false
       required:
       - orderId
       - trackingCode
       - currentStatus
       - events
-      example: *id044
+      example: *id039
     DeliveryOtpResponse:
       type: object
       properties:
@@ -8060,7 +7806,7 @@ components:
       - message
       - sentAt
       - expiresAt
-      example: *id045
+      example: *id040
     DeliveryConfirmRequest:
       type: object
       properties:
@@ -8080,7 +7826,7 @@ components:
       additionalProperties: false
       required:
       - otp
-      example: *id046
+      example: *id041
     DeliveryAttempt:
       type: object
       properties:
@@ -8126,7 +7872,7 @@ components:
       - orderId
       - driverId
       - status
-      example: *id047
+      example: *id042
     DeliveryFailedRequest:
       type: object
       properties:
@@ -8142,7 +7888,7 @@ components:
       additionalProperties: false
       required:
       - reasonCode
-      example: *id048
+      example: *id043
     CodTransaction:
       type: object
       properties:
@@ -8173,7 +7919,7 @@ components:
       - orderId
       - amountVnd
       - status
-      example: *id049
+      example: *id044
     CodReconciliationRequest:
       type: object
       properties:
@@ -8195,7 +7941,7 @@ components:
       - tripId
       - transactionIds
       - countedAmountVnd
-      example: *id050
+      example: *id045
     CodReconciliation:
       type: object
       properties:
@@ -8229,7 +7975,7 @@ components:
       - countedAmountVnd
       - differenceVnd
       - status
-      example: *id051
+      example: *id046
     Incident:
       type: object
       properties:
@@ -8288,7 +8034,7 @@ components:
       - reportedBy
       - description
       - createdAt
-      example: *id024
+      example: *id021
     IncidentCreate:
       type: object
       properties:
@@ -8326,7 +8072,7 @@ components:
       - type
       - severity
       - description
-      example: *id052
+      example: *id047
     IncidentUpdate:
       type: object
       properties:
@@ -8353,7 +8099,7 @@ components:
       additionalProperties: false
       required:
       - status
-      example: *id053
+      example: *id048
     StatisticsOverview:
       type: object
       properties:
@@ -8395,7 +8141,7 @@ components:
       - returnsInProgress
       - totalCodVnd
       - openIncidents
-      example: *id054
+      example: *id049
     StatisticsOrders:
       type: object
       properties:
@@ -8421,7 +8167,7 @@ components:
       - to
       - byStatus
       - byServiceLevel
-      example: *id055
+      example: *id050
     StatisticsCod:
       type: object
       properties:
@@ -8447,7 +8193,7 @@ components:
       - collectedVnd
       - reconciledVnd
       - pendingVnd
-      example: *id056
+      example: *id051
     PresignedUploadRequest:
       type: object
       properties:
@@ -8470,7 +8216,7 @@ components:
       - fileName
       - contentType
       - purpose
-      example: *id057
+      example: *id052
     PresignedUpload:
       type: object
       properties:
@@ -8490,7 +8236,7 @@ components:
       - uploadUrl
       - objectKey
       - expiresInSeconds
-      example: *id058
+      example: *id053
 
     Notification:
       type: object
@@ -8541,3 +8287,141 @@ components:
           maxLength: 500
       required: [confirmationNote]
       additionalProperties: false
+    PublicTracking:
+      type: object
+      description: 'Thông tin tra cứu công khai: không chứa SĐT, địa chỉ người gửi/nhận hay ghi chú nội bộ; tên người nhận đã che.'
+      properties:
+        trackingCode:
+          type: string
+        currentStatus:
+          type: string
+          enum:
+          - PENDING_RECEIPT
+          - RECEIVED
+          - WAITING_FOR_DISPATCH
+          - IN_TRANSIT
+          - AT_DESTINATION
+          - OUT_FOR_DELIVERY
+          - DELIVERY_FAILED
+          - INCIDENT_HOLD
+          - RETURNING
+          - DELIVERED
+          - RETURNED
+          - CANCELLED
+        currentStatusLabel:
+          type: string
+        serviceLevel:
+          type: string
+          enum:
+          - STANDARD
+          - EXPRESS
+        packageCount:
+          type: integer
+        recipientName:
+          type: string
+          example: T*** T** D
+        originStation:
+          type: object
+          properties:
+            code:
+              type: string
+            name:
+              type: string
+            address:
+              type: string
+            phone:
+              type: string
+              nullable: true
+          required:
+          - code
+          - name
+          - address
+        destinationStation:
+          type: object
+          properties:
+            code:
+              type: string
+            name:
+              type: string
+            address:
+              type: string
+            phone:
+              type: string
+              nullable: true
+          required:
+          - code
+          - name
+          - address
+        createdAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type: string
+          format: date-time
+          nullable: true
+        events:
+          type: array
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+                enum:
+                - PENDING_RECEIPT
+                - RECEIVED
+                - WAITING_FOR_DISPATCH
+                - IN_TRANSIT
+                - AT_DESTINATION
+                - OUT_FOR_DELIVERY
+                - DELIVERY_FAILED
+                - INCIDENT_HOLD
+                - RETURNING
+                - DELIVERED
+                - RETURNED
+                - CANCELLED
+              label:
+                type: string
+              occurredAt:
+                type: string
+                format: date-time
+              stationName:
+                type: string
+            required:
+            - status
+            - label
+            - occurredAt
+      required:
+      - trackingCode
+      - currentStatus
+      - currentStatusLabel
+      - originStation
+      - destinationStation
+      - events
+      example:
+        trackingCode: HT202611110001
+        currentStatus: IN_TRANSIT
+        currentStatusLabel: Đang vận chuyển
+        serviceLevel: EXPRESS
+        packageCount: 1
+        recipientName: T*** T** D
+        originStation:
+          code: HN-01
+          name: Ben xe Ha Noi
+          address: Ben xe My Dinh, Ha Noi
+          phone: '02430000000'
+        destinationStation:
+          code: HCM-01
+          name: Ben xe Mien Dong
+          address: 292 Dinh Bo Linh, Binh Thanh, TP Ho Chi Minh
+          phone: '02830000000'
+        createdAt: '2026-11-11T08:00:00Z'
+        deliveredAt:
+        events:
+        - status: PENDING_RECEIPT
+          label: Chờ gửi hàng tại bến
+          occurredAt: '2026-11-11T08:00:00Z'
+          stationName: Ben xe Ha Noi
+        - status: IN_TRANSIT
+          label: Đang vận chuyển
+          occurredAt: '2026-11-11T10:00:00Z'
+          stationName: Trên đường vận chuyển

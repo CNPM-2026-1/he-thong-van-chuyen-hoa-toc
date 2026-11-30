@@ -629,7 +629,7 @@ HTTP `200`
 }
 ```
 
-### GET `/orders/{orderId}/tracking` - Theo dõi trạng thái và vị trí đơn
+### GET `/orders/{orderId}/tracking` - Theo dõi trạng thái đơn
 
 HTTP `200`
 
@@ -1036,37 +1036,25 @@ HTTP `200`
 }
 ```
 
-### POST `/trips/{tripId}/locations` - Gửi tọa độ GPS của chuyến
+### GET `/public/tracking/{trackingCode}` - Tra cứu công khai theo mã vận đơn
 
-HTTP `201`
-
-```json
-{
-  "tripId": "aaaaaaaa-1111-4111-8111-111111111111",
-  "vehicleId": "55555555-5555-4555-8555-555555555555",
-  "driverId": "66666666-6666-4666-8666-666666666666",
-  "latitude": 21.0285,
-  "longitude": 105.8542,
-  "speedKph": 48.5,
-  "headingDegrees": 135,
-  "recordedAt": "2026-11-11T08:31:00Z"
-}
-```
-
-### GET `/trips/{tripId}/locations/latest` - Lấy vị trí mới nhất của chuyến
-
-HTTP `200`
+Không cần đăng nhập. Không trả SĐT, địa chỉ hay ghi chú nội bộ; tên người nhận được che. HTTP `200`
 
 ```json
 {
-  "tripId": "aaaaaaaa-1111-4111-8111-111111111111",
-  "vehicleId": "55555555-5555-4555-8555-555555555555",
-  "driverId": "66666666-6666-4666-8666-666666666666",
-  "latitude": 21.0285,
-  "longitude": 105.8542,
-  "speedKph": 48.5,
-  "headingDegrees": 135,
-  "recordedAt": "2026-11-11T08:31:00Z"
+  "trackingCode": "HT202611110001",
+  "currentStatus": "AT_DESTINATION",
+  "currentStatusLabel": "Đã đến bến nhận, chờ người nhận ra lấy",
+  "serviceLevel": "EXPRESS",
+  "packageCount": 1,
+  "recipientName": "T*** T** D",
+  "originStation": { "code": "HN-01", "name": "Ben xe Ha Noi", "address": "Ben xe My Dinh, Ha Noi", "phone": "02430000000" },
+  "destinationStation": { "code": "HCM-01", "name": "Ben xe Mien Dong", "address": "292 Dinh Bo Linh, Binh Thanh, TP Ho Chi Minh", "phone": "02830000000" },
+  "createdAt": "2026-11-11T08:00:00Z",
+  "deliveredAt": null,
+  "events": [
+    { "status": "PENDING_RECEIPT", "label": "Chờ gửi hàng tại bến", "occurredAt": "2026-11-11T08:00:00Z", "stationName": "Ben xe Ha Noi" }
+  ]
 }
 ```
 
@@ -1330,8 +1318,8 @@ HTTP `200`
 ### 7.5 Quyền truy cập cần phối hợp liên bộ
 
 - DRIVER bị giới hạn theo chuyến được phân công.
-- CUSTOMER chỉ theo dõi vị trí khi đơn của chính mình đang `IN_TRANSIT` trên chuyến có kiện trong manifest.
-- STAFF hiện chưa có quan hệ phân công theo bến trong schema; các API/room cần giới hạn theo bến sẽ từ chối STAFF cho tới khi nhóm bổ sung bảng assignment.
+- CUSTOMER chỉ xem đơn của mình; người chưa đăng nhập dùng `GET /public/tracking/{trackingCode}`.
+- STAFF tiếp nhận hàng, xem chuyến/phiếu kê, xếp/dỡ kiện và trả hàng tại quầy bằng OTP; chưa giới hạn theo bến (nhóm chọn để sau).
 - MANAGER/ADMIN được quyền vận hành theo phạm vi quyền hiện có.
 
 

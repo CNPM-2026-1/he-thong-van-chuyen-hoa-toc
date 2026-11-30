@@ -8,10 +8,10 @@ Phạm vi: Đầu mục 4 - TV7 và TV8, dự án **Hệ thống quản lý quy 
 |---|---|---|
 | [architecture.md](architecture.md) | Kiến trúc logic, thành phần, luồng kết nối và các quyết định thiết kế | TV7 |
 | [diagrams/](diagrams/) | Đủ 15 file PlantUML: kiến trúc, 2 deployment, use case tổng quát + 5 tác nhân, state đơn hàng, 5 sequence | TV7 |
-| [openapi.yaml](openapi.yaml) | OpenAPI 3.1; hiện có 49 paths / 71 operations (gồm 2 route Notifications bổ sung) | TV8 |
+| [openapi.yaml](openapi.yaml) | OpenAPI 3.1; hiện có 48 paths / 70 operations (đã bỏ GPS, thêm tra cứu công khai) | TV8 |
 | [realtime-events.md](realtime-events.md) | Quy ước Socket.IO, rooms, event name, payload, lỗi và reconnect | TV8 |
 | [mock-server/README.md](mock-server/README.md) | Cài đặt/chạy Prism mock server | TV8 |
-| [postman/](postman/) | Collection 71 requests và 2 environments local/server | TV8 |
+| [postman/](postman/) | Collection 70 requests và 2 environments local/server | TV8 |
 | [api-contract.md](api-contract.md) | Quy ước dùng chung và ví dụ response cơ bản cho app/web/backend | TV7 + TV8 đề xuất chia sẻ |
 
 ## Cách xem sơ đồ
@@ -28,8 +28,8 @@ Các file `.puml` là mã nguồn PlantUML. Có thể mở bằng PlantUML exten
 ## Trạng thái tài liệu và kiểm tra
 
 - Bộ PlantUML: đủ 15 file nguồn trong `docs/diagrams/`.
-- OpenAPI: 49 paths / 71 operations; gồm Notifications, delivery retry và return completion.
-- Postman: 71 requests và 2 environments local/staging.
+- OpenAPI: 48 paths / 70 operations; gồm tra cứu công khai, trả hàng tại quầy, giao lại và hoàn hàng.
+- Postman: 70 requests và 2 environments local/staging.
 - Prism mock: cấu hình tại `docs/mock-server/`; dùng chung `docs/openapi.yaml`.
 - CI tài liệu: `.github/workflows/design-contract-ci.yml` kiểm tra Prism/OpenAPI, cú pháp 15 sơ đồ PlantUML, JSON Postman và environments. CI backend riêng tại `.github/workflows/backend-ci.yml`.
 

@@ -22,7 +22,7 @@ Quy ước chung của backend: khóa chính UUID, tên cột `snake_case`, ti�
 | PhieuKeHang | `manifests` (Manifest) | Một chuyến có đúng một phiếu kê (`trip_id` duy nhất). |
 | ChiTietPhieuKe | `manifest_items` (ManifestItem) | Mỗi dòng là **một kiện**. `ThoiGianXep/Do` → `loaded_at/unloaded_at`. Thêm `status` (PENDING_LOAD, LOADED, UNLOADED, MISSING, DAMAGED). |
 | LichSuTrangThai | `order_status_history` (OrderStatusHistory) | `TrangThaiCu/Moi` → `from_status/to_status`, `GhiChu` → `reason`. |
-| ViTriXe | `trip_locations` (TripLocation) | Thêm `driver_id`, `speed_kph`, `heading_degrees`. |
+| ViTriXe | — (đã bỏ) | Nhóm bỏ tính năng GPS; bảng `trip_locations` bị xóa ở migration `20261130100000_remove_gps_tracking`. Cập nhật ERD: bỏ bảng ViTriXe. |
 | GiaoHang | `delivery_attempts` (DeliveryAttempt) + `delivery_otps` (DeliveryOtp) | Mỗi lần giao là một dòng; OTP tách bảng riêng (lưu hash + bản mã hóa). `AnhMinhChung` → `media_objects`. |
 | GiaoDichCOD | `cod_transactions` (CodTransaction) | Thêm bảng đối soát `cod_reconciliations`, `cod_reconciliation_items`. |
 | SuCo | `incidents` (Incident) | Thêm `severity` (LOW…CRITICAL), `resolution` (ghi chú xử lý), `order_previous_status` (để khôi phục khi chọn RESUME), `photo_object_keys`. |
@@ -57,4 +57,4 @@ Mô hình đã chốt: **bến → bến**. Khách mang hàng ra bến gửi, ng
 
 - Cập nhật ERD (PDF) và từ điển dữ liệu (DOCX) theo bảng trên, nhất là: tiền kiểu số nguyên VND, khối lượng kiểu gram, enum trạng thái, các bảng mới (lịch sử trạng thái chuyến, OTP, đối soát COD).
 - Chưa có bảng phân công nhân viên theo bến (nhóm đã chọn để sau).
-- Với mô hình bến → bến, bước "giao hàng" hiện do tài xế xác nhận bằng OTP. Nếu nhóm muốn nhân viên quầy ở bến nhận xác nhận trả hàng thì cần đổi quyền của các API `/orders/{id}/delivery/*`.
+- Bước trả hàng do nhân viên quầy bến nhận thực hiện (`delivery_attempts.actor_id` là nhân viên; `driver_id` lưu tài xế đã chở chuyến để truy vết). Trong ERD, bảng GiaoHang nên đổi `MaTaiXe` thành người thực hiện.

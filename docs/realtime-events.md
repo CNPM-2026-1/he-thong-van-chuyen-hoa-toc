@@ -18,7 +18,7 @@ const socket = io(API_BASE_URL, {
 
 ## 2. Quy tắc đặt tên và envelope
 
-- Event dùng `domain:action`, chữ thường, snake_case cho từ ghép: `order:status_changed`, `trip:location_updated`.
+- Event dùng `domain:action`, chữ thường, snake_case cho từ ghép: `order:status_changed`, `trip:status_changed`.
 - Event do server phát có envelope chung:
 
 ```json
@@ -38,11 +38,11 @@ const socket = io(API_BASE_URL, {
 | Room | Ai được tham gia | Mục đích |
 |---|---|---|
 | `user:{userId}` | Chính user đó; ADMIN theo chính sách audit | Thông báo cá nhân |
-| `order:{orderId}` | CUSTOMER sở hữu đơn; STAFF ở bến liên quan; MANAGER trong phạm vi phụ trách; DRIVER được phân công trên chuyến hiện tại | Trạng thái và tiến trình đơn |
-| `trip:{tripId}` | DRIVER được phân công; STAFF ở bến liên quan; MANAGER trong phạm vi phụ trách; CUSTOMER của đơn trên chuyến chỉ trong giai đoạn IN_TRANSIT | Vị trí xe, manifest/chuyến |
+| `order:{orderId}` | CUSTOMER sở hữu đơn; MANAGER/ADMIN; DRIVER được phân công trên chuyến hiện tại | Trạng thái và tiến trình đơn |
+| `trip:{tripId}` | DRIVER được phân công; STAFF; MANAGER/ADMIN | Trạng thái chuyến, manifest, sự cố, đối soát COD |
 | `station:{stationId}` | STAFF/MANAGER được phân công tại bến | Đơn chờ tiếp nhận và hoạt động ở bến |
 
-Đây là chính sách mặc định đề xuất của TV7/TV8. Client không tự chọn room tùy ý. Dùng event client-to-server `room:join` với `{ "resourceType": "order", "resourceId": "uuid" }`; server phải kiểm tra quyền ở thời điểm join và định kỳ khi thay đổi phân công. Khi đơn không còn IN_TRANSIT, CUSTOMER bị loại khỏi room chuyến và không nhận vị trí mới. Khi rời màn hình, client gửi `room:leave` cùng payload.
+Đây là chính sách mặc định đề xuất của TV7/TV8. Client không tự chọn room tùy ý. Dùng event client-to-server `room:join` với `{ "resourceType": "order", "resourceId": "uuid" }`; server phải kiểm tra quyền ở thời điểm join và định kỳ khi thay đổi phân công. Khi phân công thay đổi, server rà lại thành viên room chuyến và loại người không còn quyền; CUSTOMER không vào room chuyến, chỉ nhận vị trí mới. Khi rời màn hình, client gửi `room:leave` cùng payload.
 
 ## 4. Danh sách event
 
@@ -51,7 +51,6 @@ const socket = io(API_BASE_URL, {
 | Event | Khi phát | Payload `data` |
 |---|---|---|
 | `order:status_changed` | Đơn đổi trạng thái sau khi transaction thành công | `orderId`, `trackingCode`, `fromStatus`, `toStatus`, `actorId`, `stationId?`, `reason?` |
-| `trip:location_updated` | Có tọa độ mới hợp lệ từ tài xế, sau khi backend lưu GPS | `tripId`, `vehicleId`, `driverId`, `latitude`, `longitude`, `speedKph?`, `headingDegrees?`, `recordedAt` |
 | `trip:status_changed` | Chuyến xe chuyển trạng thái hợp lệ | `tripId`, `status`, `actorId`, `changedAt` |
 | `manifest:updated` | Đơn được thêm kiện vào manifest | `tripId`, `manifestId`, `addedCount` |
 | `cod:reconciled` | COD của chuyến được đối soát | `reconciliationId`, `tripId`, `expectedAmountVnd`, `countedAmountVnd`, `differenceVnd`, `status` |
@@ -79,26 +78,6 @@ Ví dụ `order:status_changed`:
 }
 ```
 
-Ví dụ `trip:location_updated`:
-
-```json
-{
-  "eventId": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
-  "occurredAt": "2026-11-11T08:31:00.000Z",
-  "resourceVersion": 7,
-  "data": {
-    "tripId": "ffffffff-ffff-4fff-8fff-ffffffffffff",
-    "vehicleId": "11111111-1111-4111-8111-111111111112",
-    "driverId": "22222222-2222-4222-8222-222222222223",
-    "latitude": 21.0285,
-    "longitude": 105.8542,
-    "speedKph": 48.5,
-    "headingDegrees": 135,
-    "recordedAt": "2026-11-11T08:31:00.000Z"
-  }
-}
-```
-
 ### 4.2 Client -> server
 
 | Event | Payload | Server xử lý |
@@ -107,7 +86,7 @@ Ví dụ `trip:location_updated`:
 | `room:leave` | `{ resourceType, resourceId }` | Rời room tương ứng |
 | `ping:client` | `{ sentAt }` | Trả `pong:server` để đo kết nối (không dùng thay heartbeat Socket.IO) |
 
-Client không phát `order:status_changed`, `trip:location_updated` hay `delivery:completed`; đây là event server-authoritative. Vị trí được gửi bằng REST `POST /trips/{tripId}/locations`, sau khi backend lưu/validate thì backend phát event.
+Client không phát `order:status_changed` hay `delivery:completed`; đây là event server-authoritative. Hệ thống không theo dõi GPS (mô hình bến → bến).
 
 ## 5. Lỗi và reconnect
 
@@ -119,16 +98,13 @@ Client không phát `order:status_changed`, `trip:location_updated` hay `deliver
 
 ## 6. Chính sách bảo mật/riêng tư
 
-- Chỉ phát vị trí xe cho người có quyền xem chuyến/đơn liên quan.
-- Quyền CUSTOMER xem vị trí chỉ trong thời gian đơn ở `IN_TRANSIT`; ngừng phát sau khi chuyến đến bến đích hoặc đơn rời chuyến. Không phát vị trí lưu trữ cũ khi client join room lần đầu; client lấy snapshot vị trí mới nhất qua REST, API phải giới hạn dữ liệu theo chính sách retention được nhóm chọn.
+- Chỉ phát sự kiện cho người có quyền xem chuyến/đơn liên quan. Hệ thống không thu thập vị trí xe.
 - Không đưa OTP vào event; chỉ thông báo OTP đã gửi hoặc giao hàng hoàn tất.
-- Giới hạn tần suất cập nhật vị trí, kiểm tra quyền DRIVER và trip được phân công.
 - Với nhiều backend instance, dùng Socket.IO adapter (ví dụ Redis) để đồng bộ room/event; local một instance chưa cần Redis.
 
 
 ## 7. Sự kiện đã nối với backend Sprint 2
 
-- `trip:location_updated`: phát sau khi `POST /trips/{tripId}/locations` lưu thành công; không phát trực tiếp từ client.
 - `trip:status_changed`: phát sau khi trạng thái chuyến và lịch sử được commit.
 - `manifest:updated`: phát sau khi backend thêm tất cả Package thuộc một Order vào manifest.
 - `manifest:item_scanned`: phát sau khi trạng thái một kiện được cập nhật; `action` có thể là LOADED, UNLOADED, MISSING hoặc DAMAGED.
@@ -140,6 +116,6 @@ Client không phát `order:status_changed`, `trip:location_updated` hay `deliver
 ## 8. Lưu ý về quyền truy cập hiện tại
 
 - DRIVER chỉ được join room của chuyến đang được phân công; order room chỉ khi đơn có kiện trong manifest của chuyến được phân công.
-- CUSTOMER chỉ được join trip room để xem vị trí khi có đơn của chính mình trên chuyến ở trạng thái IN_TRANSIT; API REST cũng áp dụng điều kiện này.
-- STAFF chưa được join các room vận hành vì schema hiện tại chưa có bảng phân công nhân viên theo bến. Cần bổ sung quan hệ đó trước khi mở quyền.
+- CUSTOMER chỉ join room của đơn của mình (và room user cá nhân), không join room chuyến.
+- STAFF được join room chuyến (chưa giới hạn theo bến, nhóm chọn để sau).
 - MANAGER/ADMIN được quyền xem các room vận hành theo chính sách backend.
