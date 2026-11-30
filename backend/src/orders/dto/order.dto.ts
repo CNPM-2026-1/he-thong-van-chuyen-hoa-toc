@@ -18,6 +18,27 @@ import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 const trim = () => Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
 
 export class CreateOrderDto {
+  @ApiPropertyOptional({ example: 'Nguyen Van A', description: 'Mặc định lấy họ tên tài khoản khách' })
+  @IsOptional()
+  @trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(120)
+  senderName?: string;
+
+  @ApiPropertyOptional({ example: '0900000001', description: 'Mặc định lấy SĐT tài khoản khách' })
+  @IsOptional()
+  @trim()
+  @Matches(/^(0|\+84)\d{9,10}$/, { message: 'senderPhone không đúng định dạng số điện thoại Việt Nam' })
+  senderPhone?: string;
+
+  @ApiPropertyOptional({ example: '12 Tran Duy Hung, Cau Giay, Ha Noi', description: 'Tham khảo/liên hệ' })
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(255)
+  senderAddress?: string;
+
   @ApiProperty({ example: 'Tran Thi D' })
   @trim()
   @IsString()
@@ -29,6 +50,13 @@ export class CreateOrderDto {
   @trim()
   @Matches(/^(0|\+84)\d{9,10}$/, { message: 'recipientPhone không đúng định dạng số điện thoại Việt Nam' })
   recipientPhone: string;
+
+  @ApiPropertyOptional({ example: '45 Le Loi, Quan 1, TP Ho Chi Minh', description: 'Tham khảo/liên hệ; người nhận lấy hàng tại bến nhận' })
+  @IsOptional()
+  @trim()
+  @IsString()
+  @MaxLength(255)
+  recipientAddress?: string;
 
   @ApiProperty({ format: 'uuid', example: '22222222-2222-4222-8222-222222222222' })
   @IsUUID('all')
@@ -119,4 +147,9 @@ export class ListOrdersQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID('all')
   destinationStationId?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Lọc theo tuyến' })
+  @IsOptional()
+  @IsUUID('all')
+  routeId?: string;
 }

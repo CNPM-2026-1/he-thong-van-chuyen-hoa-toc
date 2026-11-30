@@ -3588,6 +3588,10 @@ paths:
                     id: 99999999-9999-4999-8999-999999999999
                     trackingCode: HT202611110001
                     customerId: 11111111-1111-4111-8111-111111111111
+                    senderName: Nguyen Van A
+                    senderPhone: 0900000001
+                    routeId: 33333333-3333-4333-8333-333333333333
+                    priceRuleId: 88888888-8888-4888-8888-888888888888
                     recipientName: Tran Thi D
                     recipientPhone: 0900000004
                     originStationId: 22222222-2222-4222-8222-222222222222
@@ -7328,6 +7332,10 @@ components:
           type: string
         licenseNumber:
           type: string
+        licenseClass:
+          type: string
+          nullable: true
+          description: Hạng GPLX (ERD HangBang)
         defaultVehicleId:
           type: string
           format: uuid
@@ -7350,6 +7358,10 @@ components:
           format: uuid
         licenseNumber:
           type: string
+        licenseClass:
+          type: string
+          nullable: true
+          description: Hạng GPLX (ERD HangBang)
         defaultVehicleId:
           type: string
           format: uuid
@@ -7369,6 +7381,10 @@ components:
           format: uuid
         licenseNumber:
           type: string
+        licenseClass:
+          type: string
+          nullable: true
+          description: Hạng GPLX (ERD HangBang)
         defaultVehicleId:
           type: string
           format: uuid
@@ -7542,16 +7558,34 @@ components:
         customerId:
           type: string
           format: uuid
+        senderName:
+          type: string
+        senderPhone:
+          type: string
+        senderAddress:
+          type: string
+          nullable: true
         recipientName:
           type: string
         recipientPhone:
           type: string
+        recipientAddress:
+          type: string
+          nullable: true
         originStationId:
           type: string
           format: uuid
         destinationStationId:
           type: string
           format: uuid
+        routeId:
+          type: string
+          format: uuid
+        priceRuleId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Bảng giá dùng để tính cước gần nhất
         description:
           type: string
         packageCount:
@@ -7597,6 +7631,9 @@ components:
       - id
       - trackingCode
       - customerId
+      - senderName
+      - senderPhone
+      - routeId
       - recipientName
       - recipientPhone
       - originStationId
@@ -7612,6 +7649,17 @@ components:
     OrderCreate:
       type: object
       properties:
+        senderName:
+          type: string
+          description: Mặc định lấy họ tên tài khoản khách
+        senderPhone:
+          type: string
+          description: Mặc định lấy SĐT tài khoản khách
+        senderAddress:
+          type: string
+        recipientAddress:
+          type: string
+          description: Tham khảo; mô hình bến → bến, người nhận lấy hàng tại bến nhận
         recipientName:
           type: string
         recipientPhone:

@@ -15,6 +15,7 @@ function toDriverResponse(d: DriverWithUser) {
     fullName: d.user.fullName,
     phone: d.user.phone,
     licenseNumber: d.licenseNumber,
+    licenseClass: d.licenseClass,
     defaultVehicleId: d.defaultVehicleId,
     isActive: d.isActive,
   };

@@ -14,6 +14,12 @@ export class DriverInputDto {
   @MaxLength(30)
   licenseNumber: string;
 
+  @ApiPropertyOptional({ example: 'C', description: 'Hạng giấy phép lái xe (ERD: HangBang)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  licenseClass?: string;
+
   @ApiPropertyOptional({ format: 'uuid', nullable: true, description: 'Xe mặc định; gửi null để bỏ gán' })
   @IsOptional()
   @ValidateIf((_, v) => v !== null)

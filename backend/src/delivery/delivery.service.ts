@@ -28,6 +28,7 @@ import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { PrismaService } from '../prisma/prisma.service';
 import { CompleteReturnDto, DeliveryConfirmDto, DeliveryFailedDto, RetryDeliveryDto, StartReturnDto } from './dto/delivery.dto';
 import { SmsService } from './sms.service';
+import { toOrderResponse } from '../orders/orders.service';
 
 @Injectable()
 export class DeliveryService {
@@ -114,7 +115,7 @@ export class DeliveryService {
       toStatus: OrderStatus.OUT_FOR_DELIVERY,
       actorId: user.id,
     }, result.order.version);
-    return this.toOrderResponse(result.order);
+    return toOrderResponse(result.order);
   }
 
   async requestDeliveryOtp(
@@ -558,7 +559,7 @@ export class DeliveryService {
       actorId: user.id,
       reason: dto.note ?? 'Quản lý duyệt giao lại',
     }, result.order.version);
-    return this.toOrderResponse(result.order);
+    return toOrderResponse(result.order);
   }
 
   async startReturn(
@@ -621,7 +622,7 @@ export class DeliveryService {
       actorId: user.id,
       reason: dto.reason,
     }, result.order.version);
-    return this.toOrderResponse(result.order);
+    return toOrderResponse(result.order);
   }
 
   async completeReturn(
@@ -696,7 +697,7 @@ export class DeliveryService {
       actorId: user.id,
       reason: dto.confirmationNote,
     }, result.order.version);
-    return this.toOrderResponse(result.order);
+    return toOrderResponse(result.order);
   }
 
   private async getAssignedOrderContext(
@@ -791,41 +792,4 @@ export class DeliveryService {
     });
   }
 
-  private toOrderResponse(order: {
-    id: string;
-    trackingCode: string;
-    customerId: string;
-    recipientName: string;
-    recipientPhone: string;
-    originStationId: string;
-    destinationStationId: string;
-    description: string;
-    packageCount: number;
-    weightGrams: number;
-    serviceLevel: string;
-    codAmountVnd: number;
-    shippingFeeVnd: number;
-    status: OrderStatus;
-    createdAt: Date;
-    updatedAt: Date;
-  }) {
-    return {
-      id: order.id,
-      trackingCode: order.trackingCode,
-      customerId: order.customerId,
-      recipientName: order.recipientName,
-      recipientPhone: order.recipientPhone,
-      originStationId: order.originStationId,
-      destinationStationId: order.destinationStationId,
-      description: order.description,
-      packageCount: order.packageCount,
-      weightGrams: order.weightGrams,
-      serviceLevel: order.serviceLevel,
-      codAmountVnd: order.codAmountVnd,
-      shippingFeeVnd: order.shippingFeeVnd,
-      status: order.status,
-      createdAt: order.createdAt,
-      updatedAt: order.updatedAt,
-    };
-  }
 }

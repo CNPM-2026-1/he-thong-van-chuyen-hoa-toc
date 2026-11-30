@@ -6,7 +6,8 @@ Thư mục này lưu trữ tài liệu thiết kế cơ sở dữ liệu của h
 ## Các tài liệu
 - ERD_HeThongGiaoHangHoaToc.pdf: Sơ đồ thực thể liên kết.
 - TuDienDuLieu_ERD_GiaoHangHoaToc.docx: Từ điển dữ liệu.
-- HeThongGiaoHangHoaToc_SQLServer.sql: Script tạo cơ sở dữ liệu SQL Server.
+- HeThongGiaoHangHoaToc_SQLServer.sql: Script tạo cơ sở dữ liệu SQL Server (tham khảo, backend dùng PostgreSQL).
+- doi-chieu-postgresql.md: Đối chiếu từng bảng ERD với bảng PostgreSQL/Prisma mà backend đang dùng.
 
 ## Phạm vi công việc
 - Xác định các thực thể và thuộc tính.

@@ -72,10 +72,16 @@ export class OrdersService {
         data: {
           trackingCode,
           customerId: user.id,
+          senderName: dto.senderName ?? user.fullName,
+          senderPhone: dto.senderPhone ?? user.phone,
+          senderAddress: dto.senderAddress,
           recipientName: dto.recipientName,
           recipientPhone: dto.recipientPhone,
+          recipientAddress: dto.recipientAddress,
           originStationId: dto.originStationId,
           destinationStationId: dto.destinationStationId,
+          routeId: route.id,
+          priceRuleId: rule.id,
           description: dto.description,
           packageCount: dto.packageCount,
           weightGrams: dto.weightGrams,
@@ -120,7 +126,8 @@ export class OrdersService {
       ...(query.status ? { status: query.status } : {}),
       ...(query.originStationId ? { originStationId: query.originStationId } : {}),
       ...(query.destinationStationId ? { destinationStationId: query.destinationStationId } : {}),
-      ...searchOr(query.search, ['trackingCode', 'recipientName', 'recipientPhone', 'description']),
+      ...(query.routeId ? { routeId: query.routeId } : {}),
+      ...searchOr(query.search, ['trackingCode', 'recipientName', 'recipientPhone', 'senderName', 'senderPhone', 'description']),
     };
     const [items, total] = await this.prisma.$transaction([
       this.prisma.order.findMany({ where, orderBy: { createdAt: 'desc' }, ...skipTake(query) }),
@@ -219,9 +226,8 @@ export class OrdersService {
           throw ApiException.badRequest('VALIDATION_ERROR', 'Mỗi kiện phải nặng ít nhất 1 gram');
         }
 
-        // Tính lại cước theo khối lượng cân thực tế (bảng giá đang hiệu lực).
-        const route = await this.pricing.findRouteBetween(tx, order.originStationId, order.destinationStationId);
-        const rule = await this.pricing.findEffectiveRule(tx, route.id);
+        // Tính lại cước theo khối lượng cân thực tế (bảng giá đang hiệu lực của tuyến đã chốt khi tạo đơn).
+        const rule = await this.pricing.findEffectiveRule(tx, order.routeId);
         const quote = this.pricing.calculate(rule, {
           weightGrams: dto.actualWeightGrams,
           serviceLevel: order.serviceLevel,
@@ -245,6 +251,7 @@ export class OrdersService {
             status: OrderStatus.RECEIVED,
             weightGrams: dto.actualWeightGrams,
             shippingFeeVnd: quote.totalVnd,
+            priceRuleId: rule.id,
             version: { increment: 1 },
             ...(dto.note ? { note: order.note ? `${order.note}\n${dto.note}` : dto.note } : {}),
           },
@@ -448,10 +455,16 @@ export function toOrderResponse(order: Order) {
     id: order.id,
     trackingCode: order.trackingCode,
     customerId: order.customerId,
+    senderName: order.senderName,
+    senderPhone: order.senderPhone,
+    senderAddress: order.senderAddress,
     recipientName: order.recipientName,
     recipientPhone: order.recipientPhone,
+    recipientAddress: order.recipientAddress,
     originStationId: order.originStationId,
     destinationStationId: order.destinationStationId,
+    routeId: order.routeId,
+    priceRuleId: order.priceRuleId,
     description: order.description,
     packageCount: order.packageCount,
     weightGrams: order.weightGrams,

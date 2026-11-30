@@ -42,8 +42,8 @@ const VEHICLES = [
 ] as const;
 
 const DRIVERS = [
-  { id: '66666666-6666-4666-8666-666666666666', userId: '77777777-7777-4777-8777-777777777777', licenseNumber: 'B2-123456', defaultVehicleId: '55555555-5555-4555-8555-555555555555' },
-  { id: '67676767-6767-4676-8676-676767676767', userId: '15151515-1515-4151-8151-151515151515', licenseNumber: 'C-654321', defaultVehicleId: '56565656-5656-4565-8565-565656565656' },
+  { id: '66666666-6666-4666-8666-666666666666', userId: '77777777-7777-4777-8777-777777777777', licenseNumber: 'B2-123456', licenseClass: 'B2', defaultVehicleId: '55555555-5555-4555-8555-555555555555' },
+  { id: '67676767-6767-4676-8676-676767676767', userId: '15151515-1515-4151-8151-151515151515', licenseNumber: 'C-654321', licenseClass: 'C', defaultVehicleId: '56565656-5656-4565-8565-565656565656' },
 ];
 
 const PRICE_RULES = [
@@ -61,8 +61,14 @@ const ORDERS = [
     id: '99999999-9999-4999-8999-999999999999',
     trackingCode: 'HT202611110001',
     customerId: '11111111-1111-4111-8111-111111111111',
+    senderName: 'Nguyen Van A',
+    senderPhone: '0900000001',
+    senderAddress: '12 Tran Duy Hung, Cau Giay, Ha Noi',
     recipientName: 'Tran Thi D',
     recipientPhone: '0900000004',
+    recipientAddress: '45 Le Loi, Quan 1, TP Ho Chi Minh',
+    routeId: '33333333-3333-4333-8333-333333333333',
+    priceRuleId: '88888888-8888-4888-8888-888888888888',
     originStationId: '22222222-2222-4222-8222-222222222222',
     destinationStationId: '44444444-4444-4444-8444-444444444444',
     description: 'Tai nghe khong day',
