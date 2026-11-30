@@ -1,38 +1,37 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Login from "./Login";
 import Dashboard from "./Dashboard";
+import { logoutApi } from "./api";
+
+const ALLOWED_ROLES = ["ADMIN", "MANAGER"];
 
 export default function App() {
   const [user, setUser] = useState(() => {
-    const savedUser = localStorage.getItem("user");
-
-    return savedUser ? JSON.parse(savedUser) : null;
+    try {
+      const saved = JSON.parse(localStorage.getItem("user"));
+      return saved && ALLOWED_ROLES.includes(saved.role) ? saved : null;
+    } catch {
+      return null;
+    }
   });
+
+  // api.js phát sự kiện này khi refresh token hết hạn/bị thu hồi
+  useEffect(() => {
+    const onLogout = () => setUser(null);
+    window.addEventListener("auth:logout", onLogout);
+    return () => window.removeEventListener("auth:logout", onLogout);
+  }, []);
 
   function handleLogin(userData) {
     localStorage.setItem("user", JSON.stringify(userData));
     setUser(userData);
   }
 
-  function handleLogout() {
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("user");
+  async function handleLogout() {
+    await logoutApi();
     setUser(null);
   }
 
-  if (!user) {
-    return <Login onLogin={handleLogin} />;
-  }
-
-  if (!["ADMIN", "MANAGER"].includes(user.role)) {
-    handleLogout();
-    return <Login onLogin={handleLogin} />;
-  }
-
-  return (
-    <Dashboard
-      user={user}
-      onLogout={handleLogout}
-    />
-  );
+  if (!user) return <Login onLogin={handleLogin} />;
+  return <Dashboard user={user} onLogout={handleLogout} />;
 }

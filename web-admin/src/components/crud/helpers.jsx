@@ -1,27 +1,32 @@
-import { InputNumber, Tag } from 'antd';
+import { InputNumber, Select, Tag } from 'antd';
 
-export const STATUS = {
-  ACTIVE: { label: 'Đang hoạt động', color: 'green' },
-  MAINTENANCE: { label: 'Bảo trì', color: 'orange' },
-  INACTIVE: { label: 'Ngừng hoạt động', color: 'default' },
-};
-
-export const statusOptions = (keys = ['ACTIVE', 'INACTIVE']) =>
-  keys.map((k) => ({ value: k, label: STATUS[k].label }));
-
-export const StatusTag = ({ value }) => {
-  const s = STATUS[value];
-  return s ? <Tag color={s.color}>{s.label}</Tag> : <Tag>{value}</Tag>;
-};
+// Danh mục backend dùng cờ isActive (true/false)
+export const ActiveTag = ({ value }) =>
+  value === false ? <Tag>Ngừng hoạt động</Tag> : <Tag color="green">Đang hoạt động</Tag>;
 
 export const statusColumn = {
   title: 'Trạng thái',
-  dataIndex: 'status',
+  dataIndex: 'isActive',
   width: 150,
-  render: (v) => <StatusTag value={v} />,
+  render: (v) => <ActiveTag value={v} />,
+};
+
+export const activeField = {
+  name: 'isActive',
+  label: 'Trạng thái',
+  initialValue: true,
+  input: (
+    <Select
+      options={[
+        { value: true, label: 'Đang hoạt động' },
+        { value: false, label: 'Ngừng hoạt động' },
+      ]}
+    />
+  ),
 };
 
 export const formatVND = (n) => (n == null ? '' : `${Number(n).toLocaleString('vi-VN')} đ`);
+export const formatDateTime = (v) => (v ? new Date(v).toLocaleString('vi-VN') : '—');
 
 // Ô nhập tiền: hiện dấu chấm phân cách nghìn, giá trị gửi đi vẫn là số
 export const MoneyInput = (props) => (
@@ -37,6 +42,6 @@ export const MoneyInput = (props) => (
 );
 
 export const PHONE_RULE = {
-  pattern: /^(0|\+84)\d{9}$/,
-  message: 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0 hoặc +84',
+  pattern: /^(0|\+84)\d{9,10}$/,
+  message: 'Số điện thoại gồm 10–11 chữ số, bắt đầu bằng 0 hoặc +84',
 };

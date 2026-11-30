@@ -3,12 +3,26 @@ import { Card, Typography } from 'antd';
 import { useCrud } from './useCrud';
 import CrudTable from './CrudTable';
 import CrudFormModal from './CrudFormModal';
+import { invalidateLookup } from './RefLabel';
 
-// Một trang danh mục hoàn chỉnh chỉ cần khai báo: tên, resource, cột bảng, ô trong form
-export default function CrudPage({ title, resource, entityLabel = 'mục', columns, fields, searchPlaceholder }) {
+// Một trang danh mục hoàn chỉnh chỉ cần khai báo: tên, resource, cột bảng, ô trong form.
+// toForm/toApi: chuyển đổi giữa dữ liệu API và giá trị form (ví dụ chuỗi ISO <-> dayjs).
+export default function CrudPage({
+  title,
+  resource,
+  entityLabel = 'mục',
+  columns,
+  fields,
+  searchPlaceholder,
+  toForm = (r) => r,
+  toApi = (v) => v,
+}) {
   const crud = useCrud(resource);
   const [modal, setModal] = useState({ open: false, record: null });
   const close = () => setModal({ open: false, record: null });
+  const isEdit = !!modal.record;
+  // createOnly: ô chỉ dùng khi tạo mới (backend không cho sửa, ví dụ userId của tài xế)
+  const visibleFields = fields.filter((f) => !(isEdit && f.createOnly));
 
   return (
     <>
@@ -26,19 +40,23 @@ export default function CrudPage({ title, resource, entityLabel = 'mục', colum
           onSearch={crud.setKeyword}
           onAdd={() => setModal({ open: true, record: null })}
           onEdit={(record) => setModal({ open: true, record })}
-          onDelete={(record) => crud.remove(record.id)}
+          onDelete={async (record) => {
+            await crud.remove(record.id);
+            invalidateLookup(resource);
+          }}
           searchPlaceholder={searchPlaceholder}
           addLabel={`Thêm ${entityLabel}`}
         />
       </Card>
       <CrudFormModal
         open={modal.open}
-        title={modal.record ? `Sửa ${entityLabel}` : `Thêm ${entityLabel}`}
-        fields={fields}
-        record={modal.record}
+        title={isEdit ? `Sửa ${entityLabel}` : `Thêm ${entityLabel}`}
+        fields={visibleFields}
+        record={modal.record ? toForm(modal.record) : null}
         onCancel={close}
         onSubmit={async (values) => {
-          await crud.save(modal.record?.id, values);
+          await crud.save(modal.record?.id, toApi(values, isEdit));
+          invalidateLookup(resource);
           close();
         }}
       />
