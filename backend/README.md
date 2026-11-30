@@ -115,6 +115,26 @@ create(@CurrentUser() user: User, @Body() dto: CreateXDto) { ... }
 - `/stations`: không xóa được bến khi còn tuyến đang dùng (409 `STATION_IN_USE`).
 - `/price-rules`: `effectiveTo` phải sau `effectiveFrom`. Lọc được theo `routeId`, tìm theo mã/tên tuyến.
 
+### Đơn hàng và tính cước (`OrdersModule`, `PricingModule`)
+
+| Method | Endpoint | Quyền |
+|---|---|---|
+| POST | `/pricing/quotes` | Công khai (không cần đăng nhập) |
+| GET | `/orders` | Mọi vai trò; CUSTOMER chỉ thấy đơn của mình, DRIVER chỉ thấy đơn trên chuyến được phân công. Lọc `status`, `originStationId`, `destinationStationId`, `search` (mã vận đơn, tên/SĐT người nhận) |
+| POST | `/orders` | CUSTOMER + `Idempotency-Key` |
+| GET | `/orders/:orderId` | Như `GET /orders` |
+| GET | `/orders/:orderId/tracking` | Như `GET /orders` |
+| POST | `/orders/:orderId/receipt` | STAFF, MANAGER + `Idempotency-Key` |
+| POST | `/orders/:orderId/cancel` | CUSTOMER (đơn của mình), MANAGER, ADMIN + `Idempotency-Key` |
+
+Quy tắc nghiệp vụ:
+- **Cước** = phí cơ bản + `ceil(kg)` × đơn giá/kg + phụ phí hỏa tốc `(cơ bản + cân nặng) × (hệ số − 1)` + phí COD (chỉ khi có thu hộ). Dùng bảng giá đang hiệu lực (`effectiveFrom ≤ now < effectiveTo`, mới nhất trước). Client không gửi cước; backend luôn tự tính.
+- **Tạo đơn**: bến gửi ≠ bến nhận, cả hai đang hoạt động và phải có tuyến đang hoạt động nối hai bến (422 `ROUTE_NOT_AVAILABLE`), tuyến phải có bảng giá hiệu lực (422 `PRICE_RULE_NOT_FOUND`). Mã vận đơn dạng `HT` + `yyyyMMdd` + 6 số. Backend tạo luôn `packageCount` kiện (`PK-<mã>-01`, QR `QR-<mã>-01`...), chia đều khối lượng, và ghi OrderStatusHistory.
+- **Tiếp nhận tại quầy**: chỉ khi `PENDING_RECEIPT` (409 `ORDER_NOT_PENDING_RECEIPT`), phải tiếp nhận tại đúng bến gửi (422 `STATION_MISMATCH`). Cân lại → cập nhật khối lượng đơn/kiện và **tính lại cước**; chuyển `RECEIVED`, thông báo khách và phát `order:status_changed`.
+- **Hủy đơn**: CUSTOMER chỉ hủy khi `PENDING_RECEIPT`; MANAGER/ADMIN hủy khi `PENDING_RECEIPT` hoặc `RECEIVED` (đơn đã lên manifest phải gỡ khỏi chuyến trước). Sai trạng thái → 409 `ORDER_NOT_CANCELLABLE`.
+- **Tracking**: danh sách sự kiện từ OrderStatusHistory kèm tên bến; khi đơn `IN_TRANSIT` trả thêm `latestLocation` của xe.
+- STAFF tạm thời xem được mọi đơn (để tra cứu khi tiếp nhận) vì schema chưa có bảng phân công nhân viên theo bến.
+
 ## Cấu trúc thư mục
 
 ```
@@ -261,9 +281,7 @@ npm run start:dev
 
 ### Các giới hạn tích hợp còn lại cần nhóm xác nhận
 
-- Nhánh này chưa có `OrdersModule` và `PricingModule`. Vì vậy `POST /orders`, `POST /pricing/quotes` và `POST /orders/{orderId}/receipt` trong OpenAPI/Postman hiện là hợp đồng/mock để các thành viên tích hợp, không phải endpoint NestJS đã chạy thật. Seed chỉ tạo một Order/Package mẫu để kiểm tra manifest.
 - Mô hình mỗi ManifestItem là một Package cần TV5/nhóm duyệt; ERD, data dictionary và tài liệu SQL Server của nhánh `database` cần cập nhật đồng bộ với PostgreSQL/Prisma.
 - Schema hiện chưa có bảng phân công STAFF theo bến. Vì vậy, một số API và room vận hành từ chối STAFF thay vì cấp quyền xem rộng. Cần bổ sung bảng assignment nếu nhóm muốn STAFF thao tác manifest/sự cố theo bến.
 - SMS provider cần cấu hình URL/API key thật; local chỉ log OTP để demo.
 - Media metadata được xác minh theo user/purpose/objectKey; cần kiểm tra object thực tế trên storage trong bước tích hợp cuối cùng trước khi coi ảnh đã upload hợp lệ.
-- Chưa chạy xác nhận `npm run build`/Prisma validate trực tiếp từ máy phát triển trong phiên này; cần xem GitHub Actions hoặc chạy các lệnh trên máy local trước khi merge.

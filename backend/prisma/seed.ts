@@ -55,7 +55,7 @@ const PRICE_RULES = [
 
  
 // Demo order and package for Sprint 2 manifest/delivery testing.
-// Bộ 1 should create the same Package rows when implementing POST /orders.
+// POST /orders tạo Package theo cùng quy ước mã (PK-/QR-<trackingCode>-NN).
 const ORDERS = [
   {
     id: '99999999-9999-4999-8999-999999999999',
