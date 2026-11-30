@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IncidentSeverity, IncidentStatus, IncidentType } from '@prisma/client';
-import { ArrayMaxSize, IsArray, IsEnum, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsEnum, IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 export class CreateIncidentDto {
@@ -23,7 +24,9 @@ export class CreateIncidentDto {
   tripId?: string;
 
   @ApiProperty({ maxLength: 2000 })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
+  @IsNotEmpty({ message: 'Mô tả sự cố không được để trống' })
   @MaxLength(2000)
   description: string;
 

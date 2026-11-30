@@ -46,7 +46,7 @@ export class DeliveryService {
     key: string | undefined,
   ) {
     this.assertDriver(user);
-    const result = await this.idempotency.execute(
+    const { data: result, replayed } = await this.idempotency.executeWithMeta(
       user.id,
       `POST:/orders/${orderId}/delivery/start`,
       key,
@@ -106,14 +106,16 @@ export class DeliveryService {
       },
     );
 
-    this.emitNotificationIfNew(result.notification);
-    this.realtime.emitToOrder(orderId, 'order:status_changed', {
-      orderId,
-      trackingCode: result.order.trackingCode,
-      fromStatus: OrderStatus.AT_DESTINATION,
-      toStatus: OrderStatus.OUT_FOR_DELIVERY,
-      actorId: user.id,
-    }, result.order.version);
+    if (!replayed) {
+      this.emitNotificationIfNew(result.notification);
+      this.realtime.emitToOrder(orderId, 'order:status_changed', {
+        orderId,
+        trackingCode: result.order.trackingCode,
+        fromStatus: OrderStatus.AT_DESTINATION,
+        toStatus: OrderStatus.OUT_FOR_DELIVERY,
+        actorId: user.id,
+      }, result.order.version);
+    }
     return this.toOrderResponse(result.order);
   }
 
@@ -195,7 +197,7 @@ export class DeliveryService {
     key: string | undefined,
   ) {
     this.assertDriver(user);
-    const result = await this.idempotency.execute(
+    const { data: result, replayed } = await this.idempotency.executeWithMeta(
       user.id,
       `POST:/orders/${orderId}/delivery/confirm`,
       key,
@@ -341,21 +343,23 @@ export class DeliveryService {
       throw ApiException.badRequest('INVALID_OTP', message);
     }
 
-    this.emitNotificationIfNew(result.notification);
-    this.realtime.emitToOrder(orderId, 'delivery:completed', {
-      orderId,
-      trackingCode: result.trackingCode,
-      deliveredAt: result.deliveredAt,
-      recipientName: result.recipientName,
-      codCollectedVnd: result.codCollectedVnd ?? 0,
-    }, result.orderVersion);
-    this.realtime.emitToOrder(orderId, 'order:status_changed', {
-      orderId,
-      trackingCode: result.trackingCode,
-      fromStatus: OrderStatus.OUT_FOR_DELIVERY,
-      toStatus: OrderStatus.DELIVERED,
-      actorId: user.id,
-    }, result.orderVersion);
+    if (!replayed) {
+      this.emitNotificationIfNew(result.notification);
+      this.realtime.emitToOrder(orderId, 'delivery:completed', {
+        orderId,
+        trackingCode: result.trackingCode,
+        deliveredAt: result.deliveredAt,
+        recipientName: result.recipientName,
+        codCollectedVnd: result.codCollectedVnd ?? 0,
+      }, result.orderVersion);
+      this.realtime.emitToOrder(orderId, 'order:status_changed', {
+        orderId,
+        trackingCode: result.trackingCode,
+        fromStatus: OrderStatus.OUT_FOR_DELIVERY,
+        toStatus: OrderStatus.DELIVERED,
+        actorId: user.id,
+      }, result.orderVersion);
+    }
 
     const { orderVersion, trackingCode, notification, ...response } = result;
     return response;
@@ -368,7 +372,7 @@ export class DeliveryService {
     key: string | undefined,
   ) {
     this.assertDriver(user);
-    const result = await this.idempotency.execute(
+    const { data: result, replayed } = await this.idempotency.executeWithMeta(
       user.id,
       `POST:/orders/${orderId}/delivery/failed`,
       key,
@@ -379,6 +383,11 @@ export class DeliveryService {
           throw ApiException.conflict('ORDER_NOT_OUT_FOR_DELIVERY', 'Đơn không ở trạng thái đang giao');
         }
 
+        const failedAt = new Date();
+        await tx.deliveryOtp.updateMany({
+          where: { orderId: order.id, consumedAt: null },
+          data: { consumedAt: failedAt },
+        });
         const attempt = await tx.deliveryAttempt.create({
           data: {
             orderId: order.id,
@@ -422,23 +431,25 @@ export class DeliveryService {
       },
     );
 
-    this.emitNotificationIfNew(result.notification);
-    this.realtime.emitToOrder(orderId, 'order:status_changed', {
-      orderId,
-      trackingCode: result.trackingCode,
-      fromStatus: OrderStatus.OUT_FOR_DELIVERY,
-      toStatus: OrderStatus.DELIVERY_FAILED,
-      actorId: user.id,
-      reason: result.attempt.failureReason,
-    }, result.order.version);
-    await this.notifications.notifyManagers({
-      type: NotificationType.DELIVERY,
-      title: 'Có đơn giao hàng thất bại',
-      body: `Đơn ${result.trackingCode} cần được quyết định giao lại hoặc hoàn hàng.`,
-      resourceType: 'order',
-      resourceId: orderId,
-      orderId,
-    });
+    if (!replayed) {
+      this.emitNotificationIfNew(result.notification);
+      this.realtime.emitToOrder(orderId, 'order:status_changed', {
+        orderId,
+        trackingCode: result.trackingCode,
+        fromStatus: OrderStatus.OUT_FOR_DELIVERY,
+        toStatus: OrderStatus.DELIVERY_FAILED,
+        actorId: user.id,
+        reason: result.attempt.failureReason,
+      }, result.order.version);
+      await this.notifications.notifyManagers({
+        type: NotificationType.DELIVERY,
+        title: 'Có đơn giao hàng thất bại',
+        body: `Đơn ${result.trackingCode} cần được quyết định giao lại hoặc hoàn hàng.`,
+        resourceType: 'order',
+        resourceId: orderId,
+        orderId,
+      });
+    }
     return {
       id: result.attempt.id,
       orderId: result.attempt.orderId,
@@ -460,7 +471,7 @@ export class DeliveryService {
       throw ApiException.forbidden('FORBIDDEN', 'Chỉ MANAGER hoặc ADMIN được quyết định giao lại');
     }
 
-    const result = await this.idempotency.execute(
+    const { data: result, replayed } = await this.idempotency.executeWithMeta(
       user.id,
       `POST:/orders/${orderId}/delivery/retry`,
       key,
@@ -503,7 +514,7 @@ export class DeliveryService {
         });
         if (
           orderItems.length !== order.packageCount ||
-          orderItems.some((item) => item.status !== 'UNLOADED')
+          orderItems.some((item) => item.status !== ManifestItemStatus.UNLOADED)
         ) {
           throw ApiException.conflict(
             'PACKAGES_NOT_UNLOADED',
@@ -549,15 +560,17 @@ export class DeliveryService {
       },
     );
 
-    this.emitNotificationIfNew(result.notification);
-    this.realtime.emitToOrder(orderId, 'order:status_changed', {
-      orderId,
-      trackingCode: result.trackingCode,
-      fromStatus: result.previousStatus,
-      toStatus: OrderStatus.OUT_FOR_DELIVERY,
-      actorId: user.id,
-      reason: dto.note ?? 'Quản lý duyệt giao lại',
-    }, result.order.version);
+    if (!replayed) {
+      this.emitNotificationIfNew(result.notification);
+      this.realtime.emitToOrder(orderId, 'order:status_changed', {
+        orderId,
+        trackingCode: result.trackingCode,
+        fromStatus: result.previousStatus,
+        toStatus: OrderStatus.OUT_FOR_DELIVERY,
+        actorId: user.id,
+        reason: dto.note ?? 'Quản lý duyệt giao lại',
+      }, result.order.version);
+    }
     return this.toOrderResponse(result.order);
   }
 
@@ -570,7 +583,7 @@ export class DeliveryService {
     if (user.role !== Role.MANAGER && user.role !== Role.ADMIN) {
       throw ApiException.forbidden('FORBIDDEN', 'Chỉ MANAGER hoặc ADMIN được quyết định hoàn hàng');
     }
-    const result = await this.idempotency.execute(
+    const { data: result, replayed } = await this.idempotency.executeWithMeta(
       user.id,
       `POST:/orders/${orderId}/return`,
       key,
@@ -612,15 +625,17 @@ export class DeliveryService {
       },
     );
 
-    this.emitNotificationIfNew(result.notification);
-    this.realtime.emitToOrder(orderId, 'order:status_changed', {
-      orderId,
-      trackingCode: result.trackingCode,
-      fromStatus: result.previousStatus,
-      toStatus: OrderStatus.RETURNING,
-      actorId: user.id,
-      reason: dto.reason,
-    }, result.order.version);
+    if (!replayed) {
+      this.emitNotificationIfNew(result.notification);
+      this.realtime.emitToOrder(orderId, 'order:status_changed', {
+        orderId,
+        trackingCode: result.trackingCode,
+        fromStatus: result.previousStatus,
+        toStatus: OrderStatus.RETURNING,
+        actorId: user.id,
+        reason: dto.reason,
+      }, result.order.version);
+    }
     return this.toOrderResponse(result.order);
   }
 
@@ -634,7 +649,7 @@ export class DeliveryService {
       throw ApiException.forbidden('FORBIDDEN', 'Chỉ MANAGER hoặc ADMIN được xác nhận hoàn hàng');
     }
 
-    const result = await this.idempotency.execute(
+    const { data: result, replayed } = await this.idempotency.executeWithMeta(
       user.id,
       `POST:/orders/${orderId}/return/complete`,
       key,
@@ -687,15 +702,17 @@ export class DeliveryService {
       },
     );
 
-    this.emitNotificationIfNew(result.notification);
-    this.realtime.emitToOrder(orderId, 'order:status_changed', {
-      orderId,
-      trackingCode: result.trackingCode,
-      fromStatus: result.previousStatus,
-      toStatus: OrderStatus.RETURNED,
-      actorId: user.id,
-      reason: dto.confirmationNote,
-    }, result.order.version);
+    if (!replayed) {
+      this.emitNotificationIfNew(result.notification);
+      this.realtime.emitToOrder(orderId, 'order:status_changed', {
+        orderId,
+        trackingCode: result.trackingCode,
+        fromStatus: result.previousStatus,
+        toStatus: OrderStatus.RETURNED,
+        actorId: user.id,
+        reason: dto.confirmationNote,
+      }, result.order.version);
+    }
     return this.toOrderResponse(result.order);
   }
 

@@ -70,7 +70,7 @@ export class IncidentsService {
     if (!dto.orderId && !dto.tripId) {
       throw ApiException.badRequest('VALIDATION_ERROR', 'Sự cố phải gắn với orderId hoặc tripId');
     }
-    const result = await this.idempotency.execute(
+    const { data: result, replayed } = await this.idempotency.executeWithMeta(
       user.id,
       'POST:/incidents',
       key,
@@ -104,13 +104,18 @@ export class IncidentsService {
               package: { is: { orderId: order.id } },
               manifest: {
                 is: {
-                  trip: { is: { driverId: driver.id } },
+                  trip: {
+                    is: {
+                      driverId: driver.id,
+                      ...(tripId ? { id: tripId } : {}),
+                    },
+                  },
                 },
               },
             },
             include: { manifest: { include: { trip: true } } },
           });
-          if (!assignment || (tripId && assignment.manifest.tripId !== tripId)) {
+          if (!assignment) {
             throw ApiException.forbidden('FORBIDDEN', 'Đơn hàng không thuộc chuyến được phân công');
           }
           tripId = assignment.manifest.tripId;
@@ -173,27 +178,51 @@ export class IncidentsService {
         }
 
         let previousStatus: OrderStatus | null = null;
-        if (order && order.status !== OrderStatus.INCIDENT_HOLD) {
-          previousStatus = order.status;
-          await tx.order.update({
-            where: { id: order.id },
-            data: { status: OrderStatus.INCIDENT_HOLD, version: { increment: 1 } },
-          });
-          await tx.orderStatusHistory.create({
-            data: {
+        let orderStatusChanged: {
+          orderId: string;
+          trackingCode: string;
+          fromStatus: OrderStatus;
+          version: number;
+        } | null = null;
+        if (order) {
+          if (
+            order.status === OrderStatus.DELIVERED ||
+            order.status === OrderStatus.RETURNED ||
+            order.status === OrderStatus.CANCELLED
+          ) {
+            throw ApiException.conflict(
+              'ORDER_TERMINAL_STATUS',
+              'Không thể tạo sự cố tạm giữ cho đơn hàng đã kết thúc (DELIVERED, RETURNED, CANCELLED)',
+            );
+          }
+          if (order.status !== OrderStatus.INCIDENT_HOLD) {
+            previousStatus = order.status;
+            const updatedOrder = await tx.order.update({
+              where: { id: order.id },
+              data: { status: OrderStatus.INCIDENT_HOLD, version: { increment: 1 } },
+            });
+            await tx.orderStatusHistory.create({
+              data: {
+                orderId: order.id,
+                changedById: user.id,
+                fromStatus: order.status,
+                toStatus: OrderStatus.INCIDENT_HOLD,
+                reason: 'Đơn hàng được tạm giữ để xử lý sự cố',
+              },
+            });
+            orderStatusChanged = {
               orderId: order.id,
-              changedById: user.id,
+              trackingCode: order.trackingCode,
               fromStatus: order.status,
-              toStatus: OrderStatus.INCIDENT_HOLD,
-              reason: 'Đơn hàng được tạm giữ để xử lý sự cố',
-            },
-          });
-        } else if (order) {
-          const unresolved = await tx.incident.findFirst({
-            where: { orderId: order.id, status: { in: [IncidentStatus.OPEN, IncidentStatus.IN_PROGRESS] } },
-            orderBy: { createdAt: 'asc' },
-          });
-          previousStatus = unresolved?.orderPreviousStatus ?? OrderStatus.IN_TRANSIT;
+              version: updatedOrder.version,
+            };
+          } else {
+            const unresolved = await tx.incident.findFirst({
+              where: { orderId: order.id, status: { in: [IncidentStatus.OPEN, IncidentStatus.IN_PROGRESS] } },
+              orderBy: { createdAt: 'asc' },
+            });
+            previousStatus = unresolved?.orderPreviousStatus ?? OrderStatus.IN_TRANSIT;
+          }
         }
 
         const incident = await tx.incident.create({
@@ -223,43 +252,60 @@ export class IncidentsService {
             })
           : null;
 
-        return { incident, customerNotification, trackingCode: order?.trackingCode ?? null };
+        return { incident, customerNotification, orderStatusChanged, trackingCode: order?.trackingCode ?? null };
       },
     );
 
-    if (result.customerNotification) {
-      this.emitNotification(result.customerNotification);
-    }
-    if (result.incident.tripId) {
-      this.realtime.emitToTrip(result.incident.tripId, 'incident:created', {
-        incidentId: result.incident.id,
-        orderId: result.incident.orderId,
-        tripId: result.incident.tripId,
-        type: result.incident.type,
-        severity: result.incident.severity,
-        reportedBy: result.incident.reportedById,
-        createdAt: result.incident.createdAt,
+    if (!replayed) {
+      if (result.customerNotification) {
+        this.emitNotification(result.customerNotification);
+      }
+      if (result.incident.tripId) {
+        this.realtime.emitToTrip(result.incident.tripId, 'incident:created', {
+          incidentId: result.incident.id,
+          orderId: result.incident.orderId,
+          tripId: result.incident.tripId,
+          type: result.incident.type,
+          severity: result.incident.severity,
+          reportedBy: result.incident.reportedById,
+          createdAt: result.incident.createdAt,
+        });
+      }
+      if (result.incident.orderId) {
+        this.realtime.emitToOrder(result.incident.orderId, 'incident:created', {
+          incidentId: result.incident.id,
+          orderId: result.incident.orderId,
+          tripId: result.incident.tripId,
+          type: result.incident.type,
+          severity: result.incident.severity,
+          reportedBy: result.incident.reportedById,
+          createdAt: result.incident.createdAt,
+        });
+      }
+      if (result.orderStatusChanged) {
+        this.realtime.emitToOrder(
+          result.orderStatusChanged.orderId,
+          'order:status_changed',
+          {
+            orderId: result.orderStatusChanged.orderId,
+            trackingCode: result.orderStatusChanged.trackingCode,
+            fromStatus: result.orderStatusChanged.fromStatus,
+            toStatus: OrderStatus.INCIDENT_HOLD,
+            actorId: user.id,
+            reason: 'Đơn hàng được tạm giữ để xử lý sự cố',
+          },
+          result.orderStatusChanged.version,
+        );
+      }
+      await this.notifications.notifyManagers({
+        type: NotificationType.INCIDENT,
+        title: 'Có sự cố vận hành mới',
+        body: result.incident.description,
+        resourceType: 'incident',
+        resourceId: result.incident.id,
+        orderId: result.incident.orderId ?? undefined,
       });
     }
-    if (result.incident.orderId) {
-      this.realtime.emitToOrder(result.incident.orderId, 'incident:created', {
-        incidentId: result.incident.id,
-        orderId: result.incident.orderId,
-        tripId: result.incident.tripId,
-        type: result.incident.type,
-        severity: result.incident.severity,
-        reportedBy: result.incident.reportedById,
-        createdAt: result.incident.createdAt,
-      });
-    }
-    await this.notifications.notifyManagers({
-      type: NotificationType.INCIDENT,
-      title: 'Có sự cố vận hành mới',
-      body: result.incident.description,
-      resourceType: 'incident',
-      resourceId: result.incident.id,
-      orderId: result.incident.orderId ?? undefined,
-    });
     return this.toResponse(result.incident);
   }
 
