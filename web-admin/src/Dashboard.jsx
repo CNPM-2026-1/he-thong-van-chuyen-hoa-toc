@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Layout, Menu, Typography, Button, Space } from "antd";
-import { DashboardOutlined, LogoutOutlined, ContainerOutlined } from "@ant-design/icons";
+import { DashboardOutlined, LogoutOutlined, ContainerOutlined, CarOutlined, TeamOutlined } from "@ant-design/icons";
 
 import { catalogPages, catalogMenuItems } from "./pages/catalog";
 import OrdersPage from "./pages/orders/OrdersPage";
+import TripsPage from "./pages/trips/TripsPage";
+import AccountsPage from "./pages/accounts/AccountsPage";
 import DashboardHome from "./pages/DashboardHome";
 
 const { Header, Sider, Content } = Layout;
@@ -17,13 +19,19 @@ export default function Dashboard({ user, onLogout }) {
     {
       type: "group",
       label: "Vận hành",
-      children: [{ key: "orders", icon: <ContainerOutlined />, label: "Quản lý đơn hàng" }]
+      children: [
+        { key: "orders", icon: <ContainerOutlined />, label: "Quản lý đơn hàng" },
+        { key: "trips", icon: <CarOutlined />, label: "Chuyến xe" }
+      ]
     },
-    { type: "group", label: "Danh mục", children: catalogMenuItems }
+    { type: "group", label: "Danh mục", children: catalogMenuItems },
+    { type: "group", label: "Hệ thống", children: [{ key: "accounts", icon: <TeamOutlined />, label: "Quản lý tài khoản" }] }
   ];
 
   let page;
   if (selectedKey === "orders") page = <OrdersPage user={user} />;
+  else if (selectedKey === "trips") page = <TripsPage />;
+  else if (selectedKey === "accounts") page = <AccountsPage user={user} />;
   else if (catalogPages[selectedKey]) page = catalogPages[selectedKey].element;
   else page = <DashboardHome user={user} />;
 

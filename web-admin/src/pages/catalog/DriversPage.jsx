@@ -1,9 +1,13 @@
+import { Select } from 'antd';
 import { CrudPage, RefLabel, RemoteSelect, activeField, statusColumn } from '../../components/crud';
+
+const LICENSE_CLASSES = ['B2', 'C', 'D', 'E', 'FB2', 'FC', 'FD', 'FE'].map((v) => ({ value: v, label: `Hạng ${v}` }));
 
 const columns = [
   { title: 'Họ tên', dataIndex: 'fullName' },
   { title: 'Điện thoại', dataIndex: 'phone', width: 130 },
   { title: 'Số GPLX', dataIndex: 'licenseNumber', width: 150 },
+  { title: 'Hạng', dataIndex: 'licenseClass', width: 80, render: (v) => v || '—' },
   {
     title: 'Xe mặc định',
     width: 140,
@@ -17,7 +21,7 @@ const fields = [
     name: 'userId',
     label: 'Tài khoản tài xế',
     createOnly: true,
-    extra: 'Cần có tài khoản vai trò DRIVER trước (tạo qua POST /users; trang quản lý tài khoản chưa làm).',
+    extra: 'Tạo tài khoản vai trò Tài xế ở mục "Quản lý tài khoản" trước, rồi chọn ở đây.',
     rules: [{ required: true, message: 'Chọn tài khoản' }],
     input: (
       <RemoteSelect
@@ -29,6 +33,7 @@ const fields = [
     ),
   },
   { name: 'licenseNumber', label: 'Số GPLX', rules: [{ required: true, message: 'Nhập số GPLX' }, { max: 30 }] },
+  { name: 'licenseClass', label: 'Hạng GPLX', input: <Select allowClear options={LICENSE_CLASSES} placeholder="Chọn hạng" /> },
   {
     name: 'defaultVehicleId',
     label: 'Xe mặc định',
@@ -39,7 +44,7 @@ const fields = [
 ];
 
 // Bỏ chọn xe => gửi null để backend bỏ gán
-const toApi = (v) => ({ ...v, defaultVehicleId: v.defaultVehicleId ?? null });
+const toApi = ({ licenseClass, ...v }) => ({ ...v, ...(licenseClass ? { licenseClass } : {}), defaultVehicleId: v.defaultVehicleId ?? null });
 
 export default function DriversPage() {
   return (

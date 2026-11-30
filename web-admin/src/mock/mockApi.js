@@ -50,6 +50,10 @@ export const mockApi = {
     return row;
   },
 
+  async action(resource, id, _subPath, body) {
+    return this.update(resource, id, body);
+  },
+
   // Xóa mềm
   async remove(resource, id) {
     await wait();

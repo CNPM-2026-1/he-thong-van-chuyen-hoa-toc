@@ -4,7 +4,7 @@
 
 Web Admin là giao diện quản trị của hệ thống vận chuyển hỏa tốc, được xây dựng nhằm hỗ trợ quản trị viên quản lý và theo dõi các dữ liệu trong hệ thống.
 
-Các chức năng chính: đăng nhập (MANAGER/ADMIN, tự refresh token), Dashboard thống kê tháng, **quản lý đơn hàng** (tìm kiếm, lọc trạng thái, xem chi tiết + hành trình, tiếp nhận tại quầy, hủy đơn) và quản lý danh mục bến, tuyến, xe, tài xế, bảng giá.
+Các chức năng chính: đăng nhập (MANAGER/ADMIN, tự refresh token), Dashboard thống kê tháng, **quản lý đơn hàng** (tìm kiếm, lọc trạng thái, xem chi tiết + hành trình, tiếp nhận tại quầy, hủy đơn), **chuyến xe + manifest** (tạo chuyến, chuyển trạng thái, xếp đơn lên chuyến, xếp/dỡ kiện, báo thất lạc/hư hỏng, xem vị trí xe), **quản lý tài khoản** (tạo nhân viên/tài xế/quản lý, khóa/mở khóa) và quản lý danh mục bến, tuyến, xe, tài xế, bảng giá.
 
 ### Chạy
 
@@ -56,6 +56,8 @@ web-admin/
     ├── pages/
     │   ├── DashboardHome.jsx      # thống kê /statistics/overview
     │   ├── orders/                # OrdersPage, OrderDetailDrawer, orderStatus
+    │   ├── trips/                 # TripsPage, ManifestDrawer, tripStatus
+    │   ├── accounts/              # AccountsPage
     │   └── catalog/
     │       ├── DriversPage.jsx
     │       ├── PriceRulesPage.jsx
@@ -65,4 +67,5 @@ web-admin/
     │       └── index.jsx
     └── services/
         ├── crudApi.js
-        └── ordersApi.js
+        ├── ordersApi.js
+        └── tripsApi.js

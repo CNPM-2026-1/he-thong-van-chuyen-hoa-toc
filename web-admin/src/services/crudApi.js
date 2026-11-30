@@ -11,6 +11,8 @@ const real = {
   create: (resource, values) => call(api.post(`/${resource}`, values)),
   update: (resource, id, values) => call(api.patch(`/${resource}/${id}`, values)),
   remove: (resource, id) => call(api.delete(`/${resource}/${id}`)),
+  // Thao tác phụ, ví dụ PATCH /users/:id/status
+  action: (resource, id, subPath, body) => call(api.patch(`/${resource}/${id}/${subPath}`, body)),
 };
 
 export const crudApi = USE_MOCK ? mockApi : real;

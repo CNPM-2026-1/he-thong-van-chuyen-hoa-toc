@@ -6,10 +6,14 @@ const mockOnly = () =>
   Promise.reject(Object.assign(new Error('Chức năng này cần kết nối backend (VITE_USE_MOCK=false)'), { code: 'MOCK' }));
 
 export const ordersApi = {
-  list: ({ page, pageSize, q, status }) =>
+  list: ({ page, pageSize, q, status, routeId }) =>
     USE_MOCK
       ? Promise.resolve({ items: [], page, total: 0 })
-      : call(api.get('/orders', { params: { page, pageSize, search: q || undefined, status: status || undefined } })),
+      : call(
+          api.get('/orders', {
+            params: { page, pageSize, search: q || undefined, status: status || undefined, routeId: routeId || undefined },
+          }),
+        ),
   get: (id) => (USE_MOCK ? mockOnly() : call(api.get(`/orders/${id}`))),
   tracking: (id) => (USE_MOCK ? mockOnly() : call(api.get(`/orders/${id}/tracking`))),
   receive: (id, body) => (USE_MOCK ? mockOnly() : call(api.post(`/orders/${id}/receipt`, body, withKey()))),

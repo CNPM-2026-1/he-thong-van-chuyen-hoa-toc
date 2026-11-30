@@ -16,6 +16,10 @@ export default function CrudPage({
   searchPlaceholder,
   toForm = (r) => r,
   toApi = (v) => v,
+  toolbar, // (crud) => ô lọc riêng của trang
+  extraActions, // (record, crud) => nút thao tác riêng
+  canEdit,
+  canDelete,
 }) {
   const crud = useCrud(resource);
   const [modal, setModal] = useState({ open: false, record: null });
@@ -45,6 +49,10 @@ export default function CrudPage({
             invalidateLookup(resource);
           }}
           searchPlaceholder={searchPlaceholder}
+          toolbar={toolbar?.(crud)}
+          extraActions={extraActions && ((r) => extraActions(r, crud))}
+          canEdit={canEdit}
+          canDelete={canDelete}
           addLabel={`Thêm ${entityLabel}`}
         />
       </Card>

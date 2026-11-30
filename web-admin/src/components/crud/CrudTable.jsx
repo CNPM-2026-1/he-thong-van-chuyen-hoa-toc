@@ -16,6 +16,10 @@ export default function CrudTable({
   searchPlaceholder = 'Tìm kiếm',
   addLabel = 'Thêm mới',
   rowKey = 'id',
+  toolbar = null, // ô lọc thêm, đặt cạnh ô tìm kiếm
+  extraActions, // (record) => nút thao tác riêng của trang
+  canEdit = () => true,
+  canDelete = () => true,
 }) {
   // Gõ xong 400ms mới gửi tìm kiếm
   const [text, setText] = useState(query.q);
@@ -29,13 +33,17 @@ export default function CrudTable({
   const actionColumn = {
     title: 'Thao tác',
     key: 'actions',
-    width: 150,
+    width: extraActions ? 240 : 150,
     fixed: 'right',
     render: (_, record) => (
       <Space size={0}>
+        {extraActions?.(record)}
+        {canEdit(record) && (
         <Button type="link" icon={<EditOutlined />} onClick={() => onEdit(record)}>
           Sửa
         </Button>
+        )}
+        {canDelete(record) && (
         <Popconfirm
           title="Xóa mục này?"
           description="Mục đã xóa sẽ không còn hiện trong danh sách."
@@ -48,6 +56,7 @@ export default function CrudTable({
             Xóa
           </Button>
         </Popconfirm>
+        )}
       </Space>
     ),
   };
@@ -55,14 +64,17 @@ export default function CrudTable({
   return (
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
+        <Space wrap>
         <Input
           allowClear
-          style={{ maxWidth: 320 }}
+          style={{ width: 300 }}
           prefix={<SearchOutlined />}
           placeholder={searchPlaceholder}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
+        {toolbar}
+        </Space>
         <Button type="primary" icon={<PlusOutlined />} onClick={onAdd}>
           {addLabel}
         </Button>

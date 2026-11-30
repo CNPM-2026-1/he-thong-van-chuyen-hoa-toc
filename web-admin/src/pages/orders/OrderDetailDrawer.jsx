@@ -30,7 +30,17 @@ export default function OrderDetailDrawer({ orderId, onClose }) {
         <>
           <Descriptions column={1} size="small" bordered>
             <Descriptions.Item label="Trạng thái"><OrderStatusTag value={order.status} /></Descriptions.Item>
-            <Descriptions.Item label="Người nhận">{order.recipientName} – {order.recipientPhone}</Descriptions.Item>
+            <Descriptions.Item label="Người gửi">
+              {order.senderName} – {order.senderPhone}
+              {order.senderAddress && <div><Typography.Text type="secondary">{order.senderAddress}</Typography.Text></div>}
+            </Descriptions.Item>
+            <Descriptions.Item label="Người nhận">
+              {order.recipientName} – {order.recipientPhone}
+              {order.recipientAddress && <div><Typography.Text type="secondary">{order.recipientAddress}</Typography.Text></div>}
+            </Descriptions.Item>
+            <Descriptions.Item label="Tuyến">
+              <RefLabel resource="routes" id={order.routeId} render={(r) => `${r.code}: ${r.name}`} />
+            </Descriptions.Item>
             <Descriptions.Item label="Bến gửi">{station(order.originStationId)}</Descriptions.Item>
             <Descriptions.Item label="Bến nhận">{station(order.destinationStationId)}</Descriptions.Item>
             <Descriptions.Item label="Hàng hóa">{order.description}</Descriptions.Item>
