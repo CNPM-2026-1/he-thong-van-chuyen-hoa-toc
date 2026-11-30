@@ -2,7 +2,7 @@
 
 ## 1. Mục tiêu và phạm vi
 
-Hệ thống hỗ trợ nhà xe quản lý quy trình nhận - vận chuyển - giao hàng hỏa tốc liên tỉnh. Có ba nhóm client: ứng dụng mobile dùng chung cho khách hàng/nhân viên/tài xế, Web Admin cho quản lý/quản trị, và các dịch vụ backend. Kiến trúc phải hỗ trợ REST API, cập nhật realtime vị trí xe/trạng thái đơn, lưu ảnh chứng từ và tích hợp dịch vụ bên ngoài.
+Hệ thống hỗ trợ nhà xe quản lý quy trình nhận - vận chuyển - giao hàng hỏa tốc liên tỉnh. Có ba nhóm client: ứng dụng mobile dùng chung cho khách hàng/nhân viên/tài xế, Web Admin cho quản lý/quản trị, và các dịch vụ backend. Kiến trúc phải hỗ trợ REST API, cập nhật realtime trạng thái đơn/chuyến, lưu ảnh chứng từ và tích hợp dịch vụ bên ngoài.
 
 Tài liệu này là thiết kế logic cho Sprint 1 và các sprint nghiệp vụ tiếp theo, không khẳng định toàn bộ thành phần đã được triển khai.
 
@@ -10,30 +10,30 @@ Tài liệu này là thiết kế logic cho Sprint 1 và các sprint nghiệp v�
 
 | Thành phần | Trách nhiệm | Giao tiếp |
 |---|---|---|
-| Mobile App (React Native/Expo) | Khách tạo đơn, báo giá, tra cứu; STAFF tiếp nhận/quét QR; DRIVER xem chuyến, cập nhật vị trí và giao hàng | HTTPS REST; Socket.IO; upload ảnh theo presigned URL |
+| Mobile App (React Native/Expo) | Khách tạo đơn, báo giá, tra cứu; STAFF tiếp nhận/quét QR; DRIVER xem chuyến, cập nhật trạng thái chuyến/kiện và giao hàng | HTTPS REST; Socket.IO; upload ảnh theo presigned URL |
 | Web Admin (React/Vite/Ant Design) | Quản lý tài khoản/danh mục, chuyến xe, manifest, COD, sự cố và thống kê | HTTPS REST; Socket.IO cho màn hình vận hành |
 | Backend (NestJS) | Xác thực, phân quyền, nghiệp vụ, validation, điều phối API và phát sự kiện | REST `/api/v1`; Socket.IO; Prisma |
 | PostgreSQL | Lưu tài khoản, danh mục, đơn, chuyến, manifest, lịch sử trạng thái, giao nhận, COD, sự cố | Chỉ backend được truy cập trực tiếp |
 | Realtime Gateway | Socket.IO namespace mặc định; xác thực access token, quản lý room, phát event | Socket.IO qua WebSocket, fallback polling nếu client hỗ trợ |
 | Object Storage | Lưu ảnh giao nhận, ảnh sự cố và chứng từ | Presigned upload/download URL; không đẩy file lớn qua REST API |
-| Dịch vụ ngoài | SMS/OTP, push notification, bản đồ/geocoding (và dịch vụ khác nếu nhóm chọn) | HTTPS API hoặc SDK, gọi từ backend/client theo chính sách bảo mật |
+| Dịch vụ ngoài | SMS/OTP và push notification (và dịch vụ khác nếu nhóm chọn) | HTTPS API hoặc SDK, gọi từ backend/client theo chính sách bảo mật |
 | Redis (tùy chọn khi scale) | Socket.IO adapter/pub-sub, cache/rate limit nếu cần nhiều instance backend | Backend nội bộ; không bắt buộc khi chạy local một instance |
 
 ## 3. Kiến trúc logic và luồng kết nối
 
 1. Mobile/Web gọi REST API qua HTTPS với access token dạng Bearer. Backend xác thực JWT, kiểm tra role và quyền trên từng resource.
 2. Backend xử lý nghiệp vụ và đọc/ghi PostgreSQL qua Prisma. Client không kết nối trực tiếp tới database.
-3. Khi có thay đổi quan trọng (trạng thái đơn, vị trí xe, giao hàng, sự cố), backend ghi dữ liệu trước, sau đó phát sự kiện Socket.IO tới các room được phép nhận.
+3. Khi có thay đổi quan trọng (trạng thái đơn/chuyến, giao hàng, sự cố), backend ghi dữ liệu trước, sau đó phát sự kiện Socket.IO tới các room được phép nhận.
 4. Với ảnh/chứng từ, backend cấp presigned URL; client upload trực tiếp object storage. Backend chỉ lưu object key và metadata, tránh lưu binary trong PostgreSQL.
-5. Backend tích hợp SMS/OTP, notification và bản đồ. Secret/API key của nhà cung cấp chỉ đặt phía server, không nhúng trong mobile/web.
+5. Backend tích hợp SMS/OTP và notification. Secret/API key của nhà cung cấp chỉ đặt phía server, không nhúng trong mobile/web.
 
 ## 4. Phân quyền theo vai trò (đề xuất độc lập của TV7/TV8)
 
 | Vai trò | Phạm vi chính |
 |---|---|
-| CUSTOMER | Đăng ký/đăng nhập; tạo đơn; xem đơn của mình; báo giá; theo dõi hành trình; cung cấp OTP khi nhận hàng |
+| CUSTOMER | Đăng ký/đăng nhập; tạo đơn; xem đơn của mình; báo giá; theo dõi trạng thái đơn hàng; cung cấp OTP khi nhận hàng |
 | STAFF | Tiếp nhận hàng tại bến được phân công; quét QR; cập nhật thông tin cân/nhận; thao tác manifest theo quyền được giao |
-| DRIVER | Xem chuyến được phân công; quét nhận/trả kiện; gửi vị trí; thực hiện giao hàng, OTP, ảnh chứng minh, COD; báo sự cố |
+| DRIVER | Xem chuyến được phân công; quét nhận/trả kiện; cập nhật trạng thái chuyến; thực hiện giao hàng, OTP, ảnh chứng minh, COD; báo sự cố |
 | MANAGER | Quản lý vận hành; phân xe/tài xế; điều phối chuyến; xử lý sự cố; đối soát COD; xem thống kê; quản lý danh mục/tài khoản theo phân quyền |
 | ADMIN | Quản trị toàn hệ thống, tài khoản và cấu hình; có quyền quản lý cao nhất |
 
@@ -44,7 +44,7 @@ Mọi API phải kiểm tra quyền ở backend, không chỉ ẩn nút/menu ở
 | Tài khoản | Đọc/cập nhật hồ sơ của mình | Không quản trị | Không quản trị | Tạo/khóa STAFF, DRIVER trong phạm vi được giao | Toàn quyền |
 | Danh mục (bến, tuyến, xe, tài xế, bảng giá) | Chỉ đọc dữ liệu đang hoạt động cần cho gửi hàng | Chỉ đọc; ghi nhận tiếp nhận tại bến được phân công | Chỉ đọc dữ liệu chuyến được giao | Đọc/ghi trong phạm vi nhà xe | Toàn quyền |
 | Đơn hàng | Tạo; chỉ đọc/hủy đơn của mình khi còn trước tiếp nhận | Đọc và tiếp nhận tại bến được phân công | Đọc đơn trong chuyến được phân công; cập nhật các bước giao | Đọc/điều phối/xử lý ngoại lệ | Toàn quyền, có audit |
-| Chuyến/manifest/vị trí | Chỉ xem tiến trình chuyến gắn với đơn của mình; vị trí chỉ khi đơn đang vận chuyển | Đọc chuyến liên quan bến; xác nhận xếp/dỡ theo phân công | Đọc chuyến được gán; cập nhật vị trí và thao tác kiện | Tạo, phân công, điều phối và xem chuyến trong phạm vi quản lý | Toàn quyền |
+| Chuyến/manifest | Chỉ xem trạng thái chuyến gắn với đơn của mình khi đơn đang IN_TRANSIT | Đọc chuyến liên quan bến; xác nhận xếp/dỡ theo phân công | Đọc chuyến được gán; cập nhật trạng thái chuyến và thao tác kiện | Tạo, phân công, điều phối và xem chuyến trong phạm vi quản lý | Toàn quyền |
 | Giao hàng/COD | Cung cấp OTP; xem kết quả đơn của mình | Không xác nhận giao/COD thay tài xế | Ghi nhận giao thất bại/thành công và COD của chuyến được gán | Đối soát và xử lý chênh lệch | Toàn quyền, có audit |
 | Sự cố/thống kê | Chỉ xem thông báo/kết quả liên quan đơn của mình | Tạo sự cố tại bến liên quan | Tạo sự cố trên chuyến được gán | Xử lý sự cố và xem thống kê theo phạm vi | Toàn quyền |
 
@@ -83,7 +83,7 @@ STAFF quét QR/mã vận đơn, lấy chi tiết đơn, kiểm tra kiện và c�
 
 ### 6.4 Xếp chuyến và vận chuyển
 
-MANAGER tạo chuyến, gán xe/tài xế, thêm các đơn vào manifest. STAFF/DRIVER đánh dấu kiện đã xếp. Chỉ chuyến đủ điều kiện mới được chuyển `DISPATCHED`/`IN_TRANSIT`; backend cập nhật đơn tương ứng sang `IN_TRANSIT`. DRIVER gửi vị trí định kỳ qua `POST /trips/{tripId}/locations`; backend phát `trip:location_updated`.
+MANAGER tạo chuyến, gán xe/tài xế, thêm các đơn vào manifest. STAFF/DRIVER đánh dấu kiện đã xếp. Chỉ chuyến đủ điều kiện mới được chuyển `DISPATCHED`/`IN_TRANSIT`; backend cập nhật đơn tương ứng sang `IN_TRANSIT`. Backend phát `trip:status_changed` sau khi trạng thái chuyến và lịch sử được commit.
 
 ### 6.5 Giao hàng
 
@@ -125,10 +125,10 @@ Mọi chuyển trạng thái ngoài bảng bị từ chối `409 CONFLICT`. Mỗ
 
 1. Có cần tách backend REST và realtime thành hai tiến trình hay dùng một NestJS app với Socket.IO gateway (đề xuất: cùng app ở giai đoạn đầu).
 2. Object storage production dùng S3-compatible provider nào; local có thể dùng MinIO hoặc mock.
-3. Nhà cung cấp OTP/SMS, push notification, bản đồ/geocoding.
+3. Nhà cung cấp OTP/SMS và push notification.
 4. Quy tắc hủy đơn theo mốc vận hành; chính sách giao lại/hoàn hàng; cách đối soát COD.
 5. Scope dữ liệu theo bến/chi nhánh và quyền cụ thể của STAFF/MANAGER.
 6. Công thức tính cước, cách làm tròn, phí tối thiểu/tối đa và thời điểm khóa giá vào đơn.
-7. Mức retention của OTP, lịch sử vị trí, audit và thời hạn idempotency key.
+7. Mức retention của OTP, audit và thời hạn idempotency key.
 
 Các đề xuất ở mục 4–7 là default có thể dùng để dựng API/mock độc lập; cần người phụ trách dữ liệu/nghiệp vụ xác nhận trước khi backend dùng như quy tắc chính thức.

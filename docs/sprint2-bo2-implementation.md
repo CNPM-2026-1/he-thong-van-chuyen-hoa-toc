@@ -6,10 +6,9 @@ Nền: `feature/tv7-trips-tracking` (đã kế thừa backend TV1 trên NestJS/P
 ## Phạm vi đã bổ sung
 
 ### TV7 – Linh
-- Trip, TripLocation, TripStatusHistory và PostgreSQL migrations.
+- Trip, TripStatusHistory và PostgreSQL migrations.
 - Trips REST API: list/create/detail/update status.
 - Package-level Manifest: add all packages of an order, list manifest, scan/load/unload packages, mark missing/damaged.
-- GPS REST API: driver assignment validation, coordinate/time validation, latest location.
 - Socket.IO Gateway: JWT handshake, rooms and server-side realtime events.
 
 ### TV8 – Kiên
@@ -41,12 +40,13 @@ Migrations:
 - `20261127070000_add_trips_tracking`
 - `20261127080000_add_idempotency_records`
 - `20261127100000_add_sprint2_operations`
+- `20261130100000_remove_trip_gps_tracking` (loại bỏ bảng GPS `trip_locations`)
 
 ## Điều kiện bảo mật
 
 - Client không tự đặt trạng thái Order/Trip; backend kiểm tra transition và ghi history.
 - DRIVER chỉ thao tác Trip được phân công.
-- CUSTOMER chỉ xem vị trí xe nếu có Order của mình trên Trip và Order đang IN_TRANSIT.
+- CUSTOMER chỉ tham gia room chuyến khi có Order của mình trên Trip đang IN_TRANSIT để nhận cập nhật trạng thái/manifest.
 - STAFF chưa có bảng phân công theo bến trong schema; một số endpoint/rooms STAFF bị từ chối đến khi có mô hình assignment.
 - Write operations có Idempotency-Key UUID và lưu request hash/response trong 24 giờ.
 - Không đưa OTP vào response hay Socket.IO event.
@@ -58,7 +58,7 @@ Migrations:
 
 1. Chạy `npm install` trong `backend/` để cập nhật `package-lock.json` vì nhánh có thêm Socket.IO dependencies.
 2. Chạy `npx prisma format`, `npx prisma validate`, `npm run prisma:generate`, `npm run db:deploy`, `npm run build`.
-3. Kiểm thử các luồng: tạo Trip → thêm Order vào manifest → load packages → DISPATCHED → IN_TRANSIT → GPS realtime → ARRIVED → unload → delivery OTP → COD reconciliation.
+3. Kiểm thử các luồng: tạo Trip → thêm Order vào manifest → load packages → DISPATCHED → IN_TRANSIT → trip status realtime → ARRIVED → unload → delivery OTP → COD reconciliation.
 4. Test OTP local qua log backend; test ảnh qua MinIO.
 5. TV1/TV5 cần chốt Order/Package creation, mapping DonHang/KienHang, ERD, enum và phân công STAFF theo bến.
 6. Lưu ý: nhánh này chưa có OrdersModule/PricingModule; POST /orders, POST /pricing/quotes và POST /orders/{orderId}/receipt hiện chỉ là OpenAPI/Prism/Postman contract, chưa phải backend endpoint chạy thật.

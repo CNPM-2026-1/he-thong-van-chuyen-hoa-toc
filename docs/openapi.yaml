@@ -34,7 +34,7 @@ tags:
 - name: Manifest
   description: Danh sách kiện/đơn theo chuyến
 - name: Tracking
-  description: Theo dõi vị trí và hành trình
+  description: Theo dõi trạng thái và lịch sử đơn hàng
 - name: Delivery
   description: OTP và xác nhận giao hàng
 - name: COD
@@ -4092,7 +4092,7 @@ paths:
       operationId: trackOrder
       tags:
       - Tracking
-      summary: Theo dõi trạng thái và vị trí đơn
+      summary: Theo dõi trạng thái và lịch sử đơn
       description: ''
       responses:
         '200':
@@ -4885,198 +4885,6 @@ paths:
             example: &id040
               status: LOADED
               note: Da quet QR tai ben xuat phat
-  /trips/{tripId}/locations:
-    post:
-      operationId: createTripLocation
-      tags:
-      - Tracking
-      summary: Gửi tọa độ GPS của chuyến
-      description: Chỉ tài xế được phân công gửi vị trí; backend phát trip:location_updated sau khi lưu.
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TripLocation'
-              example: &id022
-                tripId: aaaaaaaa-1111-4111-8111-111111111111
-                vehicleId: 55555555-5555-4555-8555-555555555555
-                driverId: 66666666-6666-4666-8666-666666666666
-                latitude: 21.0285
-                longitude: 105.8542
-                speedKph: 48.5
-                headingDegrees: 135
-                recordedAt: '2026-11-11T08:31:00Z'
-        '400':
-          description: Dữ liệu không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: VALIDATION_ERROR
-                message: Dữ liệu không hợp lệ
-        '401':
-          description: Thiếu hoặc token không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNAUTHENTICATED
-                message: Thiếu hoặc token không hợp lệ
-        '403':
-          description: Không có quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: FORBIDDEN
-                message: Không có quyền
-        '404':
-          description: Không tìm thấy resource
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: NOT_FOUND
-                message: Không tìm thấy resource
-        '409':
-          description: Xung đột trạng thái/nghiệp vụ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: CONFLICT
-                message: Xung đột trạng thái/nghiệp vụ
-        '422':
-          description: Không thể xử lý dữ liệu
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNPROCESSABLE_ENTITY
-                message: Không thể xử lý dữ liệu
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '500':
-          $ref: '#/components/responses/InternalError'
-      x-roles:
-      - DRIVER
-      security:
-      - bearerAuth: []
-      parameters:
-      - $ref: "#/components/parameters/IdempotencyKey"
-      - name: tripId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/TripLocationInput'
-            example: &id042
-              latitude: 21.0285
-              longitude: 105.8542
-              speedKph: 48.5
-              headingDegrees: 135
-              recordedAt: '2026-11-11T08:31:00Z'
-  /trips/{tripId}/locations/latest:
-    get:
-      operationId: getLatestTripLocation
-      tags:
-      - Tracking
-      summary: Lấy vị trí mới nhất của chuyến
-      description: ''
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TripLocation'
-              example: *id022
-        '400':
-          description: Dữ liệu không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: VALIDATION_ERROR
-                message: Dữ liệu không hợp lệ
-        '401':
-          description: Thiếu hoặc token không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNAUTHENTICATED
-                message: Thiếu hoặc token không hợp lệ
-        '403':
-          description: Không có quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: FORBIDDEN
-                message: Không có quyền
-        '404':
-          description: Không tìm thấy resource
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: NOT_FOUND
-                message: Không tìm thấy resource
-        '409':
-          description: Xung đột trạng thái/nghiệp vụ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: CONFLICT
-                message: Xung đột trạng thái/nghiệp vụ
-        '422':
-          description: Không thể xử lý dữ liệu
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNPROCESSABLE_ENTITY
-                message: Không thể xử lý dữ liệu
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '500':
-          $ref: '#/components/responses/InternalError'
-      x-roles:
-      - DRIVER
-      - MANAGER
-      - ADMIN
-      - CUSTOMER
-      security:
-      - bearerAuth: []
-      parameters:
-      - name: tripId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
   /orders/{orderId}/delivery/otp:
     post:
       operationId: requestDeliveryOtp
@@ -7892,64 +7700,6 @@ components:
           minimum: 0
       additionalProperties: false
       required: [tripId, items, totalItems, loadedItems, unloadedItems]
-    TripLocationInput:
-      type: object
-      properties:
-        latitude:
-          type: number
-          minimum: -90
-        longitude:
-          type: number
-          minimum: -180
-        speedKph:
-          type: number
-          minimum: 0
-        headingDegrees:
-          type: number
-          minimum: 0
-        recordedAt:
-          type: string
-          format: date-time
-      additionalProperties: false
-      required:
-      - latitude
-      - longitude
-      - recordedAt
-      example: *id042
-    TripLocation:
-      type: object
-      properties:
-        tripId:
-          type: string
-          format: uuid
-        vehicleId:
-          type: string
-          format: uuid
-        driverId:
-          type: string
-          format: uuid
-        latitude:
-          type: number
-          minimum: -90
-        longitude:
-          type: number
-          minimum: -180
-        speedKph:
-          type: number
-          minimum: 0
-        headingDegrees:
-          type: number
-          minimum: 0
-        recordedAt:
-          type: string
-          format: date-time
-      additionalProperties: false
-      required:
-      - tripId
-      - latitude
-      - longitude
-      - recordedAt
-      example: *id022
     TrackingEvent:
       type: object
       properties:
@@ -7987,8 +7737,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TrackingEvent'
-        latestLocation:
-          $ref: '#/components/schemas/TripLocation'
       additionalProperties: false
       required:
       - orderId

@@ -7,7 +7,6 @@ rectangle "Ứng dụng tài xế" {
   usecase "Xem chuyến được phân công" as B
   usecase "Xem manifest" as C
   usecase "Quét QR nhận / giao kiện" as D
-  usecase "Gửi vị trí GPS" as E
   usecase "Yêu cầu OTP giao hàng" as F
   usecase "Xác nhận giao bằng OTP" as G
   usecase "Chụp ảnh chứng minh" as H
@@ -18,7 +17,6 @@ DRIVER --> A
 DRIVER --> B
 DRIVER --> C
 DRIVER --> D
-DRIVER --> E
 DRIVER --> F
 DRIVER --> G
 DRIVER --> H

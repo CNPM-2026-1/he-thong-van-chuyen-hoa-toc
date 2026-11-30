@@ -127,12 +127,9 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     const room = `trip:${tripId}`;
     this.emitToRoom(room, event, data, resourceVersion);
 
-    // A CUSTOMER is only allowed to view a trip while at least one of their
-    // orders on it remains IN_TRANSIT. Re-check after state/manifest events,
-    // but not on every high-frequency GPS update.
-    if (event !== 'trip:location_updated') {
-      void this.pruneUnauthorizedTripMembers(tripId);
-    }
+    // Re-check trip-room membership after every trip event so a customer
+    // is removed as soon as none of their orders on the trip remains IN_TRANSIT.
+    void this.pruneUnauthorizedTripMembers(tripId);
   }
 
   emitToOrder(orderId: string, event: string, data: Record<string, unknown>, resourceVersion = 1) {

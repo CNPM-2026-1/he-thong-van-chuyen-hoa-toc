@@ -253,7 +253,6 @@ model Vehicle {
 
   drivers        Driver[]
   trips          Trip[]
-  tripLocations  TripLocation[]
 
   @@map("vehicles")
 }
@@ -271,7 +270,6 @@ model Driver {
   user             User              @relation(fields: [userId], references: [id])
   defaultVehicle   Vehicle?          @relation(fields: [defaultVehicleId], references: [id])
   trips            Trip[]
-  tripLocations    TripLocation[]
   deliveryOtps     DeliveryOtp[]
   deliveryAttempts DeliveryAttempt[]
   codTransactions  CodTransaction[]
@@ -317,7 +315,6 @@ model Trip {
   route         Route          @relation(fields: [routeId], references: [id], onDelete: Restrict)
   vehicle       Vehicle        @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
   driver        Driver         @relation(fields: [driverId], references: [id], onDelete: Restrict)
-  locations         TripLocation[]
   statusHistory     TripStatusHistory[]
   manifest          Manifest?
   incidents         Incident[]
@@ -329,27 +326,6 @@ model Trip {
   @@index([plannedDepartureAt])
   @@map("trips")
 }
-
-model TripLocation {
-  id             String   @id @default(uuid()) @db.Uuid
-  tripId         String   @map("trip_id") @db.Uuid
-  vehicleId      String   @map("vehicle_id") @db.Uuid
-  driverId       String   @map("driver_id") @db.Uuid
-  latitude       Float
-  longitude      Float
-  speedKph       Float?   @map("speed_kph")
-  headingDegrees Float?   @map("heading_degrees")
-  recordedAt     DateTime @map("recorded_at") @db.Timestamptz(3)
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  trip    Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
-  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Restrict)
-
-  @@index([tripId, recordedAt])
-  @@map("trip_locations")
-}
-
 
 model TripStatusHistory {
   id          String      @id @default(uuid()) @db.Uuid

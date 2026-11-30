@@ -1,6 +1,6 @@
 # Backend – Hệ thống vận chuyển hỏa tốc
 
-NestJS 10 + Prisma 5 + PostgreSQL 16. Sprint 1: xác thực JWT, phân quyền theo vai trò, quản lý tài khoản và danh mục. Sprint 2 (TV7, phần nền đã triển khai): quản lý chuyến xe, lịch sử trạng thái chuyến và ghi nhận GPS bằng REST API.
+NestJS 10 + Prisma 5 + PostgreSQL 16. Sprint 1: xác thực JWT, phân quyền theo vai trò, quản lý tài khoản và danh mục. Sprint 2 (TV7, phần nền đã triển khai): quản lý chuyến xe, manifest và lịch sử trạng thái chuyến qua REST API/Socket.IO.
 
 ## Chạy lần đầu
 
@@ -137,7 +137,7 @@ Mỗi module gồm `*.controller.ts` (route + Swagger), `*.service.ts` (nghiệp
 
 ## Ghi chú
 
-- `prisma/schema.prisma` hiện gồm mô hình Sprint 1, chuyến/GPS và các bảng vận hành Sprint 2. Tuy nhiên mô hình `Order` vẫn là projection tạm, chưa khớp đầy đủ bảng `DonHang` của TV5 (thiếu thông tin người gửi/địa chỉ nhận và khóa tuyến/bảng giá); xem mục tích hợp CSDL bên dưới trước khi merge.
+- `prisma/schema.prisma` hiện gồm mô hình Sprint 1, chuyến xe và các bảng vận hành Sprint 2. Tuy nhiên mô hình `Order` vẫn là projection tạm, chưa khớp đầy đủ bảng `DonHang` của TV5 (thiếu thông tin người gửi/địa chỉ nhận và khóa tuyến/bảng giá); xem mục tích hợp CSDL bên dưới trước khi merge.
 - Khi deploy, nhớ đổi `JWT_ACCESS_SECRET` và `JWT_REFRESH_SECRET` thành chuỗi ngẫu nhiên dài, và giới hạn `CORS_ORIGINS`.
 
 
@@ -157,7 +157,7 @@ SQL Server script ở nhánh `database` mô tả `DonHang` với các trường 
 
 Do PR #2 của TV5 chưa được nhóm xác nhận/merge, Bộ 2 chưa tự đổi các trường này để tránh chốt sai mô hình. Cần TV5/TV1 quyết định mapping chính thức và sau đó tạo migration PostgreSQL bổ sung; không chạy SQL Server script trực tiếp trên PostgreSQL.
 
-### TV7 – Chuyến xe, manifest, GPS và realtime
+### TV7 – Chuyến xe, manifest và realtime
 
 | Method | Endpoint | Quyền |
 |---|---|---|
@@ -168,8 +168,6 @@ Do PR #2 của TV5 chưa được nhóm xác nhận/merge, Bộ 2 chưa tự đ�
 | GET | `/api/v1/trips/:tripId/manifest` | DRIVER được phân công, MANAGER, ADMIN |
 | POST | `/api/v1/trips/:tripId/manifest/items` | MANAGER, ADMIN + `Idempotency-Key`; body `{ orderId }` |
 | PATCH | `/api/v1/manifest/items/:itemId` | DRIVER được phân công, MANAGER, ADMIN |
-| POST | `/api/v1/trips/:tripId/locations` | DRIVER được phân công + `Idempotency-Key` |
-| GET | `/api/v1/trips/:tripId/locations/latest` | DRIVER được phân công, MANAGER, ADMIN; CUSTOMER chỉ khi có Order của mình trên chuyến IN_TRANSIT |
 
 Quy tắc nghiệp vụ:
 - Chuyển trạng thái chuyến theo chuỗi `PLANNED → BOARDING → DISPATCHED → IN_TRANSIT → ARRIVED → COMPLETED`; chỉ hủy từ PLANNED/BOARDING.
@@ -177,7 +175,6 @@ Quy tắc nghiệp vụ:
 - Khi chuyến chuyển sang IN_TRANSIT, các Order trên manifest chuyển sang IN_TRANSIT và được ghi OrderStatusHistory.
 - Chỉ cho dỡ kiện khi trip ARRIVED; Order chuyển AT_DESTINATION khi toàn bộ kiện của Order đã UNLOADED.
 - Kiện MISSING/DAMAGED được ghi sự cố và đưa Order vào INCIDENT_HOLD.
-- GPS chỉ nhận từ tài xế được phân công khi chuyến IN_TRANSIT; backend lưu tọa độ trước khi phát `trip:location_updated`.
 - REST write operations quan trọng yêu cầu `Idempotency-Key` UUID; cùng actor/operation/key/payload trong 24 giờ sẽ nhận response cũ, dùng key với payload khác trả 409.
 
 ### TV8 – Giao hàng, OTP, COD, sự cố và Dashboard
@@ -223,7 +220,7 @@ Sự cố:
 ### Realtime events
 
 Gateway dùng Socket.IO namespace mặc định, handshake `auth.token` là access JWT. Các event được phát sau khi dữ liệu REST/DB được lưu:
-- `trip:location_updated`, `trip:status_changed`
+- `trip:status_changed`
 - `manifest:updated`, `manifest:item_scanned`
 - `order:status_changed`, `delivery:completed`
 - `incident:created`, `incident:updated`
@@ -237,6 +234,7 @@ Các migration Sprint 2:
 - `20261127070000_add_trips_tracking`
 - `20261127080000_add_idempotency_records`
 - `20261127100000_add_sprint2_operations`
+- `20261130100000_remove_trip_gps_tracking` (xóa bảng GPS `trip_locations`)
 
 Chạy local từ thư mục `backend/`:
 

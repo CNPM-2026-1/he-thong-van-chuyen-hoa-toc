@@ -10,7 +10,6 @@ import { VehiclesModule } from './vehicles/vehicles.module';
 import { DriversModule } from './drivers/drivers.module';
 import { PriceRulesModule } from './price-rules/price-rules.module';
 import { TripsModule } from './trips/trips.module';
-import { TrackingModule } from './tracking/tracking.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { ManifestModule } from './manifest/manifest.module';
 import { DeliveryModule } from './delivery/delivery.module';
@@ -34,7 +33,6 @@ import { RolesGuard } from './common/guards/roles.guard';
     DriversModule,
     PriceRulesModule,
     TripsModule,
-    TrackingModule,
     RealtimeModule,
     ManifestModule,
     DeliveryModule,

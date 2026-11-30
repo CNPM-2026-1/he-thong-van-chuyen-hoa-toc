@@ -8,10 +8,10 @@ Phạm vi: Đầu mục 4 - TV7 và TV8, dự án **Hệ thống quản lý quy 
 |---|---|---|
 | [architecture.md](architecture.md) | Kiến trúc logic, thành phần, luồng kết nối và các quyết định thiết kế | TV7 |
 | [diagrams/](diagrams/) | Đủ 15 file PlantUML: kiến trúc, 2 deployment, use case tổng quát + 5 tác nhân, state đơn hàng, 5 sequence | TV7 |
-| [openapi.yaml](openapi.yaml) | OpenAPI 3.1; hiện có 49 paths / 71 operations (gồm 2 route Notifications bổ sung) | TV8 |
+| [openapi.yaml](openapi.yaml) | OpenAPI 3.1; hiện có 47 paths / 69 operations (gồm 2 route Notifications bổ sung) | TV8 |
 | [realtime-events.md](realtime-events.md) | Quy ước Socket.IO, rooms, event name, payload, lỗi và reconnect | TV8 |
 | [mock-server/README.md](mock-server/README.md) | Cài đặt/chạy Prism mock server | TV8 |
-| [postman/](postman/) | Collection 71 requests và 2 environments local/server | TV8 |
+| [postman/](postman/) | Collection 69 requests và 2 environments local/server | TV8 |
 | [api-contract.md](api-contract.md) | Quy ước dùng chung và ví dụ response cơ bản cho app/web/backend | TV7 + TV8 đề xuất chia sẻ |
 
 ## Cách xem sơ đồ
@@ -28,15 +28,15 @@ Các file `.puml` là mã nguồn PlantUML. Có thể mở bằng PlantUML exten
 ## Trạng thái tài liệu và kiểm tra
 
 - Bộ PlantUML: đủ 15 file nguồn trong `docs/diagrams/`.
-- OpenAPI: 49 paths / 71 operations; gồm Notifications, delivery retry và return completion.
-- Postman: 71 requests và 2 environments local/staging.
+- OpenAPI: 47 paths / 69 operations; gồm Notifications, delivery retry và return completion.
+- Postman: 69 requests và 2 environments local/staging.
 - Prism mock: cấu hình tại `docs/mock-server/`; dùng chung `docs/openapi.yaml`.
 - CI tài liệu: `.github/workflows/design-contract-ci.yml` kiểm tra Prism/OpenAPI, cú pháp 15 sơ đồ PlantUML, JSON Postman và environments. CI backend riêng tại `.github/workflows/backend-ci.yml`.
 
 ## Kiểm tra trước khi mở PR
 
 - Chạy `npm install` rồi `npm run validate` tại `docs/mock-server`; script khởi chạy Prism mock tạm thời và gọi thử `GET /api/v1/stations` để xác nhận OpenAPI parse được.
-- Chạy `npm run mock` tại `docs/mock-server`, sau đó thử tối thiểu các luồng login, báo giá/tạo đơn, tiếp nhận, manifest, giao OTP và tracking bằng Postman.
+- Chạy `npm run mock` tại `docs/mock-server`, sau đó thử tối thiểu các luồng login, báo giá/tạo đơn, tiếp nhận, manifest và giao OTP bằng Postman.
 - Preview toàn bộ file `.puml`; giữ mã nguồn PlantUML trong repository cùng ảnh xuất cho báo cáo nếu cần.
 - Đối chiếu các role, phạm vi dữ liệu theo resource, enum trạng thái và schema Prisma với TV1/TV5 trước khi merge.
 
