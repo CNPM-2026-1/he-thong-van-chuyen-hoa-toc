@@ -7,7 +7,9 @@ import { tripsApi } from '../../services/tripsApi';
 import { CANCELLABLE, NEXT_STATUS, StatusTag, TRIP_STATUS } from './tripStatus';
 import ManifestDrawer from './ManifestDrawer';
 
-export default function TripsPage() {
+export default function TripsPage({ user }) {
+  // STAFF chỉ xem chuyến và xếp/dỡ kiện; tạo chuyến, đổi trạng thái là việc của quản lý
+  const isManager = ['MANAGER', 'ADMIN'].includes(user.role);
   const [query, setQuery] = useState({ page: 1, pageSize: 10, q: '' });
   const [data, setData] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(false);
@@ -70,12 +72,12 @@ export default function TripsPage() {
         return (
           <Space size={0}>
             <Button type="link" onClick={() => setOpenTripId(r.id)}>Manifest</Button>
-            {next && (
+            {isManager && next && (
               <Popconfirm title={`${next.label}?`} okText="Đồng ý" cancelText="Hủy" onConfirm={() => changeStatus(r, next.status)}>
                 <Button type="link">{next.label}</Button>
               </Popconfirm>
             )}
-            {CANCELLABLE.includes(r.status) && (
+            {isManager && CANCELLABLE.includes(r.status) && (
               <Popconfirm title="Hủy chuyến này?" okText="Hủy chuyến" okButtonProps={{ danger: true }} cancelText="Đóng" onConfirm={() => changeStatus(r, 'CANCELLED')}>
                 <Button type="link" danger>Hủy</Button>
               </Popconfirm>
@@ -95,7 +97,7 @@ export default function TripsPage() {
             <Input allowClear style={{ width: 280 }} prefix={<SearchOutlined />} placeholder="Tìm theo mã chuyến" value={text} onChange={(e) => setText(e.target.value)} />
             <Button icon={<ReloadOutlined />} onClick={reload}>Tải lại</Button>
           </Space>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Tạo chuyến</Button>
+          {isManager && <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreating(true)}>Tạo chuyến</Button>}
         </div>
         <Table
           rowKey="id"
@@ -115,7 +117,7 @@ export default function TripsPage() {
       </Card>
 
       <CreateTripModal open={creating} onClose={() => setCreating(false)} onDone={reload} />
-      <ManifestDrawer trip={openTrip} onClose={() => setOpenTripId(null)} onChanged={reload} />
+      <ManifestDrawer trip={openTrip} user={user} onClose={() => setOpenTripId(null)} onChanged={reload} />
     </>
   );
 }

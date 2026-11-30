@@ -14,8 +14,9 @@ const { Title, Text } = Typography;
 export default function Dashboard({ user, onLogout }) {
   const [selectedKey, setSelectedKey] = useState("dashboard");
 
+  const isManager = ["MANAGER", "ADMIN"].includes(user.role);
   const menuItems = [
-    { key: "dashboard", icon: <DashboardOutlined />, label: "Dashboard" },
+    { key: "dashboard", icon: <DashboardOutlined />, label: isManager ? "Dashboard" : "Trang chủ" },
     {
       type: "group",
       label: "Vận hành",
@@ -24,15 +25,20 @@ export default function Dashboard({ user, onLogout }) {
         { key: "trips", icon: <CarOutlined />, label: "Chuyến xe" }
       ]
     },
-    { type: "group", label: "Danh mục", children: catalogMenuItems },
-    { type: "group", label: "Hệ thống", children: [{ key: "accounts", icon: <TeamOutlined />, label: "Quản lý tài khoản" }] }
+    // Danh mục và tài khoản chỉ dành cho quản lý
+    ...(isManager
+      ? [
+          { type: "group", label: "Danh mục", children: catalogMenuItems },
+          { type: "group", label: "Hệ thống", children: [{ key: "accounts", icon: <TeamOutlined />, label: "Quản lý tài khoản" }] }
+        ]
+      : [])
   ];
 
   let page;
   if (selectedKey === "orders") page = <OrdersPage user={user} />;
-  else if (selectedKey === "trips") page = <TripsPage />;
-  else if (selectedKey === "accounts") page = <AccountsPage user={user} />;
-  else if (catalogPages[selectedKey]) page = catalogPages[selectedKey].element;
+  else if (selectedKey === "trips") page = <TripsPage user={user} />;
+  else if (isManager && selectedKey === "accounts") page = <AccountsPage user={user} />;
+  else if (isManager && catalogPages[selectedKey]) page = catalogPages[selectedKey].element;
   else page = <DashboardHome user={user} />;
 
   return (

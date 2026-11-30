@@ -7,6 +7,34 @@ const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 export default function DashboardHome({ user }) {
+  if (!['MANAGER', 'ADMIN'].includes(user.role)) return <StaffHome user={user} />;
+  return <ManagerHome user={user} />;
+}
+
+// Nhân viên bến không có quyền xem thống kê: hiện hướng dẫn công việc tại quầy
+function StaffHome({ user }) {
+  const steps = [
+    ['Nhận hàng gửi', 'Mở "Quản lý đơn hàng", lọc "Chờ gửi tại bến", bấm Tiếp nhận và nhập cân nặng thực tế.'],
+    ['Xếp hàng lên xe', 'Mở "Chuyến xe" → Manifest, bấm "Xếp lên xe" cho từng kiện khi đưa lên xe.'],
+    ['Dỡ hàng ở bến nhận', 'Khi chuyến đã đến bến, mở Manifest và bấm "Dỡ xuống" từng kiện.'],
+    ['Trả hàng cho người nhận', 'Lọc "Chờ người nhận lấy", bấm Trả hàng → gửi OTP → nhập mã người nhận đọc và số tiền COD.'],
+  ];
+  return (
+    <>
+      <Typography.Title level={3} style={{ marginTop: 0 }}>Xin chào, {user.fullName}</Typography.Title>
+      <Typography.Text type="secondary">Công việc tại quầy bến</Typography.Text>
+      <Row gutter={[16, 16]} className="stats-row">
+        {steps.map(([title, text], i) => (
+          <Col key={title} xs={24} sm={12} lg={6}>
+            <Card title={`${i + 1}. ${title}`}>{text}</Card>
+          </Col>
+        ))}
+      </Row>
+    </>
+  );
+}
+
+function ManagerHome({ user }) {
   const [stats, setStats] = useState(null);
   const [error, setError] = useState(null);
   const now = new Date();
@@ -20,7 +48,7 @@ export default function DashboardHome({ user }) {
   const cards = [
     ['Tổng đơn trong tháng', stats?.totalOrders],
     ['Đang vận chuyển', stats?.ordersInTransit],
-    ['Giao thành công', stats?.deliveredOrders],
+    ['Người nhận đã lấy hàng', stats?.deliveredOrders],
     ['Đang hoàn / đã hoàn', stats && `${stats.returnsInProgress} / ${stats.returnedOrders}`],
     ['Sự cố đang mở', stats?.openIncidents],
     ['COD đã thu', stats && formatVND(stats.totalCodVnd)],

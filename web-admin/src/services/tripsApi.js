@@ -15,5 +15,4 @@ export const tripsApi = {
   addOrder: (id, orderId) => (USE_MOCK ? needBackend() : call(api.post(`/trips/${id}/manifest/items`, { orderId }, withKey()))),
   setItemStatus: (itemId, status, note) =>
     USE_MOCK ? needBackend() : call(api.patch(`/manifest/items/${itemId}`, { status, ...(note ? { note } : {}) })),
-  latestLocation: (id) => (USE_MOCK ? needBackend() : call(api.get(`/trips/${id}/locations/latest`))),
 };

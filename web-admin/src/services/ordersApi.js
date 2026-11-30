@@ -20,6 +20,18 @@ export const ordersApi = {
   cancel: (id, reason) => (USE_MOCK ? mockOnly() : call(api.post(`/orders/${id}/cancel`, { reason }, withKey()))),
 };
 
+// Trả hàng tại quầy bến nhận (STAFF/MANAGER/ADMIN) và xử lý sau khi trả thất bại (MANAGER/ADMIN)
+const post = (path, body) => (USE_MOCK ? mockOnly() : call(api.post(path, body, withKey())));
+export const deliveryApi = {
+  start: (id) => post(`/orders/${id}/delivery/start`),
+  sendOtp: (id) => post(`/orders/${id}/delivery/otp`),
+  confirm: (id, body) => post(`/orders/${id}/delivery/confirm`, body),
+  fail: (id, reasonCode, note) => post(`/orders/${id}/delivery/failed`, { reasonCode, ...(note ? { note } : {}) }),
+  retry: (id, note) => post(`/orders/${id}/delivery/retry`, note ? { note } : {}),
+  startReturn: (id, reason) => post(`/orders/${id}/return`, { reason }),
+  completeReturn: (id, confirmationNote) => post(`/orders/${id}/return/complete`, { confirmationNote }),
+};
+
 export const statisticsApi = {
   overview: (from, to) =>
     USE_MOCK

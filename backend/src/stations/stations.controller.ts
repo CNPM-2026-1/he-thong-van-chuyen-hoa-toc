@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Public } from '../common/decorators/public.decorator';
 import { StationsService } from './stations.service';
 import { ListStationsQueryDto, StationInputDto, UpdateStationDto } from './dto/station.dto';
 
@@ -10,12 +11,14 @@ import { ListStationsQueryDto, StationInputDto, UpdateStationDto } from './dto/s
 export class StationsController {
   constructor(private readonly stations: StationsService) {}
 
+  @Public() // thông tin bến/tuyến công khai cho trang đặt hàng
   @Get()
   @ApiOperation({ summary: 'Danh sách bến/văn phòng (mọi vai trò)' })
   list(@Query() q: ListStationsQueryDto) {
     return this.stations.list(q);
   }
 
+  @Public()
   @Get(':stationId')
   @ApiOperation({ summary: 'Chi tiết bến' })
   get(@Param('stationId', ParseUUIDPipe) id: string) {

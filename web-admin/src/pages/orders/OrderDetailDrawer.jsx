@@ -56,13 +56,6 @@ export default function OrderDetailDrawer({ orderId, onClose }) {
           </Descriptions>
 
           <Typography.Title level={5} style={{ marginTop: 24 }}>Hành trình</Typography.Title>
-          {tracking?.latestLocation && (
-            <Alert
-              style={{ marginBottom: 16 }}
-              type="info"
-              message={`Vị trí xe: ${tracking.latestLocation.latitude.toFixed(4)}, ${tracking.latestLocation.longitude.toFixed(4)} (${formatDateTime(tracking.latestLocation.recordedAt)})`}
-            />
-          )}
           <Timeline
             items={(tracking?.events ?? [])
               .slice()

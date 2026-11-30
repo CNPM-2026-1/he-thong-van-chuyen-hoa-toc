@@ -11,6 +11,8 @@ export function loadLookup(resource) {
       .list(resource, { page: 1, pageSize: 100 })
       .then((res) => new Map(res.items.map((i) => [i.id, i])))
       .catch((e) => {
+        // Không có quyền xem danh mục này (ví dụ STAFF với xe/tài xế): nhớ lại để không gọi lặp
+        if (e.code === 'FORBIDDEN') return new Map();
         cache.delete(resource);
         throw e;
       });
@@ -27,12 +29,13 @@ export default function RefLabel({ resource, id, render }) {
     let alive = true;
     if (id == null) return undefined;
     loadLookup(resource)
-      .then((map) => alive && setRow(map.get(id) ?? null))
-      .catch(() => {});
+      .then((map) => alive && setRow(map.get(id) ?? false))
+      .catch(() => alive && setRow(false)); // không có quyền xem danh mục đó
     return () => {
       alive = false;
     };
   }, [resource, id]);
   if (id == null) return '—';
+  if (row === false) return '—';
   return row ? render(row) : <span style={{ color: '#999' }}>…</span>;
 }

@@ -5,10 +5,18 @@ import { RefLabel, formatDateTime, formatVND } from '../../components/crud';
 import { ordersApi } from '../../services/ordersApi';
 import { OrderStatusTag, orderStatusOptions } from './orderStatus';
 import OrderDetailDrawer from './OrderDetailDrawer';
+import DeliverModal from './DeliverModal';
+import FollowUpModal from './FollowUpModal';
 
-// Theo hợp đồng API: tiếp nhận tại quầy cho STAFF/MANAGER; hủy cho MANAGER/ADMIN khi hàng còn ở bến gửi.
-const canReceive = (user, o) => user.role === 'MANAGER' && o.status === 'PENDING_RECEIPT';
-const canCancel = (user, o) => ['MANAGER', 'ADMIN'].includes(user.role) && ['PENDING_RECEIPT', 'RECEIVED'].includes(o.status);
+// Quyền theo backend: tiếp nhận cho STAFF/MANAGER; trả hàng tại quầy cho STAFF/MANAGER/ADMIN;
+// hủy, cho trả lại, hoàn hàng cho MANAGER/ADMIN.
+const isManager = (user) => ['MANAGER', 'ADMIN'].includes(user.role);
+const canReceive = (user, o) => ['STAFF', 'MANAGER'].includes(user.role) && o.status === 'PENDING_RECEIPT';
+const canDeliver = (user, o) => ['AT_DESTINATION', 'OUT_FOR_DELIVERY'].includes(o.status);
+const canCancel = (user, o) => isManager(user) && ['PENDING_RECEIPT', 'RECEIVED'].includes(o.status);
+const followUps = (user, o) =>
+  !isManager(user) ? [] : o.status === 'DELIVERY_FAILED' ? ['retry', 'return'] : o.status === 'RETURNING' ? ['complete'] : [];
+const FOLLOW_UP_LABEL = { retry: 'Cho trả lại', return: 'Hoàn hàng', complete: 'Đã hoàn về' };
 
 export default function OrdersPage({ user }) {
   const [query, setQuery] = useState({ page: 1, pageSize: 10, q: '', status: undefined });
@@ -18,6 +26,8 @@ export default function OrdersPage({ user }) {
   const [detailId, setDetailId] = useState(null);
   const [receiving, setReceiving] = useState(null);
   const [cancelling, setCancelling] = useState(null);
+  const [delivering, setDelivering] = useState(null);
+  const [followUp, setFollowUp] = useState({ action: null, order: null });
   const reqId = useRef(0);
 
   const reload = useCallback(async () => {
@@ -63,11 +73,15 @@ export default function OrdersPage({ user }) {
       title: 'Thao tác',
       key: 'actions',
       fixed: 'right',
-      width: 190,
+      width: 260,
       render: (_, r) => (
         <Space size={0}>
           <Button type="link" onClick={() => setDetailId(r.id)}>Chi tiết</Button>
           {canReceive(user, r) && <Button type="link" onClick={() => setReceiving(r)}>Tiếp nhận</Button>}
+          {canDeliver(user, r) && <Button type="link" onClick={() => setDelivering(r)}>Trả hàng</Button>}
+          {followUps(user, r).map((a) => (
+            <Button key={a} type="link" danger={a === 'return'} onClick={() => setFollowUp({ action: a, order: r })}>{FOLLOW_UP_LABEL[a]}</Button>
+          ))}
           {canCancel(user, r) && <Button type="link" danger onClick={() => setCancelling(r)}>Hủy</Button>}
         </Space>
       ),
@@ -117,6 +131,8 @@ export default function OrdersPage({ user }) {
       <OrderDetailDrawer orderId={detailId} onClose={() => setDetailId(null)} />
       <ReceiveModal order={receiving} onClose={() => setReceiving(null)} onDone={reload} />
       <CancelModal order={cancelling} onClose={() => setCancelling(null)} onDone={reload} />
+      <DeliverModal order={delivering} onClose={() => setDelivering(null)} onDone={reload} />
+      <FollowUpModal action={followUp.action} order={followUp.order} onClose={() => setFollowUp({ action: null, order: null })} onDone={reload} />
     </>
   );
 }

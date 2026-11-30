@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Descriptions, Drawer, Popconfirm, Progress, Select, Space, Table, Typography, message } from 'antd';
-import { EnvironmentOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Button, Descriptions, Drawer, Popconfirm, Progress, Select, Space, Table, Typography, message } from 'antd';
+import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { RefLabel, formatDateTime } from '../../components/crud';
 import { ordersApi } from '../../services/ordersApi';
 import { tripsApi } from '../../services/tripsApi';
@@ -15,9 +15,8 @@ function itemActions(trip, item) {
 }
 const ACTION_LABEL = { LOADED: 'Xếp lên xe', UNLOADED: 'Dỡ xuống', MISSING: 'Thất lạc', DAMAGED: 'Hư hỏng' };
 
-export default function ManifestDrawer({ trip, onClose, onChanged }) {
+export default function ManifestDrawer({ trip, user, onClose, onChanged }) {
   const [manifest, setManifest] = useState(null);
-  const [location, setLocation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [candidates, setCandidates] = useState([]);
   const [orderId, setOrderId] = useState();
@@ -28,7 +27,6 @@ export default function ManifestDrawer({ trip, onClose, onChanged }) {
     setLoading(true);
     try {
       setManifest(await tripsApi.manifest(trip.id));
-      setLocation(await tripsApi.latestLocation(trip.id).catch(() => null));
     } catch (e) {
       message.error(e.message);
     } finally {
@@ -38,18 +36,17 @@ export default function ManifestDrawer({ trip, onClose, onChanged }) {
 
   // Đơn có thể xếp: cùng tuyến với chuyến, đã tiếp nhận tại bến (RECEIVED)
   const loadCandidates = useCallback(async () => {
-    if (!trip || !['PLANNED', 'BOARDING'].includes(trip.status)) return setCandidates([]);
+    if (!trip || !['PLANNED', 'BOARDING'].includes(trip.status) || user?.role === 'STAFF') return setCandidates([]);
     try {
       const res = await ordersApi.list({ page: 1, pageSize: 100, status: 'RECEIVED', routeId: trip.routeId });
       setCandidates(res.items);
     } catch {
       setCandidates([]);
     }
-  }, [trip]);
+  }, [trip, user]);
 
   useEffect(() => {
     setManifest(null);
-    setLocation(null);
     setOrderId(undefined);
     load();
     loadCandidates();
@@ -129,7 +126,8 @@ export default function ManifestDrawer({ trip, onClose, onChanged }) {
   ];
 
   const total = manifest?.totalItems ?? 0;
-  const canAdd = trip && ['PLANNED', 'BOARDING'].includes(trip.status);
+  // Thêm đơn vào phiếu kê là việc điều phối của MANAGER/ADMIN; STAFF chỉ xếp/dỡ kiện
+  const canAdd = trip && ['PLANNED', 'BOARDING'].includes(trip.status) && user?.role !== 'STAFF';
   const pendingCount = manifest?.items.filter((i) => i.status === 'PENDING_LOAD').length ?? 0;
 
   return (
@@ -151,23 +149,6 @@ export default function ManifestDrawer({ trip, onClose, onChanged }) {
             <Descriptions.Item label="Xuất bến thực tế">{formatDateTime(trip.actualDepartureAt)}</Descriptions.Item>
           </Descriptions>
 
-          {location && (
-            <Alert
-              style={{ marginTop: 16 }}
-              type="info"
-              icon={<EnvironmentOutlined />}
-              showIcon
-              message={
-                <>
-                  Vị trí xe: {location.latitude.toFixed(5)}, {location.longitude.toFixed(5)}
-                  {location.speedKph != null && ` – ${location.speedKph} km/h`} ({formatDateTime(location.recordedAt)}){' '}
-                  <a href={`https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=12/${location.latitude}/${location.longitude}`} target="_blank" rel="noreferrer">
-                    Xem bản đồ
-                  </a>
-                </>
-              }
-            />
-          )}
 
           <Typography.Title level={5} style={{ marginTop: 24 }}>
             Manifest {manifest?.code ? `(${manifest.code})` : ''}
@@ -197,8 +178,12 @@ export default function ManifestDrawer({ trip, onClose, onChanged }) {
               <Button type="primary" icon={<PlusOutlined />} disabled={!orderId} loading={busy} onClick={addOrder}>
                 Thêm vào manifest
               </Button>
-              {pendingCount > 0 && <Button onClick={loadAll}>Xếp tất cả ({pendingCount})</Button>}
             </Space>
+          )}
+          {pendingCount > 0 && ['PLANNED', 'BOARDING'].includes(trip.status) && (
+            <div style={{ marginBottom: 12 }}>
+              <Button onClick={loadAll}>Xếp tất cả kiện chờ xếp ({pendingCount})</Button>
+            </div>
           )}
 
           <Table

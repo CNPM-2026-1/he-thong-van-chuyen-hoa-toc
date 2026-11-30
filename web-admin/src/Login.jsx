@@ -15,8 +15,8 @@ export default function Login({ onLogin }) {
 
       const result = await loginApi(values.identifier.trim(), values.password);
 
-      if (!["ADMIN", "MANAGER"].includes(result.user?.role)) {
-        throw new Error("Tài khoản không có quyền truy cập");
+      if (!["ADMIN", "MANAGER", "STAFF"].includes(result.user?.role)) {
+        throw new Error("Trang này dành cho nhân viên bến và quản lý. Khách hàng vui lòng dùng web đặt hàng.");
       }
 
       localStorage.setItem("accessToken", result.accessToken);
@@ -83,6 +83,7 @@ export default function Login({ onLogin }) {
           <Text type="secondary">Tài khoản chạy thử:</Text>
           <p>ADMIN: admin@example.com / Password123!</p>
           <p>MANAGER: manager@example.com / Password123!</p>
+          <p>STAFF: staff@example.com / Password123!</p>
         </div>
       </Card>
     </div>
