@@ -1,0 +1,3 @@
+# Local test outputs can include request/response data. Do not commit raw reports.
+*
+!.gitignore
