@@ -94,7 +94,6 @@ Client không phát `order:status_changed` hay `delivery:completed`; đây là e
 - Mất kết nối: dùng reconnect có backoff; sau reconnect xác thực lại và join lại room cần thiết.
 - Event realtime không thay thế REST source of truth. Sau reconnect hoặc khi nghi ngờ mất event, client gọi REST để đồng bộ trạng thái hiện tại.
 - `eventId` dùng deduplicate; client không giả định event đến đúng thứ tự tuyệt đối. Dùng `resourceVersion` để phát hiện event thiếu/trễ; nếu version bị nhảy hoặc xung đột, tải lại resource qua REST.
-- Vị trí xe có thể gửi mỗi 5-15 giây khi đang di chuyển (giá trị cấu hình đề xuất); chỉ phát khi tọa độ hợp lệ và trip còn hoạt động.
 
 ## 6. Chính sách bảo mật/riêng tư
 

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { IncidentStatus, OrderStatus, Role, User } from '@prisma/client';
+import { CodTransactionStatus, IncidentStatus, OrderStatus, Role, User } from '@prisma/client';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { DateRangeQueryDto } from './dto/statistics.dto';
@@ -94,11 +94,14 @@ export class StatisticsService {
         _sum: { amountVnd: true },
       }),
       this.prisma.codTransaction.aggregate({
-        where: { collectedAt: range, status: 'RECONCILED' },
+        where: { collectedAt: range, status: CodTransactionStatus.RECONCILED },
         _sum: { amountVnd: true },
       }),
       this.prisma.codTransaction.aggregate({
-        where: { collectedAt: range, status: 'PENDING_REMITTANCE' },
+        where: {
+          collectedAt: range,
+          status: { in: [CodTransactionStatus.PENDING_REMITTANCE, CodTransactionStatus.REMITTED] },
+        },
         _sum: { amountVnd: true },
       }),
     ]);
@@ -113,9 +116,19 @@ export class StatisticsService {
   }
 
   private toRange(query: DateRangeQueryDto) {
+    const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
+    if (!isoDatePattern.test(query.from) || !isoDatePattern.test(query.to)) {
+      throw ApiException.badRequest('VALIDATION_ERROR', 'Khoảng from/to phải có định dạng YYYY-MM-DD');
+    }
     const from = new Date(`${query.from}T00:00:00.000Z`);
     const to = new Date(`${query.to}T00:00:00.000Z`);
-    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || from > to) {
+    if (
+      Number.isNaN(from.getTime()) ||
+      Number.isNaN(to.getTime()) ||
+      from.toISOString().slice(0, 10) !== query.from ||
+      to.toISOString().slice(0, 10) !== query.to ||
+      from > to
+    ) {
       throw ApiException.badRequest('VALIDATION_ERROR', 'Khoảng from/to không hợp lệ');
     }
     to.setUTCDate(to.getUTCDate() + 1);

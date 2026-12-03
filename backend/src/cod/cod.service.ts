@@ -22,7 +22,6 @@ export class CodService {
   ) {}
 
   async listTransactions(query: ListCodTransactionsQueryDto, user: User) {
-    this.assertManagerOrAdmin(user);
     const where: Prisma.CodTransactionWhereInput = {
       status: query.status,
       tripId: query.tripId,
@@ -35,6 +34,22 @@ export class CodService {
           }
         : {}),
     };
+    if (user.role === Role.DRIVER) {
+      const driver = await this.prisma.driver.findFirst({
+        where: { userId: user.id, isActive: true, deletedAt: null },
+      });
+      if (!driver) {
+        throw ApiException.forbidden('FORBIDDEN', 'Tài khoản chưa có hồ sơ tài xế hợp lệ');
+      }
+      where.driverId = driver.id;
+    } else if (user.role === Role.STAFF) {
+      throw ApiException.forbidden(
+        'ASSIGNMENT_SCOPE_NOT_CONFIGURED',
+        'Chưa có dữ liệu phân công nhân viên theo bến để giới hạn danh sách COD',
+      );
+    } else if (user.role !== Role.MANAGER && user.role !== Role.ADMIN) {
+      throw ApiException.forbidden('FORBIDDEN', 'Không có quyền xem giao dịch COD');
+    }
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.codTransaction.findMany({
         where,
@@ -67,7 +82,7 @@ export class CodService {
       throw ApiException.badRequest('VALIDATION_ERROR', 'transactionIds không được chứa phần tử trùng lặp');
     }
 
-    const result = await this.idempotency.execute(
+    const { data: result, replayed } = await this.idempotency.executeWithMeta(
       user.id,
       'POST:/cod/reconciliations',
       key,
@@ -132,14 +147,16 @@ export class CodService {
     );
 
     const reconciliation = result.reconciliation;
-    this.realtime.emitToTrip(dto.tripId, 'cod:reconciled', {
-      reconciliationId: reconciliation.id,
-      tripId: reconciliation.tripId,
-      expectedAmountVnd: reconciliation.expectedAmountVnd,
-      countedAmountVnd: reconciliation.countedAmountVnd,
-      differenceVnd: reconciliation.differenceVnd,
-      status: reconciliation.status,
-    }, result.tripVersion);
+    if (!replayed) {
+      this.realtime.emitToTrip(dto.tripId, 'cod:reconciled', {
+        reconciliationId: reconciliation.id,
+        tripId: reconciliation.tripId,
+        expectedAmountVnd: reconciliation.expectedAmountVnd,
+        countedAmountVnd: reconciliation.countedAmountVnd,
+        differenceVnd: reconciliation.differenceVnd,
+        status: reconciliation.status,
+      }, result.tripVersion);
+    }
     return {
       id: reconciliation.id,
       tripId: reconciliation.tripId,

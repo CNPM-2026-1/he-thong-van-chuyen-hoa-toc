@@ -253,6 +253,7 @@ Các migration Sprint 2:
 - `20261127070000_add_trips_tracking` (bảng `trip_locations` của migration này đã bị xóa ở `20261130100000_remove_gps_tracking`)
 - `20261127080000_add_idempotency_records`
 - `20261127100000_add_sprint2_operations`
+- `20261130100000_remove_trip_gps_tracking` (xóa bảng GPS `trip_locations`)
 
 Chạy local từ thư mục `backend/`:
 

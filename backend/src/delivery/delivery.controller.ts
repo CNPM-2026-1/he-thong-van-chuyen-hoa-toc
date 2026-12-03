@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role, User } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -13,6 +13,7 @@ export class DeliveryController {
   constructor(private readonly delivery: DeliveryService) {}
 
   @Post('delivery/start')
+  @HttpCode(HttpStatus.OK)
   @Roles(Role.STAFF, Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Bắt đầu trả hàng tại quầy bến nhận' })
@@ -25,6 +26,7 @@ export class DeliveryController {
   }
 
   @Post('delivery/otp')
+  @HttpCode(HttpStatus.OK)
   @Roles(Role.STAFF, Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Gửi OTP nhận hàng cho người nhận' })
@@ -37,6 +39,7 @@ export class DeliveryController {
   }
 
   @Post('delivery/confirm')
+  @HttpCode(HttpStatus.OK)
   @Roles(Role.STAFF, Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Xác nhận trả hàng bằng OTP người nhận đọc' })
@@ -50,6 +53,7 @@ export class DeliveryController {
   }
 
   @Post('delivery/failed')
+  @HttpCode(HttpStatus.OK)
   @Roles(Role.STAFF, Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Ghi nhận trả hàng không thành công' })
@@ -63,6 +67,7 @@ export class DeliveryController {
   }
 
   @Post('delivery/retry')
+  @HttpCode(HttpStatus.OK)
   @Roles(Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Duyệt giao lại đơn đã giao thất bại' })
@@ -76,6 +81,7 @@ export class DeliveryController {
   }
 
   @Post('return')
+  @HttpCode(HttpStatus.OK)
   @Roles(Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Bắt đầu hoàn hàng theo quyết định quản lý' })
@@ -89,6 +95,7 @@ export class DeliveryController {
   }
 
   @Post('return/complete')
+  @HttpCode(HttpStatus.OK)
   @Roles(Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Xác nhận đơn đã hoàn về bến gửi' })

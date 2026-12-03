@@ -36,7 +36,7 @@ Các file `.puml` là mã nguồn PlantUML. Có thể mở bằng PlantUML exten
 ## Kiểm tra trước khi mở PR
 
 - Chạy `npm install` rồi `npm run validate` tại `docs/mock-server`; script khởi chạy Prism mock tạm thời và gọi thử `GET /api/v1/stations` để xác nhận OpenAPI parse được.
-- Chạy `npm run mock` tại `docs/mock-server`, sau đó thử tối thiểu các luồng login, báo giá/tạo đơn, tiếp nhận, manifest, giao OTP và tracking bằng Postman.
+- Chạy `npm run mock` tại `docs/mock-server`, sau đó thử tối thiểu các luồng login, báo giá/tạo đơn, tiếp nhận, manifest và giao OTP bằng Postman.
 - Preview toàn bộ file `.puml`; giữ mã nguồn PlantUML trong repository cùng ảnh xuất cho báo cáo nếu cần.
 - Đối chiếu các role, phạm vi dữ liệu theo resource, enum trạng thái và schema Prisma với TV1/TV5 trước khi merge.
 

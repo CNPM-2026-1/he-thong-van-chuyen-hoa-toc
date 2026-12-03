@@ -125,7 +125,7 @@ Mọi chuyển trạng thái ngoài bảng bị từ chối `409 CONFLICT`. Mỗ
 
 1. Có cần tách backend REST và realtime thành hai tiến trình hay dùng một NestJS app với Socket.IO gateway (đề xuất: cùng app ở giai đoạn đầu).
 2. Object storage production dùng S3-compatible provider nào; local có thể dùng MinIO hoặc mock.
-3. Nhà cung cấp OTP/SMS, push notification, bản đồ/geocoding.
+3. Nhà cung cấp OTP/SMS và push notification.
 4. Quy tắc hủy đơn theo mốc vận hành; chính sách giao lại/hoàn hàng; cách đối soát COD.
 5. Scope dữ liệu theo bến/chi nhánh và quyền cụ thể của STAFF/MANAGER.
 6. Công thức tính cước, cách làm tròn, phí tối thiểu/tối đa và thời điểm khóa giá vào đơn.

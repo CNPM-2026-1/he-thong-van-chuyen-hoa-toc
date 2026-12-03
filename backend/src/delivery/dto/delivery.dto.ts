@@ -1,10 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DeliveryFailureReason } from '@prisma/client';
+import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
   IsEnum,
   IsInt,
+  IsNotEmpty,
   IsOptional,
   IsString,
   Matches,
@@ -57,12 +59,13 @@ export class DeliveryFailedDto {
 
 export class StartReturnDto {
   @ApiProperty({ example: 'Khách không nhận hàng sau nhiều lần liên hệ' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
+  @IsNotEmpty({ message: 'Lý do hoàn hàng không được để trống' })
   @MaxLength(500)
   reason: string;
 }
 
- 
 export class RetryDeliveryDto {
   @ApiPropertyOptional({ maxLength: 500, example: 'Người nhận hẹn giao lại vào buổi chiều' })
   @IsOptional()
@@ -73,7 +76,9 @@ export class RetryDeliveryDto {
 
 export class CompleteReturnDto {
   @ApiProperty({ maxLength: 500, example: 'Người gửi đã xác nhận nhận lại kiện hàng tại bến gửi' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
+  @IsNotEmpty({ message: 'Ghi chú xác nhận hoàn hàng không được để trống' })
   @MaxLength(500)
   confirmationNote: string;
 }

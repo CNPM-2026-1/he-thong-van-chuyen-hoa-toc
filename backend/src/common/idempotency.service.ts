@@ -30,6 +30,17 @@ export class IdempotencyService {
     payload: unknown,
     work: (tx: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
+    const { data } = await this.executeWithMeta(actorId, operation, key, payload, work);
+    return data;
+  }
+
+  async executeWithMeta<T>(
+    actorId: string,
+    operation: string,
+    key: string | undefined,
+    payload: unknown,
+    work: (tx: Prisma.TransactionClient) => Promise<T>,
+  ): Promise<{ data: T; replayed: boolean }> {
     if (!key || !isUUID(key)) {
       throw ApiException.badRequest(
         'VALIDATION_ERROR',
@@ -58,7 +69,7 @@ export class IdempotencyService {
                 'Idempotency-Key đã được dùng với nội dung request khác',
               );
             }
-            return existing.response as unknown as T;
+            return { data: existing.response as unknown as T, replayed: true };
           }
 
           if (existing) {
@@ -83,7 +94,7 @@ export class IdempotencyService {
             },
           });
 
-          return result;
+          return { data: result, replayed: false };
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
@@ -100,7 +111,7 @@ export class IdempotencyService {
               'Idempotency-Key đã được dùng với nội dung request khác',
             );
           }
-          return existing.response as unknown as T;
+          return { data: existing.response as unknown as T, replayed: true };
         }
         if (error.code === 'P2034') {
           throw ApiException.conflict(

@@ -9,11 +9,11 @@ import { CreateCodReconciliationDto, ListCodTransactionsQueryDto } from './dto/c
 @ApiTags('COD')
 @ApiBearerAuth()
 @Controller('cod')
-@Roles(Role.MANAGER, Role.ADMIN)
 export class CodController {
   constructor(private readonly cod: CodService) {}
 
   @Get('transactions')
+  @Roles(Role.DRIVER, Role.MANAGER, Role.ADMIN)
   @ApiOperation({ summary: 'Danh sách giao dịch COD' })
   list(
     @Query() query: ListCodTransactionsQueryDto,
@@ -23,6 +23,7 @@ export class CodController {
   }
 
   @Post('reconciliations')
+  @Roles(Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiOperation({ summary: 'Tạo phiếu đối soát COD cho chuyến' })
   reconcile(

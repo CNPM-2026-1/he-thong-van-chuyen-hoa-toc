@@ -32,7 +32,7 @@ tags:
 - name: Manifest
   description: Danh sách kiện/đơn theo chuyến
 - name: Tracking
-  description: Theo dõi vị trí và hành trình
+  description: Theo dõi trạng thái và lịch sử đơn hàng
 - name: Delivery
   description: OTP và xác nhận giao hàng
 - name: COD
@@ -4048,7 +4048,7 @@ paths:
       operationId: trackOrder
       tags:
       - Tracking
-      summary: Theo dõi trạng thái và vị trí đơn
+      summary: Theo dõi trạng thái và lịch sử đơn
       description: ''
       responses:
         '200':
