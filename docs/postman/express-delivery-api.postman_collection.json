@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "063f96f3-a9f2-4097-b188-bf92f568ac41",
     "name": "He thong van chuyen hoa toc - API",
-    "description": "70 API requests, ready for Local - Backend Integration (seeded NestJS/PostgreSQL). Assertions cover expected HTTP code, response time, JSON/error envelope and key business fields. TRP happy path automatically tests trip, manifest, loading, dispatch, transit, arrival, unloading and completion. Delivery OTP is never exposed: default run verifies invalid OTP handling; valid OTP is a supervised manual case. US-26 MISSING/DAMAGED cases are documented in docs/testing/linh-test-plan.md.",
+    "description": "70 core API requests. Run against Local - Backend Integration (seeded NestJS/PostgreSQL). Each request has response assertions. TRP checks include: US-22 order WAITING_FOR_DISPATCH; US-23 Manifest loadedItems/totalItems; US-24 dispatch/transit/arrival/completion; US-25 unload and AT_DESTINATION. Run the separate docs/postman/linh-trp-us26.postman_collection.json suite for automatic MISSING/DAMAGED Incident, INCIDENT_HOLD and manager notification checks.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -3140,7 +3140,9 @@
                   "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
                   "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
                   "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
-                  "pm.test(CASE_ID+\" | one manifest item per package\",function(){pm.expect(body.addedCount).to.eql(1);pm.expect(body.items).to.have.length(1);pm.expect(body.items[0].packageId).to.be.a(\"string\");pm.expect(body.items[0].packageCode).to.be.a(\"string\");});if(body.items&&body.items[0])pm.environment.set(\"itemId\",body.items[0].id);"
+                  "pm.test(CASE_ID+\" | one manifest item per package\",function(){pm.expect(body.addedCount).to.eql(1);pm.expect(body.items).to.have.length(1);pm.expect(body.items[0].packageId).to.be.a(\"string\");pm.expect(body.items[0].packageCode).to.be.a(\"string\");});if(body.items&&body.items[0])pm.environment.set(\"itemId\",body.items[0].id);",
+                  "const base=pm.environment.get(\"baseUrl\"),token=pm.environment.get(\"managerAccessToken\"),orderId=pm.environment.get(\"orderId\");",
+                  "pm.sendRequest({url:`${base}/orders/${orderId}`,method:\"GET\",header:{\"Authorization\":\"Bearer \"+token,\"Accept\":\"application/json\"}},(err,res)=>{pm.test(\"TRP-US22 | added order moves to WAITING_FOR_DISPATCH\",function(){pm.expect(err).to.equal(null);pm.expect(res.code).to.eql(200);pm.expect(res.json().status).to.eql(\"WAITING_FOR_DISPATCH\");});});"
                 ]
               }
             }
@@ -3211,10 +3213,26 @@
                   "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
                   "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
                   "pm.test(CASE_ID+\" | item loaded\",function(){pm.expect(body.status).to.eql(\"LOADED\");});",
-                  "const base=pm.environment.get(\"baseUrl\"),token=pm.environment.get(\"requestAccessToken\"),tripId=pm.environment.get(\"tripId\"),itemId=pm.environment.get(\"itemId\"),orderId=pm.environment.get(\"orderId\");",
-                  "function callApi(method,path,payload,done){pm.sendRequest({url:base+path,method,header:{\"Authorization\":\"Bearer \"+token,\"Content-Type\":\"application/json\",\"Accept\":\"application/json\"},body:payload?{mode:\"raw\",raw:JSON.stringify(payload)}:undefined},done);}",
-                  "function moveTrip(status,next){callApi(\"PATCH\",`/trips/${tripId}/status`,{status,note:\"TRP integration test\"},(err,res)=>{pm.test(\"TRP-US24 | \"+status,function(){pm.expect(err).to.equal(null);pm.expect(res.code).to.eql(200);pm.expect(res.json().status).to.eql(status);});if(next)next();});}",
-                  "moveTrip(\"DISPATCHED\",()=>moveTrip(\"IN_TRANSIT\",()=>moveTrip(\"ARRIVED\",()=>{callApi(\"PATCH\",`/manifest/items/${itemId}`,{status:\"UNLOADED\",note:\"TRP-US25 unload after arrival\"},(err,res)=>{pm.test(\"TRP-US25 | unload after ARRIVED\",function(){pm.expect(err).to.equal(null);pm.expect(res.code).to.eql(200);pm.expect(res.json().status).to.eql(\"UNLOADED\");});callApi(\"GET\",`/orders/${orderId}`,null,(e,r)=>{pm.test(\"TRP-US25 | order becomes AT_DESTINATION after all packages unload\",function(){pm.expect(e).to.equal(null);pm.expect(r.code).to.eql(200);pm.expect(r.json().status).to.eql(\"AT_DESTINATION\");});moveTrip(\"COMPLETED\",()=>console.log(\"TRP-US21..25 complete\"));});});})));"
+                  "const base=pm.environment.get(\"baseUrl\");",
+                  "const staffToken=pm.environment.get(\"staffAccessToken\");",
+                  "const managerToken=pm.environment.get(\"managerAccessToken\");",
+                  "const tripId=pm.environment.get(\"tripId\");",
+                  "const itemId=pm.environment.get(\"itemId\");",
+                  "const orderId=pm.environment.get(\"orderId\");",
+                  "function apiCall(method,path,payload,token,done){pm.sendRequest({url:base+path,method:method,header:{\"Authorization\":\"Bearer \"+token,\"Content-Type\":\"application/json\",\"Accept\":\"application/json\"},body:payload?{mode:\"raw\",raw:JSON.stringify(payload)}:undefined},done);}",
+                  "apiCall(\"GET\",`/trips/${tripId}/manifest`,null,managerToken,(manifestErr,manifestRes)=>{",
+                  "  pm.test(\"TRP-US23 | progress is loadedItems / totalItems\",function(){pm.expect(manifestErr).to.equal(null);pm.expect(manifestRes.code).to.eql(200);const m=manifestRes.json();pm.expect(m.totalItems).to.eql(1);pm.expect(m.loadedItems).to.eql(1);});",
+                  "  function moveTrip(status,next){apiCall(\"PATCH\",`/trips/${tripId}/status`,{status,note:\"TRP integration test\"},managerToken,(err,res)=>{pm.test(\"TRP-US24 | trip transition \"+status,function(){pm.expect(err).to.equal(null);pm.expect(res.code).to.eql(200);pm.expect(res.json().status).to.eql(status);});if(next)next();});}",
+                  "  moveTrip(\"DISPATCHED\",()=>moveTrip(\"IN_TRANSIT\",()=>moveTrip(\"ARRIVED\",()=>{",
+                  "    apiCall(\"PATCH\",`/manifest/items/${itemId}`,{status:\"UNLOADED\",note:\"TRP-US25 unload after arrival\"},staffToken,(err,res)=>{",
+                  "      pm.test(\"TRP-US25 | staff unloads only after ARRIVED\",function(){pm.expect(err).to.equal(null);pm.expect(res.code).to.eql(200);pm.expect(res.json().status).to.eql(\"UNLOADED\");});",
+                  "      apiCall(\"GET\",`/orders/${orderId}`,null,managerToken,(orderErr,orderRes)=>{",
+                  "        pm.test(\"TRP-US25 | order reaches AT_DESTINATION after all packages unload\",function(){pm.expect(orderErr).to.equal(null);pm.expect(orderRes.code).to.eql(200);pm.expect(orderRes.json().status).to.eql(\"AT_DESTINATION\");});",
+                  "        moveTrip(\"COMPLETED\",()=>console.log(\"TRP-US21..25 happy path complete\"));",
+                  "      });",
+                  "    });",
+                  "  })));",
+                  "});"
                 ]
               }
             }
@@ -4525,18 +4543,37 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "const u=pm.request.url.toString(),m=pm.request.method.toUpperCase();",
-          "if(pm.request.auth?.type!==\"noauth\"){",
-          " let role=\"MANAGER\";",
-          " if(m===\"POST\"&&/\\/orders$/.test(u))role=\"CUSTOMER\";",
-          " if(/\\/orders\\/[^/]+\\/cancel/.test(u))role=\"CUSTOMER\";",
-          " if(/\\/orders\\/[^/]+\\/receipt/.test(u))role=\"STAFF\";",
-          " if(/\\/orders\\/[^/]+\\/delivery\\//.test(u))role=\"STAFF\";",
-          " if(/\\/orders\\/[^/]+\\/delivery\\/retry/.test(u))role=\"MANAGER\";",
-          " if(/\\/notifications/.test(u))role=\"CUSTOMER\";",
-          " const token=pm.environment.get(`${role.toLowerCase()}AccessToken`);",
-          " if(!token)throw new Error(`Thiếu ${role}AccessToken. Chạy docs/testing/run-newman.ps1 để tự đăng nhập các tài khoản seed trước khi chạy collection.`);",
-          " pm.environment.set(\"requestAccessToken\",token);",
+          "if (!pm.environment.get(\"runId\")) {",
+          "  const suffix = String(Date.now()).slice(-8);",
+          "  const phoneSuffix = String(10000000 + (Number(suffix) % 89999999)).padStart(8, \"0\");",
+          "  const plateSuffix = String(10000 + (Number(suffix) % 89999)).padStart(5, \"0\");",
+          "  const now = Date.now();",
+          "  pm.environment.set(\"runId\", suffix);",
+          "  pm.environment.set(\"uniqueEmail\", `linh-${suffix}@example.com`);",
+          "  pm.environment.set(\"uniquePhone\", `08${phoneSuffix}`);",
+          "  pm.environment.set(\"testStationCode\", `LN-${suffix}`);",
+          "  pm.environment.set(\"testRouteCode\", `LN-${suffix}`);",
+          "  pm.environment.set(\"testPlate\", `98A-${plateSuffix.slice(0,3)}.${plateSuffix.slice(3,5)}`);",
+          "  pm.environment.set(\"testLicense\", `B2-LINH-${suffix}`);",
+          "  pm.environment.set(\"tripCode\", `TRIP-LINH-${suffix}`);",
+          "  pm.environment.set(\"plannedDepartureAt\", new Date(now + 86400000).toISOString());",
+          "  pm.environment.set(\"plannedArrivalAt\", new Date(now + 172800000).toISOString());",
+          "  pm.environment.set(\"priceEffectiveFrom\", new Date(now - 3600000).toISOString());",
+          "}",
+          "const urlText = pm.request.url.toString();",
+          "const method = pm.request.method.toUpperCase();",
+          "if (pm.request.auth?.type !== \"noauth\") {",
+          "  let role = \"MANAGER\";",
+          "  if (method === \"POST\" && /\\/orders$/.test(urlText)) role = \"CUSTOMER\";",
+          "  else if (/\\/orders\\/[^/]+\\/cancel/.test(urlText)) role = \"CUSTOMER\";",
+          "  else if (/\\/orders\\/[^/]+\\/receipt/.test(urlText)) role = \"STAFF\";",
+          "  else if (method === \"PATCH\" && /\\/manifest\\/items\\//.test(urlText)) role = \"STAFF\";",
+          "  else if (/\\/orders\\/[^/]+\\/delivery\\/retry/.test(urlText)) role = \"MANAGER\";",
+          "  else if (/\\/orders\\/[^/]+\\/delivery\\/(start|otp|confirm|failed)/.test(urlText)) role = \"STAFF\";",
+          "  else if (/\\/notifications/.test(urlText)) role = \"MANAGER\";",
+          "  const token = pm.environment.get(`${role.toLowerCase()}AccessToken`);",
+          "  if (!token) throw new Error(`Thiếu ${role}AccessToken. Chạy docs/testing/run-newman.ps1 để tự đăng nhập các tài khoản seed trước khi chạy collection.`);",
+          "  pm.environment.set(\"requestAccessToken\", token);",
           "}"
         ]
       }
