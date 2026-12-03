@@ -13,8 +13,9 @@ Phạm vi: Đầu mục 4 - TV7 và TV8, dự án **Hệ thống quản lý quy 
 | [openapi.yaml](openapi.yaml) | OpenAPI 3.1; hiện có 48 paths / 70 operations (đã bỏ GPS, thêm tra cứu công khai) | TV8 |
 | [realtime-events.md](realtime-events.md) | Quy ước Socket.IO, rooms, event name, payload, lỗi và reconnect | TV8 |
 | [mock-server/README.md](mock-server/README.md) | Cài đặt/chạy Prism mock server | TV8 |
-| [postman/](postman/) | Collection 70 requests và 2 environments local/server | TV8 |
+| [postman/](postman/) | Collection API gốc 70 request, collection bổ sung US-26 gồm 16 request, environments Prism/backend local/staging | TV8 + Linh (test integration) |
 | [api-contract.md](api-contract.md) | Quy ước dùng chung và ví dụ response cơ bản cho app/web/backend | TV7 + TV8 đề xuất chia sẻ |
+| [testing/](testing/) | Test plan US-21–26, regression checklist, Newman runner và report/evidence workspace | Linh (TV7) |
 
 ## Cách xem sơ đồ
 
@@ -31,7 +32,8 @@ Các file `.puml` là mã nguồn PlantUML. Có thể mở bằng PlantUML exten
 
 - Bộ PlantUML: đủ 15 file nguồn trong `docs/diagrams/`.
 - OpenAPI: 48 paths / 70 operations; gồm tra cứu công khai, trả hàng tại quầy, giao lại và hoàn hàng.
-- Postman: 70 requests và 2 environments local/staging.
+- Postman: 70 request API gốc + 16 request bổ sung US-26; 3 environments Prism, backend local và staging.
+- Integration testing của Linh: test plan 43 case US-21–26, regression checklist 25 điểm và Newman runner chạy tuần tự hai collection.
 - Prism mock: cấu hình tại `docs/mock-server/`; dùng chung `docs/openapi.yaml`.
 - CI tài liệu: `.github/workflows/design-contract-ci.yml` kiểm tra Prism/OpenAPI, cú pháp 15 sơ đồ PlantUML, JSON Postman và environments. CI backend riêng tại `.github/workflows/backend-ci.yml`.
 
