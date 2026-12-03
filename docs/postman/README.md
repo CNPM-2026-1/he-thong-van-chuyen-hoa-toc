@@ -8,6 +8,16 @@
 - `Local - Prism Mock`: chỉ kiểm tra schema; Prism không thực thi nghiệp vụ hay ghi dữ liệu.
 - `Server - Staging`: chỉ dùng khi nhóm có URL staging thật và tài khoản test riêng.
 
+## Chuẩn bị môi trường local
+
+Để request Media trong bộ 70 request hoạt động, hãy bật cả PostgreSQL và MinIO từ `backend/`:
+
+```powershell
+docker compose --profile storage up -d
+```
+
+Đảm bảo `.env` có các cấu hình S3 local theo `.env.example`: `S3_ENDPOINT=http://localhost:9000`, `S3_BUCKET=hoatoc-media`, `S3_ACCESS_KEY_ID=minioadmin`, `S3_SECRET_ACCESS_KEY=minioadmin`. Profile storage khởi tạo bucket tự động. Nếu không có MinIO/config này, endpoint presigned upload sẽ trả `503 OBJECT_STORAGE_NOT_CONFIGURED`.
+
 ## Chạy Newman
 
 Từ repository root:
