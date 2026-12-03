@@ -1,0 +1,1073 @@
+{
+  "info": {
+    "_postman_id": "6a8c7af4-8a6d-4f4f-9de3-202612030026",
+    "name": "Linh - TRP US-26 Missing and Damaged package tests",
+    "description": "Focused supplementary suite for source acceptance criteria US-26. Kept separate from the 70-request API integration collection. Verifies automatic Incident creation, Order INCIDENT_HOLD and manager notifications for MISSING and DAMAGED package states.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "US-26 – Kiện thiếu/hỏng",
+      "item": [
+        {
+          "name": "US26-01 Create order for MISSING case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientName\": \"Recipient Missing Test\",\n  \"recipientPhone\": \"0900000091\",\n  \"originStationId\": \"22222222-2222-4222-8222-222222222222\",\n  \"destinationStationId\": \"44444444-4444-4444-8444-444444444444\",\n  \"description\": \"US26 missing-package test\",\n  \"packageCount\": 1,\n  \"weightGrams\": 1800,\n  \"serviceLevel\": \"EXPRESS\",\n  \"codAmountVnd\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-01\";",
+                  "pm.test(CASE_ID+\" | HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | new order is PENDING_RECEIPT\",function(){pm.expect(body.status).to.eql(\"PENDING_RECEIPT\");pm.expect(body.packageCount).to.eql(1);});",
+                  "pm.environment.set(\"us26MissingOrderId\",body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-02 Receive MISSING case order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actualWeightGrams\": 1800,\n  \"receivedAtStationId\": \"22222222-2222-4222-8222-222222222222\",\n  \"note\": \"US26 missing case order received\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{us26MissingOrderId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{us26MissingOrderId}}",
+                "receipt"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-02\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | order is RECEIVED\",function(){pm.expect(body.status).to.eql(\"RECEIVED\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-03 Create order for DAMAGED case",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipientName\": \"Recipient Damaged Test\",\n  \"recipientPhone\": \"0900000092\",\n  \"originStationId\": \"22222222-2222-4222-8222-222222222222\",\n  \"destinationStationId\": \"44444444-4444-4444-8444-444444444444\",\n  \"description\": \"US26 damaged-package test\",\n  \"packageCount\": 1,\n  \"weightGrams\": 2200,\n  \"serviceLevel\": \"EXPRESS\",\n  \"codAmountVnd\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-03\";",
+                  "pm.test(CASE_ID+\" | HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | new order is PENDING_RECEIPT\",function(){pm.expect(body.status).to.eql(\"PENDING_RECEIPT\");pm.expect(body.packageCount).to.eql(1);});",
+                  "pm.environment.set(\"us26DamagedOrderId\",body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-04 Receive DAMAGED case order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actualWeightGrams\": 2200,\n  \"receivedAtStationId\": \"22222222-2222-4222-8222-222222222222\",\n  \"note\": \"US26 damaged case order received\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{us26DamagedOrderId}}/receipt",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{us26DamagedOrderId}}",
+                "receipt"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-04\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | order is RECEIVED\",function(){pm.expect(body.status).to.eql(\"RECEIVED\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-05 Create trip for incident scenarios",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{us26TripCode}}\",\n  \"routeId\": \"33333333-3333-4333-8333-333333333333\",\n  \"vehicleId\": \"55555555-5555-4555-8555-555555555555\",\n  \"driverId\": \"66666666-6666-4666-8666-666666666666\",\n  \"plannedDepartureAt\": \"{{us26PlannedDepartureAt}}\",\n  \"plannedArrivalAt\": \"{{us26PlannedArrivalAt}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trips",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trips"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-05\";",
+                  "pm.test(CASE_ID+\" | HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | trip is PLANNED\",function(){pm.expect(body.status).to.eql(\"PLANNED\");});",
+                  "pm.environment.set(\"us26TripId\",body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-06 Add MISSING order to manifest",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{us26MissingOrderId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trips/{{us26TripId}}/manifest/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trips",
+                "{{us26TripId}}",
+                "manifest",
+                "items"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-06\";",
+                  "pm.test(CASE_ID+\" | HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | one ManifestItem per Package\",function(){pm.expect(body.addedCount).to.eql(1);pm.expect(body.items).to.have.length(1);pm.expect(body.items[0].status).to.eql(\"PENDING_LOAD\");});",
+                  "pm.environment.set(\"us26MissingItemId\",body.items[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-07 Add DAMAGED order to manifest",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"{{us26DamagedOrderId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trips/{{us26TripId}}/manifest/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trips",
+                "{{us26TripId}}",
+                "manifest",
+                "items"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-07\";",
+                  "pm.test(CASE_ID+\" | HTTP 201\",function(){pm.response.to.have.status(201);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | one ManifestItem per Package\",function(){pm.expect(body.addedCount).to.eql(1);pm.expect(body.items).to.have.length(1);pm.expect(body.items[0].status).to.eql(\"PENDING_LOAD\");});",
+                  "pm.environment.set(\"us26DamagedItemId\",body.items[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-08 Mark package MISSING",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"MISSING\",\n  \"note\": \"US26 test: package missing during loading\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/manifest/items/{{us26MissingItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "manifest",
+                "items",
+                "{{us26MissingItemId}}"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-08\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | ManifestItem is MISSING\",function(){pm.expect(body.status).to.eql(\"MISSING\");pm.expect(body.orderId).to.eql(pm.environment.get(\"us26MissingOrderId\"));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-09 Load second package before damage",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"LOADED\",\n  \"note\": \"US26 test: package was loaded before damage was discovered\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/manifest/items/{{us26DamagedItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "manifest",
+                "items",
+                "{{us26DamagedItemId}}"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-09\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | ManifestItem is LOADED\",function(){pm.expect(body.status).to.eql(\"LOADED\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-10 Mark loaded package DAMAGED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"DAMAGED\",\n  \"note\": \"US26 test: package damaged during transport\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/manifest/items/{{us26DamagedItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "manifest",
+                "items",
+                "{{us26DamagedItemId}}"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-10\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | ManifestItem is DAMAGED\",function(){pm.expect(body.status).to.eql(\"DAMAGED\");pm.expect(body.orderId).to.eql(pm.environment.get(\"us26DamagedOrderId\"));});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-11 Verify MISSING order hold",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{us26MissingOrderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{us26MissingOrderId}}"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-11\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | order moved to INCIDENT_HOLD\",function(){pm.expect(body.status).to.eql(\"INCIDENT_HOLD\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-12 Verify DAMAGED order hold",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{us26DamagedOrderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{us26DamagedOrderId}}"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-12\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | order moved to INCIDENT_HOLD\",function(){pm.expect(body.status).to.eql(\"INCIDENT_HOLD\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-13 Verify automatically created incidents",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/incidents?page=1&pageSize=100",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "incidents"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "100"
+                }
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-13\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "const missing=body.items.find(x=>x.orderId===pm.environment.get(\"us26MissingOrderId\"));",
+                  "const damaged=body.items.find(x=>x.orderId===pm.environment.get(\"us26DamagedOrderId\"));",
+                  "pm.test(CASE_ID+\" | missing package creates LOST_PACKAGE incident\",function(){pm.expect(missing).to.exist;pm.expect(missing.type).to.eql(\"LOST_PACKAGE\");pm.expect(missing.status).to.eql(\"OPEN\");pm.expect(missing.severity).to.eql(\"MEDIUM\");pm.expect(missing.tripId).to.eql(pm.environment.get(\"us26TripId\"));});",
+                  "pm.test(CASE_ID+\" | damaged package creates DAMAGED_PACKAGE incident\",function(){pm.expect(damaged).to.exist;pm.expect(damaged.type).to.eql(\"DAMAGED_PACKAGE\");pm.expect(damaged.status).to.eql(\"OPEN\");pm.expect(damaged.severity).to.eql(\"MEDIUM\");pm.expect(damaged.tripId).to.eql(pm.environment.get(\"us26TripId\"));});",
+                  "if(missing)pm.environment.set(\"us26MissingIncidentId\",missing.id);if(damaged)pm.environment.set(\"us26DamagedIncidentId\",damaged.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-14 Verify manager notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifications?page=1&pageSize=100&unreadOnly=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "100"
+                },
+                {
+                  "key": "unreadOnly",
+                  "value": "true"
+                }
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-14\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "const missingOrder=pm.environment.get(\"us26MissingOrderId\"),damagedOrder=pm.environment.get(\"us26DamagedOrderId\");",
+                  "const missingNotice=body.items.some(x=>x.type===\"INCIDENT\"&&x.resourceType===\"incident\"&&x.orderId===missingOrder);",
+                  "const damagedNotice=body.items.some(x=>x.type===\"INCIDENT\"&&x.resourceType===\"incident\"&&x.orderId===damagedOrder);",
+                  "pm.test(CASE_ID+\" | manager receives MISSING incident notification\",function(){pm.expect(missingNotice).to.eql(true);});",
+                  "pm.test(CASE_ID+\" | manager receives DAMAGED incident notification\",function(){pm.expect(damagedNotice).to.eql(true);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-15 Verify manifest incident statuses",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/trips/{{us26TripId}}/manifest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trips",
+                "{{us26TripId}}",
+                "manifest"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-15\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | manifest still records both incident states\",function(){pm.expect(body.totalItems).to.eql(2);pm.expect(body.items.some(x=>x.status===\"MISSING\")).to.eql(true);pm.expect(body.items.some(x=>x.status===\"DAMAGED\")).to.eql(true);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "US26-16 Cancel test trip for repeatable runs",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"CANCELLED\",\n  \"note\": \"US26 test cleanup: release seeded vehicle and driver\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/trips/{{us26TripId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "trips",
+                "{{us26TripId}}",
+                "status"
+              ],
+              "variable": []
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"US26-16\";",
+                  "pm.test(CASE_ID+\" | HTTP 200\",function(){pm.response.to.have.status(200);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | test trip is cancelled\",function(){pm.expect(body.status).to.eql(\"CANCELLED\");});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if(!pm.environment.get(\"runId\")){",
+          " const suffix=String(Date.now()).slice(-8);",
+          " pm.environment.set(\"runId\",suffix);",
+          " const now=Date.now();",
+          " pm.environment.set(\"us26TripCode\",`TRIP-US26-${suffix}`);",
+          " pm.environment.set(\"us26PlannedDepartureAt\",new Date(now+259200000).toISOString());",
+          " pm.environment.set(\"us26PlannedArrivalAt\",new Date(now+345600000).toISOString());",
+          "}",
+          "const u=pm.request.url.toString(),m=pm.request.method.toUpperCase();",
+          "let role=\"MANAGER\";",
+          "if(m===\"POST\"&&/\\/orders$/.test(u))role=\"CUSTOMER\";",
+          "else if(/\\/orders\\/[^/]+\\/receipt/.test(u))role=\"STAFF\";",
+          "else if(m===\"PATCH\"&&/\\/manifest\\/items\\//.test(u))role=\"STAFF\";",
+          "else if(/\\/notifications/.test(u))role=\"MANAGER\";",
+          "const token=pm.environment.get(`${role.toLowerCase()}AccessToken`);",
+          "if(!token)throw new Error(`Thiếu token ${role}; chạy docs/testing/run-newman.ps1.`);",
+          "pm.environment.set(\"requestAccessToken\",token);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    }
+  ]
+}
