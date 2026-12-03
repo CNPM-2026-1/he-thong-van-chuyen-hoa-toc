@@ -33,6 +33,8 @@ cd web-admin && npm install && cp .env.example .env && npm run dev
 
 Máy dev không cấu hình SMS: mã OTP trả hàng được in ra log của backend.
 
+Chạy unit test backend: `cd backend && npm test` (56 test).
+
 ### Lỗi thường gặp khi cài
 
 | Lỗi | Cách xử lý |

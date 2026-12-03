@@ -66,6 +66,7 @@ ID của dữ liệu mẫu trùng với ví dụ trong `docs/api-contract.md`, n
 | `npm run db:seed` | Nạp dữ liệu mẫu (chạy lại nhiều lần vẫn an toàn) |
 | `npm run db:reset` | Xóa sạch DB, tạo lại bảng và seed |
 | `npm run db:studio` | Mở Prisma Studio để xem/sửa dữ liệu |
+| `npm test` | Chạy unit test (Jest): giao hàng, COD, sự cố, thông báo, media, thống kê, chống gửi trùng |
 
 ## Quy ước API (theo hợp đồng chung)
 
