@@ -30,10 +30,10 @@ try {
 Write-Host "[2/4] Đăng nhập các tài khoản seed..." -ForegroundColor Cyan
 $password = "Password123!"
 $tokens = @{
-    customerAccessToken = Get-SeedAccessToken "customer@example.com" $password
-    staffAccessToken    = Get-SeedAccessToken "staff@example.com" $password
-    managerAccessToken  = Get-SeedAccessToken "manager@example.com" $password
-    adminAccessToken    = Get-SeedAccessToken "admin@example.com" $password
+    customerAccessToken = (Get-SeedAccessToken "customer@example.com" $password)
+    staffAccessToken    = (Get-SeedAccessToken "staff@example.com" $password)
+    managerAccessToken  = (Get-SeedAccessToken "manager@example.com" $password)
+    adminAccessToken    = (Get-SeedAccessToken "admin@example.com" $password)
 }
 
 Write-Host "[3/4] Cài dependency Newman nếu chưa có..." -ForegroundColor Cyan
@@ -53,7 +53,7 @@ try {
     Assert-File $newman "Newman CLI"
 
     Write-Host "[4/4] Chạy 70 request và xuất báo cáo..." -ForegroundColor Cyan
-    $args = @(
+    $newmanArgs = @(
         "run", $collectionPath,
         "--environment", $environmentPath,
         "--env-var", "customerAccessToken=$($tokens.customerAccessToken)",
@@ -68,7 +68,7 @@ try {
         "--timeout-request", "10000",
         "--timeout-script", "10000"
     )
-    & $newman @args
+    & $newman @newmanArgs
     $exitCode = $LASTEXITCODE
 
     Write-Host ""
