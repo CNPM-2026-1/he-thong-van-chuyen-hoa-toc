@@ -7,7 +7,9 @@ Phạm vi: Đầu mục 4 - TV7 và TV8, dự án **Hệ thống quản lý quy 
 | Tài liệu | Nội dung | Phụ trách |
 |---|---|---|
 | [architecture.md](architecture.md) | Kiến trúc logic, thành phần, luồng kết nối và các quyết định thiết kế | TV7 |
-| [diagrams/](diagrams/) | Đủ 15 file PlantUML: kiến trúc, 2 deployment, use case tổng quát + 5 tác nhân, state đơn hàng, 5 sequence | TV7 |
+| [diagrams/](diagrams/) | 22 file PlantUML: kiến trúc, 2 deployment, use case tổng quát + 5 tác nhân, state đơn hàng, 5 sequence, 5 activity, 2 class | TV7 (activity, class: bổ sung khi tích hợp) |
+| [product/user-stories.md](product/user-stories.md) | 47 user story theo 11 epic, kèm tiêu chí chấp nhận và API hiện thực | Nhóm |
+| [product/product-backlog.md](product/product-backlog.md) | Product backlog, Sprint 1–2 và backlog còn lại | Nhóm |
 | [openapi.yaml](openapi.yaml) | OpenAPI 3.1; hiện có 48 paths / 70 operations (đã bỏ GPS, thêm tra cứu công khai) | TV8 |
 | [realtime-events.md](realtime-events.md) | Quy ước Socket.IO, rooms, event name, payload, lỗi và reconnect | TV8 |
 | [mock-server/README.md](mock-server/README.md) | Cài đặt/chạy Prism mock server | TV8 |

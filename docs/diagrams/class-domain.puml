@@ -1,0 +1,210 @@
+@startuml
+title Class Diagram – Mô hình miền (theo backend/prisma/schema.prisma)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide methods
+left to right direction
+
+package "Tài khoản" {
+  class User {
+    id: UUID
+    fullName: String
+    email: String [0..1]
+    phone: String
+    passwordHash: String
+    role: Role
+    status: UserStatus
+  }
+  class RefreshToken {
+    id: String
+    tokenHash: String
+    expiresAt: DateTime
+    revokedAt: DateTime [0..1]
+  }
+  class Driver {
+    id: UUID
+    licenseNumber: String
+    licenseClass: String [0..1]
+    isActive: Boolean
+  }
+}
+
+package "Danh mục" {
+  class Station {
+    id: UUID
+    code: String
+    name: String
+    type: StationType
+    address: String
+    province: String
+  }
+  class Route {
+    id: UUID
+    code: String
+    distanceKm: Float
+    estimatedDurationMinutes: Int
+  }
+  class Vehicle {
+    id: UUID
+    plateNumber: String
+    vehicleType: VehicleType
+    capacityKg: Float
+    status: VehicleStatus
+  }
+  class PriceRule {
+    id: UUID
+    baseFeeVnd: Int
+    pricePerKgVnd: Int
+    expressMultiplier: Float
+    codFeeVnd: Int
+    effectiveFrom: DateTime
+    effectiveTo: DateTime [0..1]
+  }
+}
+
+package "Đơn hàng" {
+  class Order {
+    id: UUID
+    trackingCode: String
+    senderName / senderPhone
+    recipientName / recipientPhone
+    packageCount: Int
+    weightGrams: Int
+    serviceLevel: ServiceLevel
+    codAmountVnd: Int
+    shippingFeeVnd: Int
+    status: OrderStatus
+    version: Int
+  }
+  class Package {
+    id: UUID
+    packageCode: String
+    qrCode: String
+    weightGrams: Int
+  }
+  class OrderStatusHistory {
+    fromStatus: OrderStatus [0..1]
+    toStatus: OrderStatus
+    reason: String [0..1]
+    changedAt: DateTime
+  }
+}
+
+package "Vận chuyển" {
+  class Trip {
+    id: UUID
+    code: String
+    plannedDepartureAt: DateTime
+    actualDepartureAt: DateTime [0..1]
+    actualArrivalAt: DateTime [0..1]
+    status: TripStatus
+    version: Int
+  }
+  class TripStatusHistory {
+    fromStatus: TripStatus [0..1]
+    toStatus: TripStatus
+    changedAt: DateTime
+  }
+  class Manifest {
+    id: UUID
+    code: String
+    status: ManifestStatus
+  }
+  class ManifestItem {
+    id: UUID
+    status: ManifestItemStatus
+    loadedAt: DateTime [0..1]
+    unloadedAt: DateTime [0..1]
+  }
+}
+
+package "Trả hàng & COD" {
+  class DeliveryOtp {
+    codeHash: String
+    codeCiphertext: String
+    attempts: Int
+    expiresAt: DateTime
+    consumedAt: DateTime [0..1]
+  }
+  class DeliveryAttempt {
+    status: DeliveryAttemptStatus
+    codCollectedVnd: Int [0..1]
+    failureReason: DeliveryFailureReason [0..1]
+    deliveredAt: DateTime [0..1]
+  }
+  class CodTransaction {
+    amountVnd: Int
+    status: CodTransactionStatus
+    collectedAt: DateTime
+  }
+  class CodReconciliation {
+    expectedAmountVnd: Int
+    countedAmountVnd: Int
+    differenceVnd: Int
+    status: CodReconciliationStatus
+  }
+}
+
+package "Hỗ trợ" {
+  class Incident {
+    type: IncidentType
+    severity: IncidentSeverity
+    status: IncidentStatus
+    description: String
+    orderPreviousStatus: OrderStatus [0..1]
+  }
+  class Notification {
+    type: NotificationType
+    title: String
+    body: String
+    readAt: DateTime [0..1]
+  }
+  class IdempotencyRecord {
+    operation: String
+    key: String
+    requestHash: String
+    expiresAt: DateTime
+  }
+}
+
+User "1" *-- "0..*" RefreshToken
+User "1" -- "0..1" Driver : là tài xế >
+Driver "0..*" --> "0..1" Vehicle : xe mặc định
+Route "0..*" --> "1" Station : bến đi
+Route "0..*" --> "1" Station : bến đến
+Route "1" *-- "0..*" PriceRule
+
+User "1" -- "0..*" Order : đặt >
+Order "0..*" --> "1" Station : bến gửi
+Order "0..*" --> "1" Station : bến nhận
+Order "0..*" --> "1" Route
+Order "0..*" --> "0..1" PriceRule : áp giá
+Order "1" *-- "1..*" Package
+Order "1" *-- "0..*" OrderStatusHistory
+
+Trip "0..*" --> "1" Route
+Trip "0..*" --> "1" Vehicle
+Trip "0..*" --> "1" Driver
+Trip "1" *-- "0..*" TripStatusHistory
+Trip "1" *-- "0..1" Manifest
+Manifest "1" *-- "0..*" ManifestItem
+ManifestItem "0..*" --> "1" Package : mỗi dòng = 1 kiện
+
+Order "1" *-- "0..*" DeliveryOtp
+Order "1" *-- "0..*" DeliveryAttempt
+Order "1" -- "0..*" CodTransaction
+Trip "1" -- "0..*" CodReconciliation
+CodReconciliation "0..*" -- "1..*" CodTransaction : đối soát
+
+Incident "0..*" --> "0..1" Order
+Incident "0..*" --> "0..1" Trip
+User "1" *-- "0..*" Notification
+User "1" *-- "0..*" IdempotencyRecord
+
+note bottom of Order
+Vòng đời: PENDING_RECEIPT → RECEIVED → WAITING_FOR_DISPATCH
+→ IN_TRANSIT → AT_DESTINATION → OUT_FOR_DELIVERY → DELIVERED
+(nhánh: DELIVERY_FAILED, RETURNING, RETURNED,
+INCIDENT_HOLD, CANCELLED) – xem order-state.puml
+end note
+@enduml

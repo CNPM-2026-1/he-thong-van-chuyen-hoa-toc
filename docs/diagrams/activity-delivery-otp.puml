@@ -1,0 +1,49 @@
+@startuml
+title Activity – Trả hàng tại quầy bến nhận bằng OTP
+skinparam shadowing false
+|Người nhận|
+start
+:Tới quầy bến nhận, đọc mã vận đơn;
+|Nhân viên quầy|
+:Tìm đơn, bấm "Trả hàng";
+|Hệ thống|
+if (Đơn AT_DESTINATION và chuyến đã đến?) then (không)
+  :Từ chối (409);
+  stop
+endif
+:Đơn chuyển sang OUT_FOR_DELIVERY;
+|Nhân viên quầy|
+:Bấm "Gửi OTP";
+|Hệ thống|
+:Sinh OTP 6 số, hạn 5 phút,
+lưu bản băm + bản mã hóa;
+:Gửi SMS tới số người nhận;
+|Người nhận|
+:Đọc mã OTP cho nhân viên;
+|Nhân viên quầy|
+repeat
+  :Nhập OTP và số tiền COD đã thu;
+  |Hệ thống|
+  :Kiểm tra OTP (đúng, còn hạn, chưa quá 5 lần)
+  và COD thu được = COD của đơn;
+  if (Hợp lệ?) then (không)
+    :Báo lỗi: sai OTP (400),
+    OTP hết hạn / quá 5 lần (cần gửi OTP mới)
+    hoặc lệch COD (409);
+  else (có)
+  endif
+  |Nhân viên quầy|
+repeat while (Có lỗi?) is (có: nhập lại / gửi lại OTP / thu lại COD) not (không)
+|Hệ thống|
+:Đánh dấu OTP đã dùng;
+:Đơn chuyển sang DELIVERED,
+ghi lượt giao thành công;
+if (Đơn có COD?) then (có)
+  :Tạo giao dịch COD
+  PENDING_REMITTANCE;
+endif
+:Thông báo cho người gửi "Người nhận đã lấy hàng";
+|Người nhận|
+:Nhận hàng;
+stop
+@enduml

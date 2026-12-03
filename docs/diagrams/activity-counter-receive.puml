@@ -1,0 +1,37 @@
+@startuml
+title Activity – Tiếp nhận hàng tại quầy bến gửi
+skinparam shadowing false
+|Khách hàng|
+start
+:Mang hàng tới quầy, đọc mã vận đơn;
+|Nhân viên quầy|
+:Tìm đơn theo mã vận đơn / số điện thoại;
+|Hệ thống|
+if (Tìm thấy đơn?) then (không)
+  :Báo không tìm thấy;
+  stop
+endif
+if (Đơn đang PENDING_RECEIPT?) then (không)
+  :Báo đơn đã được tiếp nhận
+  hoặc đã hủy (409);
+  stop
+endif
+|Nhân viên quầy|
+:Kiểm tra hàng, đếm số kiện;
+:Cân thực tế, nhập cân nặng;
+:Bấm "Tiếp nhận";
+|Hệ thống|
+if (Bến nhận hàng = bến gửi của đơn?) then (không)
+  :Từ chối, báo sai bến (422);
+  stop
+endif
+:Tính lại cước theo cân nặng thực tế;
+:Cập nhật đơn sang RECEIVED,
+tăng version, ghi lịch sử;
+:Gửi thông báo cho khách
+"Bến gửi đã nhận hàng";
+|Nhân viên quầy|
+:Báo khách số cước, thu cước;
+:Để hàng vào khu chờ xếp chuyến;
+stop
+@enduml
