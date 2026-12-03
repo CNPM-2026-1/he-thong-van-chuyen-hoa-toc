@@ -1,11 +1,39 @@
-# Postman
+# Postman & Newman
 
-Import ba file JSON trong Postman theo thứ tự: collection `express-delivery-api.postman_collection.json`, sau đó environment local hoặc server.
+## Collection
 
-- **Local - Prism Mock**: `baseUrl=http://localhost:4010/api/v1`; chạy `npm install && npm run mock` tại `docs/mock-server` trước.
-- **Server - Staging (replace URL)**: thay `https://api.example.com/api/v1` bằng domain staging thật, sau đó login để lấy token. Không commit token thật vào repository.
-- Request Login và Refresh tự lưu `accessToken`/`refreshToken` từ response vào environment.
-- Các POST tạo/cập nhật có `Idempotency-Key` bằng Postman dynamic variable `{{$guid}}`, tạo UUID mới khi gửi request. Nếu cần gửi lại cùng một thao tác sau timeout trên server thật, giữ và dùng lại đúng giá trị key của request ban đầu; không tạo key mới.
-- Các request `PATCH` minh họa cập nhật một phần; có thể chỉ gửi những trường cần thay đổi.
-- Collection hiện có 70 request, bao phủ Auth, Users, danh mục, Pricing, Orders, Trips, Manifest, Tracking (gồm tra cứu công khai không cần đăng nhập), trả hàng tại quầy, COD, Incidents, Statistics, Media và Notifications. Đã bỏ 2 request GPS.
-- Một số endpoint nghiệp vụ ở OpenAPI là thiết kế đề xuất cho sprint sau; Prism tạo response giả từ schema, không thực hiện nghiệp vụ hay lưu dữ liệu.
+- Collection: `express-delivery-api.postman_collection.json` — giữ đủ **70 request**.
+- `Local - Prism Mock`: chỉ kiểm tra OpenAPI/schema; Prism trả dữ liệu giả, không thực thi nghiệp vụ, không ghi DB.
+- `Local - Backend Integration`: dùng backend NestJS và PostgreSQL đã migrate + seed, base URL `http://localhost:3000/api/v1`.
+- `Server - Staging`: chỉ dùng khi nhóm có URL staging thật và tài khoản test riêng.
+
+## Kiểm tra 70 request
+
+Mỗi request có kiểm tra kết quả (HTTP status mong đợi, response time, JSON và error envelope khi là lỗi). Các request chính còn có assertion nghiệp vụ và lưu các ID trả về để dùng cho các request kế tiếp.
+
+Để chạy test thật trên backend local, dùng PowerShell từ thư mục gốc repository:
+
+```powershell
+cd docs/testing
+npm install
+npm run test:local
+```
+
+Script `run-newman.ps1` sẽ:
+1. Kiểm tra backend `/api/v1` đã chạy.
+2. Đăng nhập 4 tài khoản seed CUSTOMER/STAFF/MANAGER/ADMIN để lấy access token; token chỉ truyền vào tiến trình Newman, không ghi vào file environment hay commit.
+3. Chạy collection với `Local - Backend Integration`.
+4. Xuất CLI, JSON, JUnit XML và HTML report vào `docs/testing/artifacts/`.
+
+Tài khoản seed lấy từ `backend/prisma/seed.ts`; mật khẩu local mặc định `Password123!`. Không dùng tài khoản/mật khẩu mẫu cho server thật.
+
+## Lưu ý về luồng OTP
+
+API **không trả OTP trong response**. Local development log OTP ở cửa sổ backend theo cấu hình `SmsService`. Newman tự kiểm tra trường hợp OTP sai; để kiểm thử giao hàng thành công bằng OTP đúng, nhân viên test phải đọc OTP từ log backend rồi chạy test case thủ công (xem `linh-test-plan.md`). Không ghi mã OTP thật vào report hoặc evidence đã chia sẻ.
+
+## Kiểm tra lỗi và retry
+
+- Không sửa status mong đợi chỉ để biến Fail thành Pass. Ghi bug ID, request/case ID, actual response và evidence.
+- Khi dev sửa bug, reset/seed DB theo hướng dẫn nhóm, chạy lại các case Fail, sau đó chạy regression suite.
+- Không dùng chung một Newman run song song trên cùng database vì các request thay đổi trạng thái phụ thuộc nhau.
+- Newman hỗ trợ các reporter CLI/JSON/JUnit; HTML report dùng plugin `newman-reporter-htmlextra`.
