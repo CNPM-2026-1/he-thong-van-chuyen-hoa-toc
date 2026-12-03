@@ -54,8 +54,8 @@ jobs:
           });
 
           const diagrams = walk('docs/diagrams').filter((file) => file.endsWith('.puml'));
-          if (diagrams.length !== 15) {
-            throw new Error(`Expected 15 PlantUML source files, found ${diagrams.length}`);
+          if (diagrams.length !== 22) {
+            throw new Error(`Expected 22 PlantUML source files, found ${diagrams.length}`);
           }
 
           const collection = JSON.parse(

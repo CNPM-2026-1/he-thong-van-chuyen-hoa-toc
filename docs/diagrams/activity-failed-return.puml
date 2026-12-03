@@ -1,0 +1,40 @@
+@startuml
+title Activity – Trả hàng không thành, trả lại và hoàn hàng
+skinparam shadowing false
+|Nhân viên quầy|
+start
+:Người nhận không tới / từ chối nhận
+khi đơn đang OUT_FOR_DELIVERY;
+:Chọn lý do, bấm "Không trả được";
+|Hệ thống|
+:Vô hiệu OTP còn hạn;
+:Ghi lượt giao thất bại,
+đơn chuyển sang DELIVERY_FAILED;
+:Báo người gửi và quản lý;
+|Quản lý|
+:Liên hệ người gửi / người nhận;
+if (Người nhận hẹn tới lấy?) then (có)
+  :Bấm "Cho trả lại";
+  |Hệ thống|
+  :Kiểm tra kiện vẫn ở bến nhận;
+  :Đơn quay lại OUT_FOR_DELIVERY;
+  |Nhân viên quầy|
+  :Trả hàng bằng OTP như bình thường;
+  stop
+else (không)
+  |Quản lý|
+  :Bấm "Hoàn hàng";
+  |Hệ thống|
+  :Đơn chuyển sang RETURNING;
+  |Quản lý|
+  :Chuyển hàng về bến gửi
+  (chưa quản lý bằng phiếu kê);
+  :Khi hàng về và người gửi đã nhận,
+  bấm "Đã hoàn xong";
+  |Hệ thống|
+  :Đơn chuyển sang RETURNED,
+  ghi thời điểm hoàn;
+  :Báo người gửi;
+  stop
+endif
+@enduml
