@@ -1,29 +1,28 @@
-// Dữ liệu giả, khớp với ví dụ trong docs/api-contract.md
+// Dữ liệu giả (VITE_USE_MOCK=true), cùng tên field với backend NestJS và trùng ID với prisma/seed.ts
 export const seed = {
   stations: [
-    { id: 1, code: 'HN01', name: 'Bến Mỹ Đình', type: 'STATION', address: '20 Phạm Hùng, Nam Từ Liêm', province: 'Hà Nội', phone: '0243111222', status: 'ACTIVE' },
-    { id: 2, code: 'TQ01', name: 'Văn phòng Tuyên Quang', type: 'OFFICE', address: '12 Quang Trung, TP Tuyên Quang', province: 'Tuyên Quang', phone: '0207333444', status: 'ACTIVE' },
-    { id: 3, code: 'HP01', name: 'Bến Niệm Nghĩa', type: 'STATION', address: '1 Tôn Đức Thắng, Lê Chân', province: 'Hải Phòng', phone: '0225555666', status: 'ACTIVE' },
-    { id: 4, code: 'DN01', name: 'Văn phòng Đà Nẵng', type: 'OFFICE', address: '88 Nguyễn Văn Linh, Hải Châu', province: 'Đà Nẵng', phone: '0236777888', status: 'INACTIVE' },
-    { id: 5, code: 'HCM01', name: 'Bến Miền Đông mới', type: 'STATION', address: 'Xa lộ Hà Nội, Thủ Đức', province: 'TP. Hồ Chí Minh', phone: '0283999000', status: 'ACTIVE' },
+    { id: '22222222-2222-4222-8222-222222222222', code: 'HN-01', name: 'Ben xe Ha Noi', type: 'BUS_STATION', address: 'Ben xe My Dinh, Ha Noi', province: 'Ha Noi', phone: '02430000000', isActive: true },
+    { id: '44444444-4444-4444-8444-444444444444', code: 'HCM-01', name: 'Ben xe Mien Dong', type: 'BUS_STATION', address: '292 Dinh Bo Linh, Binh Thanh', province: 'TP Ho Chi Minh', phone: '02830000000', isActive: true },
+    { id: '23232323-2323-4232-8232-232323232323', code: 'HP-01', name: 'Ben xe Lac Long', type: 'BUS_STATION', address: '2 Cu Chinh Lan, Hong Bang', province: 'Hai Phong', phone: '02253000000', isActive: true },
+    { id: '26262626-2626-4262-8262-262626262626', code: 'HN-VP', name: 'Van phong Cau Giay', type: 'OFFICE', address: '144 Xuan Thuy, Cau Giay', province: 'Ha Noi', phone: '02437000000', isActive: false },
   ],
   routes: [
-    { id: 1, code: 'HN-TQ', originStationId: 1, destinationStationId: 2, distanceKm: 165, estimatedHours: 3.5, status: 'ACTIVE' },
-    { id: 2, code: 'HN-HP', originStationId: 1, destinationStationId: 3, distanceKm: 120, estimatedHours: 2.5, status: 'ACTIVE' },
-    { id: 3, code: 'HN-HCM', originStationId: 1, destinationStationId: 5, distanceKm: 1700, estimatedHours: 32, status: 'ACTIVE' },
+    { id: '33333333-3333-4333-8333-333333333333', code: 'HN-HCM', name: 'Ha Noi - TP Ho Chi Minh', originStationId: '22222222-2222-4222-8222-222222222222', destinationStationId: '44444444-4444-4444-8444-444444444444', distanceKm: 1700, estimatedDurationMinutes: 1800, isActive: true },
+    { id: '34343434-3434-4343-8343-343434343434', code: 'HN-HP', name: 'Ha Noi - Hai Phong', originStationId: '22222222-2222-4222-8222-222222222222', destinationStationId: '23232323-2323-4232-8232-232323232323', distanceKm: 120, estimatedDurationMinutes: 150, isActive: true },
   ],
   vehicles: [
-    { id: 1, plateNumber: '22C-123.45', type: 'TRUCK', capacityKg: 5000, status: 'ACTIVE' },
-    { id: 2, plateNumber: '29H-678.90', type: 'VAN', capacityKg: 1500, status: 'ACTIVE' },
-    { id: 3, plateNumber: '15C-246.80', type: 'TRUCK', capacityKg: 8000, status: 'MAINTENANCE' },
+    { id: '55555555-5555-4555-8555-555555555555', plateNumber: '29H-12345', vehicleType: 'TRUCK', capacityKg: 5000, capacityVolumeM3: 25, status: 'AVAILABLE', isActive: true },
+    { id: '56565656-5656-4565-8565-565656565656', plateNumber: '29B-678.90', vehicleType: 'BUS', capacityKg: 1500, capacityVolumeM3: 8, status: 'AVAILABLE', isActive: true },
+  ],
+  users: [
+    { id: '77777777-7777-4777-8777-777777777777', fullName: 'Le Van C', phone: '0900000003', role: 'DRIVER', status: 'ACTIVE' },
+    { id: '15151515-1515-4151-8151-151515151515', fullName: 'Hoang Van E', phone: '0900000006', role: 'DRIVER', status: 'ACTIVE' },
   ],
   drivers: [
-    { id: 1, fullName: 'Nguyễn Văn An', phone: '0912345678', licenseNumber: '010123456789', licenseClass: 'C', defaultVehicleId: 1, status: 'ACTIVE' },
-    { id: 2, fullName: 'Trần Quốc Bảo', phone: '0987654321', licenseNumber: '010987654321', licenseClass: 'B2', defaultVehicleId: 2, status: 'ACTIVE' },
-    { id: 3, fullName: 'Lê Minh Cường', phone: '0933222111', licenseNumber: '020555666777', licenseClass: 'FC', defaultVehicleId: null, status: 'INACTIVE' },
+    { id: '66666666-6666-4666-8666-666666666666', userId: '77777777-7777-4777-8777-777777777777', fullName: 'Le Van C', phone: '0900000003', licenseNumber: 'B2-123456', defaultVehicleId: '55555555-5555-4555-8555-555555555555', isActive: true },
   ],
   'price-rules': [
-    { id: 1, routeId: 1, baseFee: 20000, pricePerKg: 3500, expressMultiplier: 1.5, codFee: 10000, status: 'ACTIVE' },
-    { id: 2, routeId: 2, baseFee: 18000, pricePerKg: 3000, expressMultiplier: 1.5, codFee: 10000, status: 'ACTIVE' },
+    { id: '88888888-8888-4888-8888-888888888888', routeId: '33333333-3333-4333-8333-333333333333', baseFeeVnd: 30000, pricePerKgVnd: 12000, expressMultiplier: 1.5, codFeeVnd: 10000, effectiveFrom: '2026-11-01T00:00:00.000Z', effectiveTo: null, isActive: true },
+    { id: '89898989-8989-4898-8898-898989898989', routeId: '34343434-3434-4343-8343-343434343434', baseFeeVnd: 20000, pricePerKgVnd: 5000, expressMultiplier: 1.3, codFeeVnd: 8000, effectiveFrom: '2026-11-01T00:00:00.000Z', effectiveTo: null, isActive: true },
   ],
 };

@@ -13,13 +13,14 @@ export default function Login({ onLogin }) {
     try {
       setLoading(true);
 
-      const result = await loginApi(values.email, values.password);
+      const result = await loginApi(values.identifier.trim(), values.password);
 
-      if (!["ADMIN", "MANAGER"].includes(result.user?.role)) {
-        throw new Error("Tài khoản không có quyền truy cập");
+      if (!["ADMIN", "MANAGER", "STAFF"].includes(result.user?.role)) {
+        throw new Error("Trang này dành cho nhân viên bến và quản lý. Khách hàng vui lòng dùng web đặt hàng.");
       }
 
       localStorage.setItem("accessToken", result.accessToken);
+      localStorage.setItem("refreshToken", result.refreshToken);
       onLogin(result.user);
 
       message.success("Đăng nhập thành công");
@@ -42,17 +43,14 @@ export default function Login({ onLogin }) {
 
         <Form layout="vertical" onFinish={handleLogin}>
           <Form.Item
-            label="Email"
-            name="email"
-            rules={[
-              { required: true, message: "Vui lòng nhập email" },
-              { type: "email", message: "Email không hợp lệ" }
-            ]}
+            label="Email hoặc số điện thoại"
+            name="identifier"
+            rules={[{ required: true, message: "Vui lòng nhập email hoặc số điện thoại" }]}
           >
             <Input
               size="large"
               prefix={<UserOutlined />}
-              placeholder="Nhập email"
+              placeholder="admin@example.com"
             />
           </Form.Item>
 
@@ -83,8 +81,9 @@ export default function Login({ onLogin }) {
 
         <div className="demo-account">
           <Text type="secondary">Tài khoản chạy thử:</Text>
-          <p>ADMIN: admin@transit.vn / 123456</p>
-          <p>MANAGER: manager@transit.vn / 123456</p>
+          <p>ADMIN: admin@example.com / Password123!</p>
+          <p>MANAGER: manager@example.com / Password123!</p>
+          <p>STAFF: staff@example.com / Password123!</p>
         </div>
       </Card>
     </div>

@@ -1,0 +1,30 @@
+@startuml
+actor STAFF
+actor "Người nhận" as RECIPIENT
+participant "Web quản trị" as App
+participant "NestJS API" as API
+participant "OTP/SMS Provider" as SMS
+database "PostgreSQL" as DB
+participant "Socket.IO" as Socket
+
+RECIPIENT -> STAFF : Đến quầy bến nhận, báo mã vận đơn
+STAFF -> App : Chọn đơn "Chờ người nhận lấy" → Trả hàng
+App -> API : POST /api/v1/orders/{orderId}/delivery/start
+API -> DB : Kiểm tra đơn AT_DESTINATION, chuyến đã về bến, mọi kiện đã dỡ
+DB --> API : Order OUT_FOR_DELIVERY
+API --> App : 200 Order OUT_FOR_DELIVERY
+App -> API : POST /api/v1/orders/{orderId}/delivery/otp
+API -> DB : Lưu OTP (hash + bản mã hóa), hết hạn 5 phút
+API -> SMS : Gửi OTP tới SĐT người nhận
+SMS --> RECIPIENT : SMS chứa OTP
+API --> App : 200 OTP sent (không trả mã OTP)
+RECIPIENT -> STAFF : Đọc mã OTP
+STAFF -> App : Nhập OTP + số tiền COD đã thu
+App -> API : POST /api/v1/orders/{orderId}/delivery/confirm
+API -> API : Verify OTP (tối đa 5 lần), COD khớp đơn
+API -> DB : Transaction: DeliveryAttempt + COD + Order DELIVERED + history + thông báo
+DB --> API : Delivery completed
+API -> Socket : Emit delivery:completed + order:status_changed
+API --> App : 200 Delivery result
+App --> STAFF : Hiển thị đã trả hàng
+@enduml

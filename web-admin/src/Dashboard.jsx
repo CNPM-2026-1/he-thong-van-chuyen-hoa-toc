@@ -1,22 +1,12 @@
 import { useState } from "react";
-import {
-  Layout,
-  Menu,
-  Card,
-  Row,
-  Col,
-  Typography,
-  Button,
-  Space
-} from "antd";
-
-import {
-  DashboardOutlined,
-  UserOutlined,
-  LogoutOutlined
-} from "@ant-design/icons";
+import { Layout, Menu, Typography, Button, Space } from "antd";
+import { DashboardOutlined, LogoutOutlined, ContainerOutlined, CarOutlined, TeamOutlined } from "@ant-design/icons";
 
 import { catalogPages, catalogMenuItems } from "./pages/catalog";
+import OrdersPage from "./pages/orders/OrdersPage";
+import TripsPage from "./pages/trips/TripsPage";
+import AccountsPage from "./pages/accounts/AccountsPage";
+import DashboardHome from "./pages/DashboardHome";
 
 const { Header, Sider, Content } = Layout;
 const { Title, Text } = Typography;
@@ -24,108 +14,52 @@ const { Title, Text } = Typography;
 export default function Dashboard({ user, onLogout }) {
   const [selectedKey, setSelectedKey] = useState("dashboard");
 
+  const isManager = ["MANAGER", "ADMIN"].includes(user.role);
   const menuItems = [
-    {
-      key: "dashboard",
-      icon: <DashboardOutlined />,
-      label: "Dashboard"
-    },
-    {
-      key: "accounts",
-      icon: <UserOutlined />,
-      label: "Quản lý tài khoản"
-    },
+    { key: "dashboard", icon: <DashboardOutlined />, label: isManager ? "Dashboard" : "Trang chủ" },
     {
       type: "group",
-      label: "Danh mục",
-      children: catalogMenuItems
-    }
+      label: "Vận hành",
+      children: [
+        { key: "orders", icon: <ContainerOutlined />, label: "Quản lý đơn hàng" },
+        { key: "trips", icon: <CarOutlined />, label: "Chuyến xe" }
+      ]
+    },
+    // Danh mục và tài khoản chỉ dành cho quản lý
+    ...(isManager
+      ? [
+          { type: "group", label: "Danh mục", children: catalogMenuItems },
+          { type: "group", label: "Hệ thống", children: [{ key: "accounts", icon: <TeamOutlined />, label: "Quản lý tài khoản" }] }
+        ]
+      : [])
   ];
 
-  // Trang danh mục (TV4). Các mục khác (dashboard, accounts) vẫn hiện nội dung tổng quan.
-  const catalogPage = catalogPages[selectedKey];
+  let page;
+  if (selectedKey === "orders") page = <OrdersPage user={user} />;
+  else if (selectedKey === "trips") page = <TripsPage user={user} />;
+  else if (isManager && selectedKey === "accounts") page = <AccountsPage user={user} />;
+  else if (isManager && catalogPages[selectedKey]) page = catalogPages[selectedKey].element;
+  else page = <DashboardHome user={user} />;
 
   return (
     <Layout className="admin-layout">
-      <Sider width={230} theme="light">
+      <Sider width={230} theme="light" breakpoint="lg" collapsedWidth={0}>
         <div className="sidebar-title">
           <Title level={4}>WEB ADMIN</Title>
         </div>
-
-        <Menu
-          mode="inline"
-          selectedKeys={[selectedKey]}
-          onClick={({ key }) => setSelectedKey(key)}
-          items={menuItems}
-        />
+        <Menu mode="inline" selectedKeys={[selectedKey]} onClick={({ key }) => setSelectedKey(key)} items={menuItems} />
       </Sider>
 
       <Layout>
         <Header className="admin-header">
-          <Title level={4}>Hệ thống quản lý vận chuyển</Title>
-
+          <Title level={4}>Hệ thống vận chuyển hỏa tốc</Title>
           <Space>
-            <Text>{user.name}</Text>
+            <Text>{user.fullName}</Text>
             <Text type="secondary">({user.role})</Text>
-
-            <Button
-              icon={<LogoutOutlined />}
-              onClick={onLogout}
-            >
-              Đăng xuất
-            </Button>
+            <Button icon={<LogoutOutlined />} onClick={onLogout}>Đăng xuất</Button>
           </Space>
         </Header>
-
-        <Content className="dashboard-content">
-          {catalogPage ? (
-            catalogPage.element
-          ) : (
-            <>
-              <Title level={3}>Dashboard</Title>
-              <Text type="secondary">
-                Tổng quan hoạt động của hệ thống
-              </Text>
-
-              <Row gutter={[16, 16]} className="stats-row">
-                <Col xs={24} sm={12} lg={6}>
-                  <Card>
-                    <Text type="secondary">Tổng tài khoản</Text>
-                    <Title level={2}>120</Title>
-                  </Card>
-                </Col>
-
-                <Col xs={24} sm={12} lg={6}>
-                  <Card>
-                    <Text type="secondary">Tổng tài xế</Text>
-                    <Title level={2}>45</Title>
-                  </Card>
-                </Col>
-
-                <Col xs={24} sm={12} lg={6}>
-                  <Card>
-                    <Text type="secondary">Phương tiện</Text>
-                    <Title level={2}>32</Title>
-                  </Card>
-                </Col>
-
-                <Col xs={24} sm={12} lg={6}>
-                  <Card>
-                    <Text type="secondary">Tuyến đường</Text>
-                    <Title level={2}>18</Title>
-                  </Card>
-                </Col>
-              </Row>
-
-              <Card title="Thông tin hệ thống" className="system-card">
-                <p>Chào mừng bạn đến với hệ thống quản lý vận chuyển.</p>
-                <p>Tài khoản: {user.email}</p>
-                <p>Vai trò: {user.role}</p>
-                <p>Trạng thái: Đang hoạt động</p>
-              </Card>
-            </>
-          )}
-        </Content>
+        <Content className="dashboard-content">{page}</Content>
       </Layout>
     </Layout>
   );

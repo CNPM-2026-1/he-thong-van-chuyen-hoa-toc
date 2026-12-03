@@ -6,7 +6,7 @@ import { crudApi } from '../../services/crudApi';
 export function useCrud(resource, { pageSize = 10 } = {}) {
   const [data, setData] = useState({ items: [], total: 0 });
   const [loading, setLoading] = useState(false);
-  const [query, setQuery] = useState({ page: 1, pageSize, q: '' });
+  const [query, setQuery] = useState({ page: 1, pageSize, q: '', filters: {} });
   const reqId = useRef(0); // bỏ qua kết quả của request cũ khi người dùng gõ nhanh
 
   const reload = useCallback(async () => {
@@ -32,6 +32,10 @@ export function useCrud(resource, { pageSize = 10 } = {}) {
     [],
   );
   const setKeyword = useCallback((q) => setQuery((s) => ({ ...s, q, page: 1 })), []);
+  const setFilter = useCallback(
+    (key, value) => setQuery((s) => ({ ...s, page: 1, filters: { ...s.filters, [key]: value || undefined } })),
+    [],
+  );
 
   // Ném lỗi lên để form giữ nguyên và hiện thông báo
   const save = async (id, values) => {
@@ -53,5 +57,5 @@ export function useCrud(resource, { pageSize = 10 } = {}) {
     }
   };
 
-  return { ...data, loading, query, setPage, setKeyword, save, remove, reload };
+  return { ...data, loading, query, setPage, setKeyword, setFilter, save, remove, reload };
 }

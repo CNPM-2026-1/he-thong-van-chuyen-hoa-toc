@@ -4,7 +4,23 @@
 
 Web Admin là giao diện quản trị của hệ thống vận chuyển hỏa tốc, được xây dựng nhằm hỗ trợ quản trị viên quản lý và theo dõi các dữ liệu trong hệ thống.
 
-Các chức năng chính bao gồm đăng nhập, quản lý thông tin trạm, tuyến đường, phương tiện, tài xế và quy tắc giá.
+Người dùng: **nhân viên bến (STAFF)**, quản lý (MANAGER), quản trị (ADMIN). Khách hàng dùng `web-customer`.
+
+STAFF thấy: trang chủ hướng dẫn việc tại quầy, Đơn hàng (tiếp nhận, **trả hàng tại quầy bằng OTP**, ghi nhận không trả được), Chuyến xe (xem, xếp/dỡ kiện).
+
+Các chức năng của quản lý: đăng nhập (tự refresh token), Dashboard thống kê tháng, **quản lý đơn hàng** (tìm kiếm, lọc trạng thái, xem chi tiết + hành trình, tiếp nhận tại quầy, hủy đơn), **chuyến xe + manifest** (tạo chuyến, chuyển trạng thái, xếp đơn lên chuyến, xếp/dỡ kiện, báo thất lạc/hư hỏng), xử lý trả hàng thất bại (cho trả lại, hoàn hàng, xác nhận đã hoàn), **quản lý tài khoản** (tạo nhân viên/tài xế/quản lý, khóa/mở khóa) và quản lý danh mục bến, tuyến, xe, tài xế, bảng giá.
+
+### Chạy
+
+```bash
+npm install
+cp .env.example .env   # VITE_USE_MOCK=false để gọi backend thật ở http://localhost:3000/api/v1
+npm run dev            # http://localhost:5173
+npm run build          # build production vào dist/
+```
+
+Tài khoản mẫu (lấy từ `backend/prisma/seed.ts`, mật khẩu `Password123!`): `staff@example.com`, `manager@example.com`, `admin@example.com`.
+Đặt `VITE_USE_MOCK=true` để chạy giao diện không cần backend (dữ liệu giả cho danh mục; trang đơn hàng cần backend).
 
 ## 2. Công nghệ sử dụng
 
@@ -42,6 +58,10 @@ web-admin/
     │   ├── mockApi.js
     │   └── seed.js
     ├── pages/
+    │   ├── DashboardHome.jsx      # thống kê /statistics/overview
+    │   ├── orders/                # OrdersPage, OrderDetailDrawer, DeliverModal, FollowUpModal, orderStatus
+    │   ├── trips/                 # TripsPage, ManifestDrawer, tripStatus
+    │   ├── accounts/              # AccountsPage
     │   └── catalog/
     │       ├── DriversPage.jsx
     │       ├── PriceRulesPage.jsx
@@ -50,4 +70,6 @@ web-admin/
     │       ├── VehiclesPage.jsx
     │       └── index.jsx
     └── services/
-        └── crudApi.js
+        ├── crudApi.js
+        ├── ordersApi.js
+        └── tripsApi.js
