@@ -1,26 +1,35 @@
 # Regression checklist – TRP US-21–26
 
-Sau mỗi lần sửa bug liên quan chuyến/Manifest, kiểm tra lại toàn bộ nhóm liên quan; không chỉ chạy lại đúng request gây lỗi.
+Nguồn tiêu chí: E5 trong `docs/product/user-stories.md` và PB-09/PB-10 trong `docs/product/product-backlog.md` trên nhánh `feature/product-backlog-uml`.
 
-| Checklist ID | Check | Evidence / Expected |
+Sau mỗi lần sửa bug liên quan Trip/Manifest/Incident, chạy lại cả luồng happy path và các case âm tính dưới đây. Trạng thái ban đầu: **Not Run**.
+
+| Checklist ID | Check | Expected / Evidence |
 |---|---|---|
-| REG-TRP-01 | Tạo Trip với dữ liệu hợp lệ | PLANNED + TripStatusHistory |
-| REG-TRP-02 | Không trùng code Trip | DUPLICATE / 409 |
-| REG-TRP-03 | Giờ đến sau giờ đi | VALIDATION_ERROR / 400 khi sai |
-| REG-TRP-04 | Xe/tài xế không bị trùng lịch | TRIP_ASSIGNMENT_CONFLICT / 409 khi overlap |
-| REG-TRP-05 | Không dùng xe bảo dưỡng | VEHICLE_UNAVAILABLE / 409 |
-| REG-TRP-06 | Chỉ đơn đủ điều kiện được thêm manifest | RECEIVED/WAITING_FOR_DISPATCH, cùng tuyến |
-| REG-TRP-07 | Một Package tạo một ManifestItem | addedCount = số Package |
-| REG-TRP-08 | Package không nằm đồng thời trên hai chuyến active | PACKAGE_ASSIGNED_TO_ACTIVE_TRIP |
-| REG-TRP-09 | LOADED chỉ từ PENDING_LOAD và khi trip PLANNED/BOARDING | LOADED |
-| REG-TRP-10 | DISPATCHED yêu cầu manifest có kiện và tất cả LOADED | MANIFEST_REQUIRED / MANIFEST_NOT_READY |
-| REG-TRP-11 | IN_TRANSIT cập nhật Order và history | Order IN_TRANSIT |
-| REG-TRP-12 | UNLOADED chỉ khi Trip ARRIVED | TRIP_NOT_ARRIVED nếu sai |
-| REG-TRP-13 | Order AT_DESTINATION chỉ sau khi toàn bộ kiện UNLOADED | AT_DESTINATION |
-| REG-TRP-14 | MISSING/DAMAGED tạo Incident và giữ Order | Incident OPEN; Order INCIDENT_HOLD |
-| REG-TRP-15 | Chỉ giải phóng Order khi Incident cuối được xử lý | RESUME hoặc RETURN |
-| REG-TRP-16 | Chưa xử lý hết incident thì không COMPLETED | TRIP_HAS_OPEN_INCIDENTS |
-| REG-TRP-17 | Quyền theo role được kiểm tra ở backend | 403 với role không hợp lệ |
-| REG-TRP-18 | Idempotency cho POST tạo Trip/thêm Manifest | Replay không tạo trùng |
+| REG-TRP-01 | Tạo Trip với route, vehicle, driver hợp lệ | HTTP 201; PLANNED; TripStatusHistory |
+| REG-TRP-02 | Tạo Trip trùng code | 409 DUPLICATE |
+| REG-TRP-03 | plannedArrivalAt <= plannedDepartureAt | 400 VALIDATION_ERROR |
+| REG-TRP-04 | Xe hoặc tài xế trùng lịch active | 409 TRIP_ASSIGNMENT_CONFLICT |
+| REG-TRP-05 | Xe MAINTENANCE | 409 VEHICLE_UNAVAILABLE |
+| REG-TRP-06 | Thêm Order RECEIVED đúng tuyến vào Trip PLANNED/BOARDING | Manifest được tạo/mở; Order WAITING_FOR_DISPATCH |
+| REG-TRP-07 | Số ManifestItem bằng số Package | addedCount = packageCount; mỗi Package có một dòng |
+| REG-TRP-08 | Order sai tuyến/không đủ điều kiện/chưa có đủ Package | ROUTE_MISMATCH / ORDER_NOT_READY_FOR_DISPATCH / PACKAGE_RECORDS_INCOMPLETE |
+| REG-TRP-09 | Package đã nằm trên Trip active khác | 409 PACKAGE_ASSIGNED_TO_ACTIVE_TRIP |
+| REG-TRP-10 | Replay Idempotency-Key cùng payload và cùng key khác payload | Replay không tạo trùng; payload khác trả 409 IDEMPOTENCY_KEY_REUSED |
+| REG-TRP-11 | STAFF xếp PENDING_LOAD → LOADED khi Trip PLANNED/BOARDING | HTTP 200; loadedAt/scannedAt được ghi |
+| REG-TRP-12 | Xem Manifest sau khi xếp kiện | loadedItems/totalItems phản ánh đúng tiến độ |
+| REG-TRP-13 | Transition item không hợp lệ | 409 INVALID_MANIFEST_ITEM_TRANSITION |
+| REG-TRP-14 | DISPATCHED khi thiếu Manifest hoặc còn item chưa LOADED | 409 MANIFEST_REQUIRED / MANIFEST_NOT_READY |
+| REG-TRP-15 | Trip IN_TRANSIT | Mọi Order trong Manifest chuyển IN_TRANSIT và có history |
+| REG-TRP-16 | UNLOADED khi Trip chưa ARRIVED | 409 TRIP_NOT_ARRIVED |
+| REG-TRP-17 | Dỡ từng kiện tại ARRIVED | Khi kiện cuối của Order được UNLOADED, Order AT_DESTINATION |
+| REG-TRP-18 | MISSING từ PENDING_LOAD và DAMAGED từ LOADED | Tạo Incident LOST_PACKAGE/DAMAGED_PACKAGE OPEN; Order INCIDENT_HOLD |
+| REG-TRP-19 | Manager notification sau MISSING/DAMAGED | MANAGER nhận Notification type INCIDENT, resourceType incident, liên kết đúng Order/Incident |
+| REG-TRP-20 | Incident cuối cùng được RESOLVED/CLOSED mà không chọn orderResolution | 400 VALIDATION_ERROR; Order vẫn INCIDENT_HOLD |
+| REG-TRP-21 | Còn Incident OPEN/IN_PROGRESS khác của cùng Order | Giải quyết một Incident chưa giải phóng Order khỏi INCIDENT_HOLD |
+| REG-TRP-22 | Incident cuối cùng chọn RESUME hoặc RETURN | Order khôi phục trạng thái cũ hoặc chuyển RETURNING |
+| REG-TRP-23 | COMPLETED khi item chưa dỡ/ghi nhận thiếu-hỏng hoặc còn Incident mở | 409 MANIFEST_NOT_COMPLETED / TRIP_HAS_OPEN_INCIDENTS |
+| REG-TRP-24 | Quyền theo role và Driver được phân công | 403 khi role/assignment không hợp lệ |
+| REG-TRP-25 | Happy path Trip/Manifest end-to-end | PLANNED → BOARDING → DISPATCHED → IN_TRANSIT → ARRIVED → COMPLETED |
 
-**Quy tắc retest:** ghi build SHA, người chạy, thời gian, kết quả, bug ID và evidence. Chỉ chuyển case sang Pass khi chạy lại trên build đã sửa và xác minh actual response/data; nếu lỗi tái hiện thì mở lại bug.
+**Quy tắc retest:** ghi build SHA, người chạy, thời điểm, trạng thái, Bug ID và evidence. Chỉ chuyển case sang Pass sau khi chạy lại trên build đã sửa và xác minh actual response/dữ liệu; nếu còn tái hiện, mở lại bug.
