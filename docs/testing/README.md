@@ -1,31 +1,42 @@
-# Integration test workspace
+# Integration test workspace – Linh
 
-Phần test của Linh:
-- TRP: chuyến xe, phiếu kê, xếp/dỡ kiện – US-21–26.
-- API Integration: kiểm tra kết quả cho đủ 70 request trong Postman collection, chạy Newman và xuất báo cáo.
+Phần kiểm thử của Linh:
+- **TRP US-21–26:** Trip, Manifest, xếp/dỡ kiện, MISSING/DAMAGED.
+- **API Integration:** assertion cho 70 request Postman gốc, chạy Newman và xuất báo cáo.
+- **US-26 supplement:** collection riêng xác minh Incident tự tạo, Order INCIDENT_HOLD và Manager notification.
 
-Files:
-- `linh-test-plan.md`: test plan + test case chi tiết US-21–26.
-- `linh-regression-checklist.md`: checklist regression sau khi sửa bug.
-- `package.json`, `run-newman.ps1`: runner Newman local.
-- `artifacts/`: báo cáo sinh khi chạy, bị gitignore để không commit raw headers/body.
+## Files
 
-## Điều kiện trước khi chạy
+- `linh-test-plan.md`: test plan bám Product Backlog E5/PB-09/PB-10, test case US-21–26.
+- `linh-regression-checklist.md`: regression checklist sau khi sửa bug.
+- `../postman/express-delivery-api.postman_collection.json`: collection API gốc, giữ nguyên 70 request.
+- `../postman/linh-trp-us26.postman_collection.json`: 16 request bổ sung cho US-26, không gộp vào con số 70.
+- `../postman/local-backend-integration.postman_environment.json`: environment backend local.
+- `package.json`, `run-newman.ps1`: Newman runner.
+- `artifacts/`: report sinh khi chạy; file raw bị gitignore để tránh commit header/body nhạy cảm.
+
+## Điều kiện và cách chạy
 
 1. Mở Docker Desktop.
-2. Trong `backend/`: `docker compose up -d`.
-3. Cài dependencies backend: `npm install`.
-4. Copy `.env.example` thành `.env`, giữ `DATABASE_URL` local ở cổng 5433.
-5. Chạy `npm run db:deploy`, `npm run db:seed`.
-6. Chạy `npm run start:dev`; kiểm tra Swagger ở `http://localhost:3000/api/docs`.
-7. Từ `docs/testing/`, chạy `npm install`, sau đó `npm run test:local`.
+2. Trong `backend/`, chạy `docker compose up -d`.
+3. Chạy `npm install`; copy `.env.example` thành `.env`, dùng DATABASE_URL local cổng 5433.
+4. Chạy `npm run db:deploy` và `npm run db:seed`.
+5. Chạy `npm run start:dev`; kiểm tra Swagger `http://localhost:3000/api/docs`.
+6. Từ thư mục gốc repository:
 
-Runner thực hiện login role seed CUSTOMER/STAFF/MANAGER/ADMIN; access token chỉ được truyền qua command arguments ở runtime, không ghi vào JSON environment.
+```powershell
+cd docs/testing
+npm install
+npm run test:local
+```
 
-## Chú ý
+Runner đăng nhập CUSTOMER/STAFF/MANAGER/ADMIN từ seed và truyền access token vào Newman ở runtime; không ghi token vào file JSON. Runner chạy tuần tự collection 70 request trước, sau đó collection US-26.
 
-- Không chạy collection tích hợp nghiệp vụ trên Prism mock. Prism chỉ kiểm tra cấu trúc contract.
-- Chạy theo thứ tự tuần tự trên một DB sạch/seed; các thao tác ghi sẽ thay đổi trạng thái và một số request có chủ ý tạo negative result.
-- API không trả OTP. Local backend ghi mã OTP ở log; kiểm thử OTP đúng phải nhập mã đang hiệu lực bằng thao tác supervised, không hardcode OTP vào collection.
-- Không đưa access token, refresh token, mật khẩu, OTP hoặc dữ liệu cá nhân vào evidence/report đã commit.
-- Không đánh dấu bất kỳ test nào Pass trước khi có kết quả Newman hoặc evidence kiểm thử thực tế.
+## Lưu ý về test
+
+- Không chạy API integration trên Prism mock. Prism chỉ xác thực schema/contract, không thực thi transaction hay trạng thái nghiệp vụ.
+- Không chạy hai suite song song trên cùng DB.
+- US-26 supplementary suite hủy Trip test ở bước cuối để giải phóng xe/tài xế, nhưng giữ Order/Incident test data để truy vết.
+- OTP không được trả trong response API. Local backend log OTP; trường hợp OTP đúng cần kiểm tra có giám sát, không hardcode OTP vào collection.
+- Không đưa access token, refresh token, mật khẩu, OTP hoặc PII không cần thiết vào evidence/report đã commit.
+- Mọi case khởi tạo ở Not Run; chỉ cập nhật Pass sau khi có Newman result hoặc evidence thực tế.
