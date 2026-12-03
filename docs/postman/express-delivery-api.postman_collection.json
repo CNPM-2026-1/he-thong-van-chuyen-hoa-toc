@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "063f96f3-a9f2-4097-b188-bf92f568ac41",
     "name": "He thong van chuyen hoa toc - API",
-    "description": "Collection dùng chung cho Sprint 1 và các sprint nghiệp vụ tiếp theo. Chọn environment Local - Prism Mock hoặc Server - Staging. Request body dùng dữ liệu giả, chỉnh ID theo dữ liệu môi trường khi cần.",
+    "description": "70 API requests, ready for Local - Backend Integration (seeded NestJS/PostgreSQL). Assertions cover expected HTTP code, response time, JSON/error envelope and key business fields. TRP happy path automatically tests trip, manifest, loading, dispatch, transit, arrival, unloading and completion. Delivery OTP is never exposed: default run verifies invalid OTP handling; valid OTP is a supervised manual case. US-26 MISSING/DAMAGED cases are documented in docs/testing/linh-test-plan.md.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -76,7 +76,25 @@
               "type": "noauth"
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-001\";",
+                  "const EXPECTED_STATUS=409;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | standard error envelope\",function(){pm.expect(body.code).to.be.a(\"string\");pm.expect(body.message).to.be.a(\"string\");});",
+                  "pm.test(CASE_ID+\" | expected error code\",function(){pm.expect(body.code).to.eql(\"DUPLICATE\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Đăng nhập",
@@ -123,12 +141,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 200) {",
-                  "  const body = pm.response.json();",
-                  "  if (body.accessToken) pm.environment.set(\"accessToken\", body.accessToken);",
-                  "  if (body.refreshToken) pm.environment.set(\"refreshToken\", body.refreshToken);",
-                  "  if (body.user && body.user.id) pm.environment.set(\"userId\", body.user.id);",
-                  "}"
+                  "pm.test(\"AUTH-02 | CUSTOMER login\",function(){pm.response.to.have.status(200);const b=pm.response.json();pm.expect(b.user.role).to.eql(\"CUSTOMER\");pm.expect(b.accessToken).to.be.a(\"string\");pm.expect(b.refreshToken).to.be.a(\"string\");pm.environment.set(\"customerAccessToken\",b.accessToken);pm.environment.set(\"customerRefreshToken\",b.refreshToken);pm.environment.set(\"requestAccessToken\",b.accessToken);pm.environment.set(\"userId\",b.user.id);});",
+                  "const CASE_ID=\"API-002\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.environment.set(\"customerAccessToken\",body.accessToken);pm.environment.set(\"customerRefreshToken\",body.refreshToken);pm.environment.set(\"requestAccessToken\",body.accessToken);pm.environment.set(\"userId\",body.user.id);pm.test(CASE_ID+\" | customer role\",function(){pm.expect(body.user.role).to.eql(\"CUSTOMER\");});"
                 ]
               }
             }
@@ -161,7 +181,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "raw": "{\n  \"refreshToken\": \"{{customerRefreshToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -179,11 +199,13 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (pm.response.code === 200) {",
-                  "  const body = pm.response.json();",
-                  "  if (body.accessToken) pm.environment.set(\"accessToken\", body.accessToken);",
-                  "  if (body.refreshToken) pm.environment.set(\"refreshToken\", body.refreshToken);",
-                  "}"
+                  "pm.test(\"AUTH-03 | refresh rotates tokens\",function(){pm.response.to.have.status(200);const b=pm.response.json();pm.expect(b.accessToken).to.be.a(\"string\");pm.expect(b.refreshToken).to.be.a(\"string\");pm.environment.set(\"customerAccessToken\",b.accessToken);pm.environment.set(\"customerRefreshToken\",b.refreshToken);});",
+                  "const CASE_ID=\"API-003\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
                 ]
               }
             }
@@ -221,7 +243,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+              "raw": "{\n  \"refreshToken\": \"{{customerRefreshToken}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -233,13 +255,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{customerAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-004\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Lấy thông tin tài khoản hiện tại",
@@ -267,13 +305,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{customerAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-005\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -315,13 +369,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-006\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Tạo tài khoản nhân viên/tài xế",
@@ -354,7 +425,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Tran Thi B\",\n  \"email\": \"staff@example.com\",\n  \"phone\": \"0900000002\",\n  \"password\": \"Password123!\",\n  \"role\": \"STAFF\"\n}",
+              "raw": "{\n  \"fullName\": \"Linh Integration Driver\",\n  \"email\": \"{{uniqueEmail}}\",\n  \"phone\": \"{{uniquePhone}}\",\n  \"password\": \"Password123!\",\n  \"role\": \"DRIVER\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -366,13 +437,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-007\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "if(body&&body.id)pm.environment.set(\"userId\",body.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Chi tiết tài khoản",
@@ -405,13 +493,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-008\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Cập nhật tài khoản",
@@ -445,7 +549,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"fullName\": \"Tran Thi B\",\n  \"phone\": \"0900000002\"\n}",
+              "raw": "{\n  \"fullName\": \"Linh Integration Driver Updated\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -457,52 +561,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
-        },
-        {
-          "name": "Xóa mềm tài khoản",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-009\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
               }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users",
-                ":userId"
-              ],
-              "variable": [
-                {
-                  "key": "userId",
-                  "value": "11111111-1111-4111-8111-111111111111"
-                }
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{accessToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          },
-          "response": []
+          ]
         },
         {
           "name": "Khóa/mở khóa tài khoản",
@@ -549,13 +630,31 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-010\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | lock account\",function(){pm.expect(body.status).to.eql(\"LOCKED\");});",
+                  "const b=pm.environment.get(\"baseUrl\"),uid=pm.environment.get(\"userId\"),t=pm.environment.get(\"requestAccessToken\");pm.sendRequest({url:`${b}/users/${uid}/status`,method:\"PATCH\",header:{\"Authorization\":\"Bearer \"+t,\"Content-Type\":\"application/json\"},body:{mode:\"raw\",raw:JSON.stringify({status:\"ACTIVE\"})}},(err,res)=>{pm.test(\"USR-RESTORE | test driver account ACTIVE\",function(){pm.expect(err).to.equal(null);pm.expect(res.code).to.eql(200);pm.expect(res.json().status).to.eql(\"ACTIVE\");});});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -593,17 +692,27 @@
               ]
             },
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{accessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-011\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Tạo bến",
@@ -636,7 +745,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"HN-01\",\n  \"name\": \"Ben xe Ha Noi\",\n  \"type\": \"BUS_STATION\",\n  \"address\": \"Ben xe My Dinh, Ha Noi\",\n  \"province\": \"Ha Noi\",\n  \"latitude\": 21.0285,\n  \"longitude\": 105.8542,\n  \"isActive\": true\n}",
+              "raw": "{\n  \"code\": \"{{testStationCode}}\",\n  \"name\": \"Ben kiem thu Linh\",\n  \"type\": \"BUS_STATION\",\n  \"address\": \"Dia chi kiem thu, Ha Noi\",\n  \"province\": \"Ha Noi\",\n  \"latitude\": 21.0285,\n  \"longitude\": 105.8542,\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -648,13 +757,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-012\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "if(body&&body.id)pm.environment.set(\"stationId\",body.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Chi tiết bến",
@@ -683,17 +809,26 @@
               ]
             },
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{accessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-013\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Cập nhật bến",
@@ -730,13 +865,38 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ben kiem thu Linh da cap nhat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-014\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Xóa mềm bến",
@@ -769,13 +929,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-015\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -813,17 +989,27 @@
               ]
             },
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{accessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-016\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Tạo tuyến",
@@ -856,7 +1042,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"HN-HCM\",\n  \"name\": \"Ha Noi - TP Ho Chi Minh\",\n  \"originStationId\": \"22222222-2222-4222-8222-222222222222\",\n  \"destinationStationId\": \"44444444-4444-4444-8444-444444444444\",\n  \"distanceKm\": 1700,\n  \"estimatedDurationMinutes\": 1800,\n  \"isActive\": true\n}",
+              "raw": "{\n  \"code\": \"{{testRouteCode}}\",\n  \"name\": \"Tuyen kiem thu Linh\",\n  \"originStationId\": \"22222222-2222-4222-8222-222222222222\",\n  \"destinationStationId\": \"23232323-2323-4232-8232-232323232323\",\n  \"distanceKm\": 125,\n  \"estimatedDurationMinutes\": 160,\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -868,13 +1054,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-017\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "if(body&&body.id)pm.environment.set(\"routeId\",body.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Chi tiết tuyến",
@@ -903,17 +1106,26 @@
               ]
             },
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{accessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-018\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Cập nhật tuyến",
@@ -950,13 +1162,38 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tuyen kiem thu Linh da cap nhat\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-019\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Xóa mềm tuyến",
@@ -989,13 +1226,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-020\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1037,13 +1290,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-021\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Tạo xe",
@@ -1076,7 +1346,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"plateNumber\": \"29H-12345\",\n  \"vehicleType\": \"TRUCK\",\n  \"capacityKg\": 5000,\n  \"capacityVolumeM3\": 25,\n  \"status\": \"AVAILABLE\",\n  \"isActive\": true\n}",
+              "raw": "{\n  \"plateNumber\": \"{{testPlate}}\",\n  \"vehicleType\": \"TRUCK\",\n  \"capacityKg\": 4800,\n  \"capacityVolumeM3\": 24,\n  \"status\": \"AVAILABLE\",\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1088,13 +1358,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-022\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "if(body&&body.id)pm.environment.set(\"vehicleId\",body.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Chi tiết xe",
@@ -1127,13 +1414,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-023\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Cập nhật xe",
@@ -1170,13 +1473,38 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"capacityKg\": 4600\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-024\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Xóa mềm xe",
@@ -1209,13 +1537,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-025\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1257,13 +1601,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-026\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Tạo tài xế",
@@ -1296,7 +1657,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"77777777-7777-4777-8777-777777777777\",\n  \"licenseNumber\": \"B2-123456\",\n  \"defaultVehicleId\": \"55555555-5555-4555-8555-555555555555\",\n  \"isActive\": true\n}",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"licenseNumber\": \"{{testLicense}}\",\n  \"licenseClass\": \"B2\",\n  \"defaultVehicleId\": \"55555555-5555-4555-8555-555555555555\",\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1308,13 +1669,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-027\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "if(body&&body.id)pm.environment.set(\"driverId\",body.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Chi tiết tài xế",
@@ -1347,13 +1725,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-028\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Cập nhật tài xế",
@@ -1390,13 +1784,38 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"licenseClass\": \"C\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-029\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Xóa mềm tài xế",
@@ -1429,13 +1848,84 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-030\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xóa mềm tài khoản",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":userId"
+              ],
+              "variable": [
+                {
+                  "key": "userId",
+                  "value": "11111111-1111-4111-8111-111111111111"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-031\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1477,13 +1967,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-032\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Tạo bảng giá",
@@ -1516,7 +2023,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"routeId\": \"33333333-3333-4333-8333-333333333333\",\n  \"baseFeeVnd\": 30000,\n  \"pricePerKgVnd\": 12000,\n  \"expressMultiplier\": 1.5,\n  \"codFeeVnd\": 10000,\n  \"effectiveFrom\": \"2026-11-01T00:00:00Z\",\n  \"isActive\": true\n}",
+              "raw": "{\n  \"routeId\": \"33333333-3333-4333-8333-333333333333\",\n  \"baseFeeVnd\": 31000,\n  \"pricePerKgVnd\": 12500,\n  \"expressMultiplier\": 1.5,\n  \"codFeeVnd\": 10000,\n  \"effectiveFrom\": \"{{priceEffectiveFrom}}\",\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1528,13 +2035,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-033\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "if(body&&body.id)pm.environment.set(\"priceRuleId\",body.id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Chi tiết bảng giá",
@@ -1567,13 +2091,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-034\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Cập nhật bảng giá",
@@ -1610,13 +2150,38 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pricePerKgVnd\": 13000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-035\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Xóa mềm bảng giá",
@@ -1649,13 +2214,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-036\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1700,7 +2281,23 @@
               "type": "noauth"
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-037\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -1742,13 +2339,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-038\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Tạo đơn hàng",
@@ -1781,7 +2395,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"recipientName\": \"Tran Thi D\",\n  \"recipientPhone\": \"0900000004\",\n  \"originStationId\": \"22222222-2222-4222-8222-222222222222\",\n  \"destinationStationId\": \"44444444-4444-4444-8444-444444444444\",\n  \"description\": \"Tai nghe khong day\",\n  \"packageCount\": 1,\n  \"weightGrams\": 2000,\n  \"serviceLevel\": \"EXPRESS\",\n  \"codAmountVnd\": 500000\n}",
+              "raw": "{\n  \"recipientName\": \"Tran Thi D\",\n  \"recipientPhone\": \"0900000004\",\n  \"originStationId\": \"22222222-2222-4222-8222-222222222222\",\n  \"destinationStationId\": \"44444444-4444-4444-8444-444444444444\",\n  \"description\": \"Don hang kiem thu TRP\",\n  \"packageCount\": 1,\n  \"weightGrams\": 2000,\n  \"serviceLevel\": \"EXPRESS\",\n  \"codAmountVnd\": 500000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1793,13 +2407,31 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-039\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "if(body&&body.id)pm.environment.set(\"orderId\",body.id);",
+                  "pm.environment.set(\"trackingCode\",body.trackingCode);pm.test(CASE_ID+\" | PENDING_RECEIPT\",function(){pm.expect(body.status).to.eql(\"PENDING_RECEIPT\");pm.expect(body.packageCount).to.eql(1);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Chi tiết đơn hàng",
@@ -1832,13 +2464,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-040\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Xác nhận tiếp nhận đơn tại quầy",
@@ -1878,7 +2526,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"actualWeightGrams\": 2050,\n  \"receivedAtStationId\": \"22222222-2222-4222-8222-222222222222\",\n  \"note\": \"Kien nguyen ven\"\n}",
+              "raw": "{\n  \"actualWeightGrams\": 2050,\n  \"receivedAtStationId\": \"22222222-2222-4222-8222-222222222222\",\n  \"note\": \"TRP integration test - received\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1890,13 +2538,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-041\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | RECEIVED after counter receipt\",function(){pm.expect(body.status).to.eql(\"RECEIVED\");pm.expect(body.weightGrams).to.eql(2050);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Hủy đơn",
@@ -1948,71 +2613,31 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
-        },
-        {
-          "name": "Bắt đầu hoàn hàng",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}",
-                "type": "text"
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-042\";",
+                  "const EXPECTED_STATUS=409;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | standard error envelope\",function(){pm.expect(body.code).to.be.a(\"string\");pm.expect(body.message).to.be.a(\"string\");});",
+                  "pm.test(CASE_ID+\" | expected error code\",function(){pm.expect(body.code).to.eql(\"ORDER_NOT_CANCELLABLE\");});"
+                ]
               }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/orders/{{orderId}}/return",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders",
-                ":orderId",
-                "return"
-              ],
-              "variable": [
-                {
-                  "key": "orderId",
-                  "value": "99999999-9999-4999-8999-999999999999"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"reason\": \"Manager approved return to sender\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{accessToken}}",
-                  "type": "string"
-                }
-              ]
             }
-          },
-          "response": []
+          ]
         }
       ]
     },
@@ -2051,13 +2676,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-043\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Tra cứu công khai theo mã vận đơn",
@@ -2068,17 +2709,35 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/public/tracking/HT202611110001",
+              "raw": "{{baseUrl}}/public/tracking/{{trackingCode}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "public",
                 "tracking",
-                "HT202611110001"
-              ]
+                "{{trackingCode}}"
+              ],
+              "query": [],
+              "variable": []
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-044\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2120,13 +2779,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-045\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Tạo chuyến xe",
@@ -2159,7 +2835,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"TRIP-HN-HCM-001\",\n  \"routeId\": \"33333333-3333-4333-8333-333333333333\",\n  \"vehicleId\": \"55555555-5555-4555-8555-555555555555\",\n  \"driverId\": \"66666666-6666-4666-8666-666666666666\",\n  \"plannedDepartureAt\": \"2026-11-12T08:00:00Z\",\n  \"plannedArrivalAt\": \"2026-11-13T08:00:00Z\"\n}",
+              "raw": "{\n  \"code\": \"{{tripCode}}\",\n  \"routeId\": \"33333333-3333-4333-8333-333333333333\",\n  \"vehicleId\": \"55555555-5555-4555-8555-555555555555\",\n  \"driverId\": \"66666666-6666-4666-8666-666666666666\",\n  \"plannedDepartureAt\": \"{{plannedDepartureAt}}\",\n  \"plannedArrivalAt\": \"{{plannedArrivalAt}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2171,13 +2847,31 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-046\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "if(body&&body.id)pm.environment.set(\"tripId\",body.id);",
+                  "pm.test(CASE_ID+\" | trip starts PLANNED\",function(){pm.expect(body.status).to.eql(\"PLANNED\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Chi tiết chuyến xe",
@@ -2210,13 +2904,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-047\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Cập nhật trạng thái chuyến",
@@ -2251,7 +2961,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"IN_TRANSIT\",\n  \"note\": \"Xe da xuat ben\"\n}",
+              "raw": "{\n  \"status\": \"BOARDING\",\n  \"note\": \"Bắt đầu xếp hàng - TRP integration test\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2263,13 +2973,40 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-048\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | trip enters BOARDING\",function(){pm.expect(body.status).to.eql(\"BOARDING\");});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b=pm.environment.get(\"baseUrl\"),id=pm.environment.get(\"tripId\"),t=pm.environment.get(\"requestAccessToken\");",
+                  "pm.sendRequest({url:`${b}/trips/${id}/status`,method:\"PATCH\",header:{\"Authorization\":\"Bearer \"+t,\"Content-Type\":\"application/json\"},body:{mode:\"raw\",raw:JSON.stringify({status:\"DISPATCHED\"})}},(err,res)=>{pm.test(\"TRP-US24-NEG-01 | dispatch blocked before manifest\",function(){pm.expect(err).to.equal(null);pm.expect(res.code).to.eql(409);pm.expect(res.json().code).to.eql(\"MANIFEST_REQUIRED\");});});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2308,13 +3045,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-049\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | manifest response structure\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.totalItems).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Thêm đơn vào manifest",
@@ -2355,7 +3109,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"orderId\": \"99999999-9999-4999-8999-999999999999\"\n}",
+              "raw": "{\n  \"orderId\": \"{{orderId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2367,13 +3121,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-050\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | one manifest item per package\",function(){pm.expect(body.addedCount).to.eql(1);pm.expect(body.items).to.have.length(1);pm.expect(body.items[0].packageId).to.be.a(\"string\");pm.expect(body.items[0].packageCode).to.be.a(\"string\");});if(body.items&&body.items[0])pm.environment.set(\"itemId\",body.items[0].id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Cập nhật trạng thái kiện trong manifest",
@@ -2408,7 +3179,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"LOADED\",\n  \"note\": \"Da quet QR\"\n}",
+              "raw": "{\n  \"status\": \"LOADED\",\n  \"note\": \"Xác nhận xếp kiện - TRP integration test\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2420,128 +3191,40 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-051\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | item loaded\",function(){pm.expect(body.status).to.eql(\"LOADED\");});",
+                  "const base=pm.environment.get(\"baseUrl\"),token=pm.environment.get(\"requestAccessToken\"),tripId=pm.environment.get(\"tripId\"),itemId=pm.environment.get(\"itemId\"),orderId=pm.environment.get(\"orderId\");",
+                  "function callApi(method,path,payload,done){pm.sendRequest({url:base+path,method,header:{\"Authorization\":\"Bearer \"+token,\"Content-Type\":\"application/json\",\"Accept\":\"application/json\"},body:payload?{mode:\"raw\",raw:JSON.stringify(payload)}:undefined},done);}",
+                  "function moveTrip(status,next){callApi(\"PATCH\",`/trips/${tripId}/status`,{status,note:\"TRP integration test\"},(err,res)=>{pm.test(\"TRP-US24 | \"+status,function(){pm.expect(err).to.equal(null);pm.expect(res.code).to.eql(200);pm.expect(res.json().status).to.eql(status);});if(next)next();});}",
+                  "moveTrip(\"DISPATCHED\",()=>moveTrip(\"IN_TRANSIT\",()=>moveTrip(\"ARRIVED\",()=>{callApi(\"PATCH\",`/manifest/items/${itemId}`,{status:\"UNLOADED\",note:\"TRP-US25 unload after arrival\"},(err,res)=>{pm.test(\"TRP-US25 | unload after ARRIVED\",function(){pm.expect(err).to.equal(null);pm.expect(res.code).to.eql(200);pm.expect(res.json().status).to.eql(\"UNLOADED\");});callApi(\"GET\",`/orders/${orderId}`,null,(e,r)=>{pm.test(\"TRP-US25 | order becomes AT_DESTINATION after all packages unload\",function(){pm.expect(e).to.equal(null);pm.expect(r.code).to.eql(200);pm.expect(r.json().status).to.eql(\"AT_DESTINATION\");});moveTrip(\"COMPLETED\",()=>console.log(\"TRP-US21..25 complete\"));});});})));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
       "name": "Delivery",
       "item": [
-        {
-          "name": "Yêu cầu gửi OTP cho người nhận",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/orders/{{orderId}}/delivery/otp",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders",
-                ":orderId",
-                "delivery",
-                "otp"
-              ],
-              "variable": [
-                {
-                  "key": "orderId",
-                  "value": "99999999-9999-4999-8999-999999999999"
-                }
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{accessToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Xác nhận giao hàng bằng OTP",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/orders/{{orderId}}/delivery/confirm",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders",
-                ":orderId",
-                "delivery",
-                "confirm"
-              ],
-              "variable": [
-                {
-                  "key": "orderId",
-                  "value": "99999999-9999-4999-8999-999999999999"
-                }
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"otp\": \"123456\",\n  \"photoObjectKeys\": [\n    \"delivery-proof/2026/11/image-001.jpg\"\n  ],\n  \"recipientName\": \"Tran Thi D\",\n  \"codCollectedVnd\": 500000\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{accessToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
         {
           "name": "Bắt đầu giao hàng",
           "request": {
@@ -2584,13 +3267,174 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-052\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | delivery starts\",function(){pm.expect(body.status).to.eql(\"OUT_FOR_DELIVERY\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Yêu cầu gửi OTP cho người nhận",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/delivery/otp",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":orderId",
+                "delivery",
+                "otp"
+              ],
+              "variable": [
+                {
+                  "key": "orderId",
+                  "value": "99999999-9999-4999-8999-999999999999"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-053\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | OTP metadata without OTP disclosure\",function(){pm.expect(body.sentAt).to.be.a(\"string\");pm.expect(body.expiresAt).to.be.a(\"string\");pm.expect(body).not.to.have.property(\"otp\");pm.expect(body).not.to.have.property(\"code\");});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xác nhận giao hàng bằng OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/delivery/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":orderId",
+                "delivery",
+                "confirm"
+              ],
+              "variable": [
+                {
+                  "key": "orderId",
+                  "value": "99999999-9999-4999-8999-999999999999"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"otp\": \"000000\",\n  \"recipientName\": \"Tran Thi D\",\n  \"codCollectedVnd\": 500000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-054\";",
+                  "const EXPECTED_STATUS=400;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | standard error envelope\",function(){pm.expect(body.code).to.be.a(\"string\");pm.expect(body.message).to.be.a(\"string\");});",
+                  "pm.test(CASE_ID+\" | expected error code\",function(){pm.expect(body.code).to.eql(\"INVALID_OTP\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Ghi nhận giao hàng thất bại",
@@ -2631,7 +3475,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"reasonCode\": \"RECIPIENT_ABSENT\",\n  \"note\": \"Khong lien lac duoc nguoi nhan\"\n}",
+              "raw": "{\n  \"reasonCode\": \"RECIPIENT_ABSENT\",\n  \"note\": \"Người nhận chưa đến nhận tại quầy\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2643,13 +3487,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-055\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | failed delivery attempt saved\",function(){pm.expect(body.status).to.eql(\"FAILED\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Duyệt giao lại đơn giao thất bại",
@@ -2690,7 +3551,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"note\": \"Người nhận hẹn giao lại vào buổi chiều\"\n}",
+              "raw": "{\n  \"note\": \"Người nhận hẹn thời gian khác; kiểm thử nhánh giao lại\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2702,13 +3563,106 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-056\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | manager retry\",function(){pm.expect(body.status).to.eql(\"OUT_FOR_DELIVERY\");});",
+                  "const b=pm.environment.get(\"baseUrl\"),oid=pm.environment.get(\"orderId\"),t=pm.environment.get(\"requestAccessToken\");pm.sendRequest({url:`${b}/orders/${oid}/delivery/failed`,method:\"POST\",header:{\"Authorization\":\"Bearer \"+t,\"Content-Type\":\"application/json\",\"Idempotency-Key\":pm.variables.replaceIn(\"{{$guid}}\")},body:{mode:\"raw\",raw:JSON.stringify({reasonCode:\"OTHER\",note:\"Second failed attempt for return branch\"})}},(err,res)=>{pm.test(\"TRP-RETURN | second failed attempt\",function(){pm.expect(err).to.equal(null);pm.expect(res.code).to.eql(200);pm.expect(res.json().status).to.eql(\"FAILED\");});});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bắt đầu hoàn hàng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/return",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":orderId",
+                "return"
+              ],
+              "variable": [
+                {
+                  "key": "orderId",
+                  "value": "99999999-9999-4999-8999-999999999999"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Người nhận tiếp tục không đến lấy hàng\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{requestAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-057\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | order becomes RETURNING\",function(){pm.expect(body.status).to.eql(\"RETURNING\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Xác nhận đơn đã hoàn về bến gửi",
@@ -2749,7 +3703,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"confirmationNote\": \"Người gửi đã nhận lại kiện hàng tại bến gửi\"\n}",
+              "raw": "{\n  \"confirmationNote\": \"Xác nhận hoàn hàng về bến gửi trong kiểm thử\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2761,13 +3715,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-058\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | order becomes RETURNED\",function(){pm.expect(body.status).to.eql(\"RETURNED\");});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2810,13 +3781,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-059\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Tạo phiếu đối soát COD",
@@ -2850,7 +3838,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tripId\": \"aaaaaaaa-1111-4111-8111-111111111111\",\n  \"transactionIds\": [\n    \"dddddddd-1111-4111-8111-111111111111\"\n  ],\n  \"countedAmountVnd\": 500000,\n  \"note\": \"Ban giao COD cuoi chuyen\"\n}",
+              "raw": "{\n  \"tripId\": \"{{tripId}}\",\n  \"transactionIds\": [\n    \"dddddddd-1111-4111-8111-111111111111\"\n  ],\n  \"countedAmountVnd\": 500000,\n  \"note\": \"Negative test: transaction không tồn tại\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2862,13 +3850,31 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-060\";",
+                  "const EXPECTED_STATUS=409;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | standard error envelope\",function(){pm.expect(body.code).to.be.a(\"string\");pm.expect(body.message).to.be.a(\"string\");});",
+                  "pm.test(CASE_ID+\" | expected error code\",function(){pm.expect(body.code).to.eql(\"COD_TRANSACTION_NOT_RECONCILABLE\");});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2910,13 +3916,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-061\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Báo sự cố",
@@ -2949,7 +3972,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"type\": \"DAMAGED_PACKAGE\",\n  \"severity\": \"MEDIUM\",\n  \"orderId\": \"99999999-9999-4999-8999-999999999999\",\n  \"tripId\": \"aaaaaaaa-1111-4111-8111-111111111111\",\n  \"description\": \"Bao bi bi rach\",\n  \"photoObjectKeys\": []\n}",
+              "raw": "{\n  \"type\": \"OTHER\",\n  \"severity\": \"LOW\",\n  \"tripId\": \"{{tripId}}\",\n  \"description\": \"Sự cố kiểm thử gắn chuyến (không gắn đơn)\",\n  \"photoObjectKeys\": []\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2961,13 +3984,31 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-062\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "if(body&&body.id)pm.environment.set(\"incidentId\",body.id);",
+                  "pm.test(CASE_ID+\" | incident linked to trip\",function(){pm.expect(body.status).to.eql(\"OPEN\");pm.expect(body.tripId).to.eql(pm.environment.get(\"tripId\"));});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Chi tiết sự cố",
@@ -3000,13 +4041,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-063\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Cập nhật/xử lý sự cố",
@@ -3040,7 +4097,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"status\": \"RESOLVED\",\n  \"resolution\": \"Da dong goi lai\"\n}",
+              "raw": "{\n  \"status\": \"RESOLVED\",\n  \"resolution\": \"Đã kiểm tra và đóng sự cố test\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3052,13 +4109,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-064\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | incident resolved\",function(){pm.expect(body.status).to.eql(\"RESOLVED\");});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -3101,13 +4175,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-065\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | overview KPIs\",function(){[\"totalOrders\",\"ordersInTransit\",\"deliveredOrders\",\"returnedOrders\",\"openIncidents\"].forEach(k=>pm.expect(body).to.have.property(k));});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Thống kê đơn hàng",
@@ -3145,13 +4236,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-066\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Thống kê COD",
@@ -3189,13 +4296,29 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-067\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -3246,13 +4369,30 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-068\";",
+                  "const EXPECTED_STATUS=201;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | presigned upload fields\",function(){pm.expect(body.uploadUrl).to.be.a(\"string\");pm.expect(body.objectKey).to.be.a(\"string\");pm.expect(body.expiresInSeconds).to.be.a(\"number\");});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -3298,13 +4438,31 @@
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-069\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});",
+                  "pm.test(CASE_ID+\" | paginated list envelope\",function(){pm.expect(body.items).to.be.an(\"array\");pm.expect(body.page).to.be.a(\"number\");pm.expect(body.total).to.be.a(\"number\");});",
+                  "if(body.items&&body.items.length)pm.environment.set(\"notificationId\",body.items[0].id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Đánh dấu thông báo đã đọc",
@@ -3323,29 +4481,83 @@
               ],
               "path": [
                 "notifications",
-                ":notificationId"
+                "{{notificationId}}",
+                "read"
               ],
-              "variable": [
-                {
-                  "key": "notificationId",
-                  "value": "eeeeeeee-1111-4111-8111-111111111111"
-                }
-              ]
+              "query": [],
+              "variable": []
             },
             "auth": {
               "type": "bearer",
               "bearer": [
                 {
                   "key": "token",
-                  "value": "{{accessToken}}",
+                  "value": "{{requestAccessToken}}",
                   "type": "string"
                 }
               ]
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const CASE_ID=\"API-070\";",
+                  "const EXPECTED_STATUS=200;",
+                  "pm.test(CASE_ID+\" | expected HTTP \"+EXPECTED_STATUS,function(){pm.response.to.have.status(EXPECTED_STATUS);});",
+                  "pm.test(CASE_ID+\" | response time < 5s\",function(){pm.expect(pm.response.responseTime).to.be.below(5000);});",
+                  "let body=null;if(pm.response.text()){try{body=pm.response.json();}catch(e){}}",
+                  "pm.test(CASE_ID+\" | valid JSON response\",function(){pm.expect(body).to.not.equal(null);});"
+                ]
+              }
+            }
+          ]
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if(!pm.environment.get(\"runId\")){",
+          " const suffix=String(Date.now()).slice(-8);",
+          " const phoneSuffix=String(10000000+(Number(suffix)%89999999)).padStart(8,\"0\");",
+          " const plateSuffix=String(10000+(Number(suffix)%89999)).padStart(5,\"0\");",
+          " pm.environment.set(\"runId\",suffix);",
+          " pm.environment.set(\"uniqueEmail\",`linh-${suffix}@example.com`);",
+          " pm.environment.set(\"uniquePhone\",`08${phoneSuffix}`);",
+          " pm.environment.set(\"testStationCode\",`LN-${suffix}`);",
+          " pm.environment.set(\"testRouteCode\",`LN-${suffix}`);",
+          " pm.environment.set(\"testPlate\",`98A-${plateSuffix.slice(0,3)}.${plateSuffix.slice(3,5)}`);",
+          " pm.environment.set(\"testLicense\",`B2-LINH-${suffix}`);",
+          " pm.environment.set(\"tripCode\",`TRIP-LINH-${suffix}`);",
+          " pm.environment.set(\"plannedDepartureAt\",new Date(Date.now()+86400000).toISOString());",
+          " pm.environment.set(\"plannedArrivalAt\",new Date(Date.now()+172800000).toISOString());",
+          " pm.environment.set(\"priceEffectiveFrom\",new Date(Date.now()-3600000).toISOString());",
+          " pm.environment.set(\"fromDate\",\"2026-12-01\");pm.environment.set(\"toDate\",\"2026-12-31\");",
+          "}",
+          "const u=pm.request.url.toString(),m=pm.request.method.toUpperCase();",
+          "if(!/\\/auth\\/(register|login|refresh|logout|me)(\\?|$)/.test(u)&&pm.request.auth?.type!==\"noauth\"){",
+          " let role=\"MANAGER\";",
+          " if(m===\"POST\"&&/\\/orders$/.test(u))role=\"CUSTOMER\";",
+          " if(/\\/orders\\/[^/]+\\/cancel/.test(u))role=\"CUSTOMER\";",
+          " if(/\\/orders\\/[^/]+\\/receipt/.test(u))role=\"STAFF\";",
+          " if(/\\/orders\\/[^/]+\\/delivery\\//.test(u))role=\"STAFF\";",
+          " if(/\\/delivery\\/retry/.test(u))role=\"MANAGER\";",
+          " if(/\\/notifications/.test(u))role=\"CUSTOMER\";",
+          " const key=`${role.toLowerCase()}AccessToken`,cached=pm.environment.get(key);",
+          " if(cached)pm.environment.set(\"requestAccessToken\",cached);",
+          " else{const creds={CUSTOMER:[\"customer@example.com\",\"Password123!\"],STAFF:[\"staff@example.com\",\"Password123!\"],MANAGER:[\"manager@example.com\",\"Password123!\"],ADMIN:[\"admin@example.com\",\"Password123!\"]}[role];",
+          "  pm.sendRequest({url:`${pm.environment.get(\"baseUrl\")}/auth/login`,method:\"POST\",header:{\"Content-Type\":\"application/json\",\"Accept\":\"application/json\"},body:{mode:\"raw\",raw:JSON.stringify({identifier:creds[0],password:creds[1]})}},(err,res)=>{if(err||res.code!==200){console.error(`Login ${role} failed`,err||res.code);return;}const b=res.json();pm.environment.set(key,b.accessToken);pm.environment.set(`${role.toLowerCase()}RefreshToken`,b.refreshToken);pm.environment.set(\"requestAccessToken\",b.accessToken);});}",
+          "}"
+        ]
+      }
     }
   ]
 }
