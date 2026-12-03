@@ -1,17 +1,16 @@
 # Postman & Newman
 
-## Collection
+## Collections
 
-- Collection: `express-delivery-api.postman_collection.json` — giữ đủ **70 request**.
-- `Local - Prism Mock`: chỉ kiểm tra OpenAPI/schema; Prism trả dữ liệu giả, không thực thi nghiệp vụ, không ghi DB.
-- `Local - Backend Integration`: dùng backend NestJS và PostgreSQL đã migrate + seed, base URL `http://localhost:3000/api/v1`.
+- `express-delivery-api.postman_collection.json`: bộ API gốc **70 request**, giữ nguyên số lượng.
+- `linh-trp-us26.postman_collection.json`: **16 request bổ sung** cho US-26, kiểm tra MISSING/DAMAGED, Incident tự tạo, Order INCIDENT_HOLD và thông báo quản lý.
+- `Local - Backend Integration`: dùng backend NestJS + PostgreSQL đã migrate/seed, base URL `http://localhost:3000/api/v1`.
+- `Local - Prism Mock`: chỉ kiểm tra schema; Prism không thực thi nghiệp vụ hay ghi dữ liệu.
 - `Server - Staging`: chỉ dùng khi nhóm có URL staging thật và tài khoản test riêng.
 
-## Kiểm tra 70 request
+## Chạy Newman
 
-Mỗi request có kiểm tra kết quả (HTTP status mong đợi, response time, JSON và error envelope khi là lỗi). Các request chính còn có assertion nghiệp vụ và lưu các ID trả về để dùng cho các request kế tiếp.
-
-Để chạy test thật trên backend local, dùng PowerShell từ thư mục gốc repository:
+Từ repository root:
 
 ```powershell
 cd docs/testing
@@ -19,21 +18,24 @@ npm install
 npm run test:local
 ```
 
-Script `run-newman.ps1` sẽ:
-1. Kiểm tra backend `/api/v1` đã chạy.
-2. Đăng nhập 4 tài khoản seed CUSTOMER/STAFF/MANAGER/ADMIN để lấy access token; token chỉ truyền vào tiến trình Newman, không ghi vào file environment hay commit.
-3. Chạy collection với `Local - Backend Integration`.
-4. Xuất CLI, JSON, JUnit XML và HTML report vào `docs/testing/artifacts/`.
+Runner tự đăng nhập CUSTOMER/STAFF/MANAGER/ADMIN seed, truyền token vào Newman mà không ghi token vào environment JSON, rồi lần lượt chạy:
+1. Collection 70 request API gốc.
+2. Collection US-26 bổ sung.
 
-Tài khoản seed lấy từ `backend/prisma/seed.ts`; mật khẩu local mặc định `Password123!`. Không dùng tài khoản/mật khẩu mẫu cho server thật.
+Report CLI/JSON/JUnit/HTML được ghi riêng cho từng suite trong `docs/testing/artifacts/`.
 
-## Lưu ý về luồng OTP
+## Assertion và dữ liệu test
 
-API **không trả OTP trong response**. Local development log OTP ở cửa sổ backend theo cấu hình `SmsService`. Newman tự kiểm tra trường hợp OTP sai; để kiểm thử giao hàng thành công bằng OTP đúng, nhân viên test phải đọc OTP từ log backend rồi chạy test case thủ công (xem `linh-test-plan.md`). Không ghi mã OTP thật vào report hoặc evidence đã chia sẻ.
+- Mỗi request kiểm tra expected HTTP status, response time, JSON; response lỗi kiểm tra envelope `{ code, message }`.
+- Collection gốc có assertion cho US-22 (Order WAITING_FOR_DISPATCH), US-23 (Manifest loadedItems/totalItems), US-24 (state transition), US-25 (AT_DESTINATION).
+- Collection US-26 tạo hai Order/Package và một Trip test, đánh dấu một kiện MISSING và một kiện DAMAGED sau khi LOADED; kiểm tra Incident, INCIDENT_HOLD và manager notifications; Trip test được hủy ở bước cuối để cho phép chạy lại.
+- Tài khoản seed và mật khẩu local nằm trong `backend/prisma/seed.ts`/README backend; không dùng credential mẫu cho server thật.
+- POST tạo/cập nhật cần Idempotency-Key UUID. Retry cùng key/payload trả kết quả cũ; reuse key với payload khác trả 409 IDEMPOTENCY_KEY_REUSED.
 
-## Kiểm tra lỗi và retry
+## OTP
 
-- Không sửa status mong đợi chỉ để biến Fail thành Pass. Ghi bug ID, request/case ID, actual response và evidence.
-- Khi dev sửa bug, reset/seed DB theo hướng dẫn nhóm, chạy lại các case Fail, sau đó chạy regression suite.
-- Không dùng chung một Newman run song song trên cùng database vì các request thay đổi trạng thái phụ thuộc nhau.
-- Newman hỗ trợ các reporter CLI/JSON/JUnit; HTML report dùng plugin `newman-reporter-htmlextra`.
+API không trả OTP trong response. Local development ghi OTP vào log backend; Newman chỉ kiểm tra nhánh OTP sai. Kiểm tra OTP đúng phải đọc mã còn hiệu lực từ log và chạy supervised manual case; không lưu OTP vào report/evidence.
+
+## Lưu report
+
+Không commit raw Newman report mặc định vì response/header có thể chứa dữ liệu nhạy cảm. Khi cần chia sẻ evidence, che token/OTP/PII và dùng tên file theo Case ID. Không sửa expected status chỉ để biến Fail thành Pass.
