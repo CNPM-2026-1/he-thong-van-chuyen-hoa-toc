@@ -9,7 +9,7 @@ export const FOLLOW_UPS = {
     ok: 'Cho trả lại',
     field: { name: 'note', label: 'Ghi chú (không bắt buộc)', required: false },
     call: (id, v) => deliveryApi.retry(id, v),
-    done: 'Đơn đã chuyển về "Đang trả tại quầy", nhân viên gửi lại OTP khi người nhận đến.',
+    done: 'Đơn đã chuyển về "Đang trả tại quầy", nhân viên trả hàng khi người nhận đến quầy.',
   },
   return: {
     title: 'Hoàn hàng về bến gửi',

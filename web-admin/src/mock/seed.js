@@ -14,12 +14,11 @@ export const seed = {
     { id: '55555555-5555-4555-8555-555555555555', plateNumber: '29H-12345', vehicleType: 'TRUCK', capacityKg: 5000, capacityVolumeM3: 25, status: 'AVAILABLE', isActive: true },
     { id: '56565656-5656-4565-8565-565656565656', plateNumber: '29B-678.90', vehicleType: 'BUS', capacityKg: 1500, capacityVolumeM3: 8, status: 'AVAILABLE', isActive: true },
   ],
-  users: [
-    { id: '77777777-7777-4777-8777-777777777777', fullName: 'Le Van C', phone: '0900000003', role: 'DRIVER', status: 'ACTIVE' },
-    { id: '15151515-1515-4151-8151-151515151515', fullName: 'Hoang Van E', phone: '0900000006', role: 'DRIVER', status: 'ACTIVE' },
-  ],
+  // Tài xế không có tài khoản nên chế độ giả lập không cần tài khoản DRIVER
+  users: [],
   drivers: [
-    { id: '66666666-6666-4666-8666-666666666666', userId: '77777777-7777-4777-8777-777777777777', fullName: 'Le Van C', phone: '0900000003', licenseNumber: 'B2-123456', defaultVehicleId: '55555555-5555-4555-8555-555555555555', isActive: true },
+    { id: '66666666-6666-4666-8666-666666666666', fullName: 'Le Van C', phone: '0900000003', licenseNumber: 'B2-123456', licenseClass: 'B2', defaultVehicleId: '55555555-5555-4555-8555-555555555555', isActive: true },
+    { id: '67676767-6767-4676-8676-676767676767', fullName: 'Hoang Van E', phone: '0900000006', licenseNumber: 'C-654321', licenseClass: 'C', defaultVehicleId: '56565656-5656-4565-8565-565656565656', isActive: true },
   ],
   'price-rules': [
     { id: '88888888-8888-4888-8888-888888888888', routeId: '33333333-3333-4333-8333-333333333333', baseFeeVnd: 30000, pricePerKgVnd: 12000, expressMultiplier: 1.5, codFeeVnd: 10000, effectiveFrom: '2026-11-01T00:00:00.000Z', effectiveTo: null, isActive: true },

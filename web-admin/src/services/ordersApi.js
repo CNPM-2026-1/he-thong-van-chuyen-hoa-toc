@@ -24,7 +24,6 @@ export const ordersApi = {
 const post = (path, body) => (USE_MOCK ? mockOnly() : call(api.post(path, body, withKey())));
 export const deliveryApi = {
   start: (id) => post(`/orders/${id}/delivery/start`),
-  sendOtp: (id) => post(`/orders/${id}/delivery/otp`),
   confirm: (id, body) => post(`/orders/${id}/delivery/confirm`, body),
   fail: (id, reasonCode, note) => post(`/orders/${id}/delivery/failed`, { reasonCode, ...(note ? { note } : {}) }),
   retry: (id, note) => post(`/orders/${id}/delivery/retry`, note ? { note } : {}),

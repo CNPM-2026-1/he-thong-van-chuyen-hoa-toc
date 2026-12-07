@@ -125,7 +125,7 @@ export default function CreateOrder() {
               <Divider orientation="left">Người nhận</Divider>
               <div className="grid3" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
                 <Form.Item name="recipientName" label="Họ tên" rules={[{ required: true, whitespace: true, message: "Nhập họ tên người nhận" }]}><Input maxLength={120} /></Form.Item>
-                <Form.Item name="recipientPhone" label="Số điện thoại" extra="Mã OTP lấy hàng gửi tới số này" rules={[{ required: true, message: "Nhập SĐT người nhận" }, PHONE]}><Input inputMode="tel" /></Form.Item>
+                <Form.Item name="recipientPhone" label="Số điện thoại" extra="Nhân viên bến nhận liên hệ số này khi hàng tới" rules={[{ required: true, message: "Nhập SĐT người nhận" }, PHONE]}><Input inputMode="tel" /></Form.Item>
               </div>
               <Form.Item name="recipientAddress" label="Địa chỉ"><Input maxLength={255} /></Form.Item>
 

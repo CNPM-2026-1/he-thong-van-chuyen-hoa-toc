@@ -4,7 +4,7 @@ import { Tag } from "antd";
 export const STATUS = {
   PENDING_RECEIPT: { label: "Chờ mang hàng ra bến", color: "default", step: 0 },
   RECEIVED: { label: "Bến gửi đã nhận hàng", color: "cyan", step: 1 },
-  WAITING_FOR_DISPATCH: { label: "Đã xếp lên chuyến", color: "geekblue", step: 1 },
+  WAITING_FOR_DISPATCH: { label: "Chờ xuất bến", color: "geekblue", step: 1 },
   IN_TRANSIT: { label: "Đang vận chuyển", color: "blue", step: 2 },
   AT_DESTINATION: { label: "Đã đến bến nhận", color: "purple", step: 3 },
   OUT_FOR_DELIVERY: { label: "Đang trả hàng tại quầy", color: "processing", step: 3 },

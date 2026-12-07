@@ -6,7 +6,6 @@ import { crudApi } from '../../services/crudApi';
 export const ROLES = {
   CUSTOMER: { label: 'Khách hàng', color: 'default' },
   STAFF: { label: 'Nhân viên bến', color: 'cyan' },
-  DRIVER: { label: 'Tài xế', color: 'blue' },
   MANAGER: { label: 'Quản lý', color: 'purple' },
   ADMIN: { label: 'Quản trị', color: 'red' },
 };
@@ -19,13 +18,14 @@ const tag = (map) => (v) => <Tag color={map[v]?.color}>{map[v]?.label ?? v}</Tag
 const options = (map, keys = Object.keys(map)) => keys.map((k) => ({ value: k, label: map[k].label }));
 
 // Quy tắc phân quyền của backend (users.service):
-// - Tạo mới chỉ được STAFF/DRIVER/MANAGER (khách tự đăng ký qua app); chỉ ADMIN tạo/đổi sang MANAGER.
-// - MANAGER chỉ quản lý STAFF/DRIVER/CUSTOMER. Không ai tự khóa/xóa/đổi vai trò của chính mình.
+// - Tạo mới chỉ được STAFF/MANAGER (khách tự đăng ký qua app); chỉ ADMIN tạo/đổi sang MANAGER và ADMIN.
+// - Tài xế không có tài khoản, quản lý ở danh mục "Quản lý tài xế".
+// - MANAGER chỉ quản lý STAFF/CUSTOMER. Không ai tự khóa/xóa/đổi vai trò của chính mình.
 const manageable = (me, u) =>
-  u.id !== me.id && (me.role === 'ADMIN' || ['STAFF', 'DRIVER', 'CUSTOMER'].includes(u.role));
+  u.id !== me.id && (me.role === 'ADMIN' || ['STAFF', 'CUSTOMER'].includes(u.role));
 
 export default function AccountsPage({ user: me }) {
-  const assignable = me.role === 'ADMIN' ? ['STAFF', 'DRIVER', 'MANAGER'] : ['STAFF', 'DRIVER'];
+  const assignable = me.role === 'ADMIN' ? ['STAFF', 'MANAGER', 'ADMIN'] : ['STAFF'];
 
   const columns = [
     { title: 'Họ tên', dataIndex: 'fullName' },
@@ -52,7 +52,7 @@ export default function AccountsPage({ user: me }) {
       label: 'Vai trò',
       initialValue: 'STAFF',
       rules: [{ required: true }],
-      extra: 'Sau khi tạo tài khoản Tài xế, vào "Quản lý tài xế" để thêm số GPLX và xe mặc định.',
+      extra: 'Tài xế không cần tài khoản: thêm tài xế ở mục "Quản lý tài xế".',
       // Hiện đủ vai trò để khi sửa vẫn thấy vai trò hiện tại; chỉ chọn được vai trò mình có quyền gán
       input: <Select options={options(ROLES).map((o) => ({ ...o, disabled: !assignable.includes(o.value) }))} />,
     },

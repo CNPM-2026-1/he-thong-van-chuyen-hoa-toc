@@ -17,7 +17,7 @@ function StaffHome({ user }) {
     ['Nhận hàng gửi', 'Mở "Quản lý đơn hàng", lọc "Chờ gửi tại bến", bấm Tiếp nhận và nhập cân nặng thực tế.'],
     ['Xếp hàng lên xe', 'Mở "Chuyến xe" → Manifest, bấm "Xếp lên xe" cho từng kiện khi đưa lên xe.'],
     ['Dỡ hàng ở bến nhận', 'Khi chuyến đã đến bến, mở Manifest và bấm "Dỡ xuống" từng kiện.'],
-    ['Trả hàng cho người nhận', 'Lọc "Chờ người nhận lấy", bấm Trả hàng → gửi OTP → nhập mã người nhận đọc và số tiền COD.'],
+    ['Trả hàng cho người nhận', 'Lọc "Chờ người nhận lấy", bấm Trả hàng → Bắt đầu trả hàng → giao kiện, nhập tên người nhận và số tiền COD đã thu.'],
   ];
   return (
     <>
