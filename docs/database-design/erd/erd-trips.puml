@@ -1,0 +1,94 @@
+@startuml erd-trips
+title ERD – Chuyến xe và phiếu kê
+skinparam shadowing false
+skinparam linetype polyline
+skinparam class {
+  BackgroundColor<<ref>> #F2F2F2
+  BorderColor<<ref>> #AAAAAA
+}
+hide circle
+hide methods
+left to right direction
+
+entity "trips\n<size:10><i>Chuyến xe</i></size>" as trips {
+  <b>id</b> : uuid <<PK>>
+  --
+  code <color:#B00>*</color> : varchar <<UK>>
+  route_id <color:#B00>*</color> : uuid <<FK>>
+  vehicle_id <color:#B00>*</color> : uuid <<FK>>
+  driver_id <color:#B00>*</color> : uuid <<FK>>
+  planned_departure_at <color:#B00>*</color> : timestamptz
+  planned_arrival_at : timestamptz
+  actual_departure_at : timestamptz
+  actual_arrival_at : timestamptz
+  status <color:#B00>*</color> : TripStatus
+  version <color:#B00>*</color> : int
+  created_at <color:#B00>*</color> : timestamptz
+  updated_at <color:#B00>*</color> : timestamptz
+}
+entity "trip_status_history\n<size:10><i>Lịch sử trạng thái chuyến</i></size>" as trip_status_history {
+  <b>id</b> : uuid <<PK>>
+  --
+  trip_id <color:#B00>*</color> : uuid <<FK>>
+  changed_by_id <color:#B00>*</color> : uuid <<FK>>
+  from_status : TripStatus
+  to_status <color:#B00>*</color> : TripStatus
+  note : varchar
+  changed_at <color:#B00>*</color> : timestamptz
+}
+entity "manifests\n<size:10><i>Phiếu kê</i></size>" as manifests {
+  <b>id</b> : uuid <<PK>>
+  --
+  trip_id <color:#B00>*</color> : uuid <<UK,FK>>
+  code <color:#B00>*</color> : varchar <<UK>>
+  created_by_id <color:#B00>*</color> : uuid <<FK>>
+  status <color:#B00>*</color> : ManifestStatus
+  version <color:#B00>*</color> : int
+  created_at <color:#B00>*</color> : timestamptz
+  updated_at <color:#B00>*</color> : timestamptz
+}
+entity "manifest_items\n<size:10><i>Dòng phiếu kê (1 kiện)</i></size>" as manifest_items {
+  <b>id</b> : uuid <<PK>>
+  --
+  manifest_id <color:#B00>*</color> : uuid <<FK>>
+  package_id <color:#B00>*</color> : uuid <<FK>>
+  status <color:#B00>*</color> : ManifestItemStatus
+  scanned_by_id : uuid <<FK>>
+  loaded_at : timestamptz
+  unloaded_at : timestamptz
+  scanned_at : timestamptz
+  note : varchar
+  created_at <color:#B00>*</color> : timestamptz
+}
+entity "routes\n<size:10><i>Tuyến đường</i></size>" as routes <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+entity "vehicles\n<size:10><i>Xe</i></size>" as vehicles <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+entity "drivers\n<size:10><i>Tài xế (danh mục)</i></size>" as drivers <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+entity "packages\n<size:10><i>Kiện hàng</i></size>" as packages <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+entity "users\n<size:10><i>Tài khoản</i></size>" as users <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+
+routes ||----o{ trips : chạy tuyến
+vehicles ||----o{ trips : dùng xe
+drivers ||----o{ trips : phân công lái
+trips ||----o{ trip_status_history : lịch sử
+users ||----o{ trip_status_history : người đổi
+trips ||----o| manifests : phiếu kê
+users ||----o{ manifests : người tạo
+manifests ||----o{ manifest_items : gồm
+packages ||----o{ manifest_items : là kiện
+users |o----o{ manifest_items : người quét
+
+legend right
+  <b>PK</b> khóa chính, FK khóa ngoại, UK duy nhất;
+  <color:#B00>*</color> bắt buộc (NOT NULL). Bảng màu xám thuộc nhóm khác, chỉ hiện khóa chính.
+endlegend
+@enduml

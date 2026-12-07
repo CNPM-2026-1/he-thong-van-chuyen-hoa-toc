@@ -1,0 +1,26 @@
+@startuml
+title Use case – Chức năng công khai (không cần đăng nhập)
+left to right direction
+skinparam shadowing false
+actor "Người dùng\n(không cần đăng nhập)" as GUEST
+rectangle "Web khách hàng – phần công khai" {
+  usecase "Xem danh sách bến" as A
+  usecase "Xem tuyến giữa hai bến" as B
+  usecase "Tính cước giữa hai bến" as C
+  usecase "Tra cứu đơn theo mã vận đơn" as D
+  usecase "Che thông tin cá nhân\ncủa người nhận" as E
+  usecase "Đăng ký tài khoản khách hàng" as F
+}
+GUEST --> A
+GUEST --> C
+GUEST --> D
+GUEST --> F
+C .> B : <<include>>
+D .> E : <<include>>
+note right of GUEST
+  Ai cũng dùng được: người gửi chưa có tài khoản,
+  người nhận, hoặc người dùng đã đăng nhập.
+  Khách hàng, nhân viên, quản lý, admin
+  đều kế thừa các chức năng này.
+end note
+@enduml

@@ -102,15 +102,11 @@ package "delivery" {
   class DeliveryController <<controller>>
   class DeliveryService <<service>> {
     +startDelivery(user, orderId, key)
-    +requestDeliveryOtp(user, orderId, key)
     +confirmDelivery(user, orderId, dto, key)
     +recordDeliveryFailure(user, orderId, dto, key)
     +retryDelivery(user, orderId, dto, key)
     +startReturn(user, orderId, dto, key)
     +completeReturn(user, orderId, dto, key)
-  }
-  class SmsService <<service>> {
-    +send(phone, message)
   }
 }
 
@@ -162,7 +158,6 @@ TripsService --> IdempotencyService
 TripsService --> RealtimeGateway
 ManifestService --> NotificationsService : báo kiện thiếu/hỏng
 ManifestService --> RealtimeGateway
-DeliveryService --> SmsService : gửi OTP
 DeliveryService --> IdempotencyService
 DeliveryService --> NotificationsService
 DeliveryService --> RealtimeGateway

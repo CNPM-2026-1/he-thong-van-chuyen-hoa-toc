@@ -324,7 +324,7 @@
           "response": []
         },
         {
-          "name": "Tạo tài khoản nhân viên/tài xế",
+          "name": "Tạo tài khoản nhân viên/quản lý",
           "request": {
             "method": "POST",
             "header": [
@@ -1266,7 +1266,7 @@
           "response": []
         },
         {
-          "name": "Tạo tài xế",
+          "name": "Thêm tài xế vào danh mục",
           "request": {
             "method": "POST",
             "header": [
@@ -1296,7 +1296,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userId\": \"77777777-7777-4777-8777-777777777777\",\n  \"licenseNumber\": \"B2-123456\",\n  \"defaultVehicleId\": \"55555555-5555-4555-8555-555555555555\",\n  \"isActive\": true\n}",
+              "raw": "{\n  \"fullName\": \"Le Van C\",\n  \"phone\": \"0900000003\",\n  \"licenseNumber\": \"B2-123456\",\n  \"licenseClass\": \"B2\",\n  \"defaultVehicleId\": \"55555555-5555-4555-8555-555555555555\",\n  \"isActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1312,7 +1312,8 @@
                   "type": "string"
                 }
               ]
-            }
+            },
+            "description": "Tài xế là dữ liệu danh mục để gán cho chuyến, không có tài khoản đăng nhập."
           },
           "response": []
         },
@@ -2434,57 +2435,7 @@
       "name": "Delivery",
       "item": [
         {
-          "name": "Yêu cầu gửi OTP cho người nhận",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Idempotency-Key",
-                "value": "{{$guid}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/orders/{{orderId}}/delivery/otp",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "orders",
-                ":orderId",
-                "delivery",
-                "otp"
-              ],
-              "variable": [
-                {
-                  "key": "orderId",
-                  "value": "99999999-9999-4999-8999-999999999999"
-                }
-              ]
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{accessToken}}",
-                  "type": "string"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Xác nhận giao hàng bằng OTP",
+          "name": "Nhân viên quầy xác nhận đã trả hàng và nhập COD",
           "request": {
             "method": "POST",
             "header": [
@@ -2522,7 +2473,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"otp\": \"123456\",\n  \"photoObjectKeys\": [\n    \"delivery-proof/2026/11/image-001.jpg\"\n  ],\n  \"recipientName\": \"Tran Thi D\",\n  \"codCollectedVnd\": 500000\n}",
+              "raw": "{\n  \"photoObjectKeys\": [\n    \"delivery-proof/2026/11/image-001.jpg\"\n  ],\n  \"recipientName\": \"Tran Thi D\",\n  \"codCollectedVnd\": 500000\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2543,7 +2494,7 @@
           "response": []
         },
         {
-          "name": "Bắt đầu giao hàng",
+          "name": "Bắt đầu trả hàng tại quầy",
           "request": {
             "method": "POST",
             "header": [
@@ -2593,7 +2544,7 @@
           "response": []
         },
         {
-          "name": "Ghi nhận giao hàng thất bại",
+          "name": "Ghi nhận trả hàng thất bại",
           "request": {
             "method": "POST",
             "header": [
@@ -2652,7 +2603,7 @@
           "response": []
         },
         {
-          "name": "Duyệt giao lại đơn giao thất bại",
+          "name": "Cho trả lại đơn trả thất bại",
           "request": {
             "method": "POST",
             "header": [
@@ -2802,6 +2753,54 @@
                 {
                   "key": "pageSize",
                   "value": "20"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{accessToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lịch sử đối soát COD theo chuyến",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cod/reconciliations?page=1&pageSize=20&tripId=aaaaaaaa-1111-4111-8111-111111111111",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cod",
+                "reconciliations"
+              ],
+              "variable": [],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "20"
+                },
+                {
+                  "key": "tripId",
+                  "value": "aaaaaaaa-1111-4111-8111-111111111111"
                 }
               ]
             },

@@ -10,10 +10,10 @@ Quy ước chung của backend: khóa chính UUID, tên cột `snake_case`, ti�
 
 | ERD (SQL Server) | PostgreSQL (Prisma model) | Ghi chú |
 |---|---|---|
-| TaiKhoan | `users` (User) | `VaiTro` → enum `Role` (CUSTOMER, STAFF, DRIVER, MANAGER, ADMIN). `TrangThaiHoatDong BIT` → enum `status` (ACTIVE, LOCKED, INACTIVE). `MatKhau` lưu bcrypt ở `password_hash`. Thêm bảng `refresh_tokens`. |
+| TaiKhoan | `users` (User) | `VaiTro` → enum `Role` (CUSTOMER, STAFF, MANAGER, ADMIN; bỏ DRIVER ở Sprint 3). `TrangThaiHoatDong BIT` → enum `status` (ACTIVE, LOCKED, INACTIVE). `MatKhau` lưu bcrypt ở `password_hash`. Thêm bảng `refresh_tokens`. |
 | BenXe | `stations` (Station) | Thêm `code` (mã bến, duy nhất), `type` (BUS_STATION, WAREHOUSE, OFFICE), `latitude`, `longitude`. |
 | Xe | `vehicles` (Vehicle) | `LoaiXe` → enum `vehicle_type` (VAN, TRUCK, BUS). `TaiTrong` → `capacity_kg`. Thêm `capacity_volume_m3`. `TrangThai` → enum (AVAILABLE, IN_USE, MAINTENANCE). |
-| TaiXe | `drivers` (Driver) | `SoGiayPhepLaiXe` → `license_number`, `HangBang` → `license_class`, `MaXeMacDinh` → `default_vehicle_id`. Họ tên/SĐT lấy từ `users`. |
+| TaiXe | `drivers` (Driver) | `SoGiayPhepLaiXe` → `license_number`, `HangBang` → `license_class`, `MaXeMacDinh` → `default_vehicle_id`. Sprint 3: bỏ `MaTaiKhoan` (tài xế không có tài khoản), thêm `full_name`, `phone`. |
 | TuyenDuong | `routes` (Route) | Thêm `code`, `name`. `ThoiGianDuKien` → `estimated_duration_minutes` (phút), `KhoangCach` → `distance_km`. |
 | BangGia | `price_rules` (PriceRule) | `PhiCoBan` → `base_fee_vnd`, `DonGiaMoiKg` → `price_per_kg_vnd`, `HeSoHoaToc` → `express_multiplier`, `PhiCOD` → `cod_fee_vnd`. `NgayApDungTu/Den` (DATE) → `effective_from/to` (timestamptz, `effective_to` NULL = không thời hạn). |
 | DonHang | `orders` (Order) | Xem mục riêng bên dưới. |
@@ -23,8 +23,8 @@ Quy ước chung của backend: khóa chính UUID, tên cột `snake_case`, ti�
 | ChiTietPhieuKe | `manifest_items` (ManifestItem) | Mỗi dòng là **một kiện**. `ThoiGianXep/Do` → `loaded_at/unloaded_at`. Thêm `status` (PENDING_LOAD, LOADED, UNLOADED, MISSING, DAMAGED). |
 | LichSuTrangThai | `order_status_history` (OrderStatusHistory) | `TrangThaiCu/Moi` → `from_status/to_status`, `GhiChu` → `reason`. |
 | ViTriXe | — (đã bỏ) | Nhóm bỏ tính năng GPS; bảng `trip_locations` bị xóa ở migration `20261130100000_remove_gps_tracking`. Cập nhật ERD: bỏ bảng ViTriXe. |
-| GiaoHang | `delivery_attempts` (DeliveryAttempt) + `delivery_otps` (DeliveryOtp) | Mỗi lần giao là một dòng; OTP tách bảng riêng (lưu hash + bản mã hóa). `AnhMinhChung` → `media_objects`. |
-| GiaoDichCOD | `cod_transactions` (CodTransaction) | Thêm bảng đối soát `cod_reconciliations`, `cod_reconciliation_items`. |
+| GiaoHang | `delivery_attempts` (DeliveryAttempt) | Mỗi lần trả hàng là một dòng. `MaTaiXe` → `actor_id` (nhân viên quầy). Bỏ `XacThucOTP` (Sprint 3 bỏ OTP, bảng `delivery_otps` không còn). `AnhMinhChung` → `media_objects`. |
+| GiaoDichCOD | `cod_transactions` (CodTransaction) | `MaTaiXeThu` → `collected_by_id` (nhân viên quầy thu). Thêm bảng đối soát `cod_reconciliations`, `cod_reconciliation_items`. |
 | SuCo | `incidents` (Incident) | Thêm `severity` (LOW…CRITICAL), `resolution` (ghi chú xử lý), `order_previous_status` (để khôi phục khi chọn RESUME), `photo_object_keys`. |
 | ThongBao | `notifications` (Notification) | `DaDoc` → `read_at`. |
 | — | `idempotency_records`, `media_objects` | Bảng kỹ thuật, không có trong ERD. |
@@ -55,6 +55,6 @@ Mô hình đã chốt: **bến → bến**. Khách mang hàng ra bến gửi, ng
 
 ## Việc còn lại cho nhóm
 
-- Cập nhật ERD (PDF) và từ điển dữ liệu (DOCX) theo bảng trên, nhất là: tiền kiểu số nguyên VND, khối lượng kiểu gram, enum trạng thái, các bảng mới (lịch sử trạng thái chuyến, OTP, đối soát COD).
+- ERD PostgreSQL theo phạm vi Sprint 3 đã vẽ lại: [erd.md](erd.md), [ERD-HeThong.pdf](ERD-HeThong.pdf).
+- ERD SQL Server (PDF) và từ điển dữ liệu (DOCX) là bản Sprint 1, chưa cập nhật các bảng mới (lịch sử trạng thái chuyến, đối soát COD) và các thay đổi trên.
 - Chưa có bảng phân công nhân viên theo bến (nhóm đã chọn để sau).
-- Bước trả hàng do nhân viên quầy bến nhận thực hiện (`delivery_attempts.actor_id` là nhân viên; `driver_id` lưu tài xế đã chở chuyến để truy vết). Trong ERD, bảng GiaoHang nên đổi `MaTaiXe` thành người thực hiện.

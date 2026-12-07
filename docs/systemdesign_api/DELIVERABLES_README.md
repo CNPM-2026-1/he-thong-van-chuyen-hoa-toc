@@ -1,5 +1,7 @@
 # Bộ deliverables TV7 + TV8 - Sprint 1
 
+> **Ghi chú Sprint 3 (07/12/2026):** hệ thống đã bỏ vai trò `DRIVER` và bước OTP khi trả hàng (PB-34, PB-35). Tài xế là dữ liệu danh mục; nhân viên quầy xác nhận đã trả hàng và nhập COD; quản lý xác nhận xuất bến, đến bến và báo sự cố. Phần nhắc tới OTP/DRIVER bên dưới chỉ còn giá trị lịch sử. Hợp đồng hiện hành: [openapi.yaml](../openapi.yaml), [api-contract.md](../api-contract.md).
+
 Bộ tài liệu dành cho **Đầu mục 4 – Thiết kế hệ thống & đặc tả API** trong kế hoạch Sprint 1.
 
 ## TV7 - Thiết kế hệ thống

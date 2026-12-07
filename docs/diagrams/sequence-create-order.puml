@@ -1,6 +1,7 @@
 @startuml
-actor CUSTOMER
-participant "Mobile App" as App
+title Sequence – Báo giá và tạo đơn
+actor "Khách hàng" as CUSTOMER
+participant "Web khách hàng" as App
 participant "NestJS API" as API
 database "PostgreSQL" as DB
 participant "Socket.IO" as Socket
@@ -14,7 +15,7 @@ API --> App : PriceQuote (breakdown)
 CUSTOMER -> App : Xác nhận tạo đơn
 App -> API : POST /api/v1/orders
 API -> API : Validate user, tuyến, dữ liệu kiện
-API -> DB : Transaction: tạo Order + status history
+API -> DB : Transaction: tạo Order + Package (mã kiện) + status history
 DB --> API : Order PENDING_RECEIPT
 API -> Socket : Emit order:status_changed
 Socket --> App : Event tới room order/user

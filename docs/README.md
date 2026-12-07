@@ -38,13 +38,13 @@ Các file `.puml` là mã nguồn PlantUML. Có thể mở bằng PlantUML exten
 ## Kiểm tra trước khi mở PR
 
 - Chạy `npm install` rồi `npm run validate` tại `docs/mock-server`; script khởi chạy Prism mock tạm thời và gọi thử `GET /api/v1/stations` để xác nhận OpenAPI parse được.
-- Chạy `npm run mock` tại `docs/mock-server`, sau đó thử tối thiểu các luồng login, báo giá/tạo đơn, tiếp nhận, manifest và giao OTP bằng Postman.
+- Chạy `npm run mock` tại `docs/mock-server`, sau đó thử tối thiểu các luồng login, báo giá/tạo đơn, tiếp nhận, manifest và trả hàng tại quầy bằng Postman.
 - Preview toàn bộ file `.puml`; giữ mã nguồn PlantUML trong repository cùng ảnh xuất cho báo cáo nếu cần.
 - Đối chiếu các role, phạm vi dữ liệu theo resource, enum trạng thái và schema Prisma với TV1/TV5 trước khi merge.
 
 ## Phạm vi và giả định
 
-- Các vai trò `CUSTOMER`, `STAFF`, `DRIVER`, `MANAGER`, `ADMIN`, tiền tố `/api/v1`, JSON, phân trang `{ items, page, total }`, lỗi `{ code, message }` và login `{ accessToken, refreshToken, user }` được lấy từ kế hoạch Sprint 1.
+- Các vai trò `CUSTOMER`, `STAFF`, `MANAGER`, `ADMIN`, tiền tố `/api/v1`, JSON, phân trang `{ items, page, total }`, lỗi `{ code, message }` và login `{ accessToken, refreshToken, user }` được lấy từ kế hoạch Sprint 1.
 - API nghiệp vụ, enum, payload và quy tắc chuyển trạng thái trong tài liệu là **đề xuất thiết kế** để hoàn thành đầu mục TV7/TV8; nhóm cần review với TV1/TV5 trước khi xem là hợp đồng cuối cùng.
 - `localhost:3000` là cổng backend NestJS giả định theo kiến trúc đề xuất; `localhost:4010` là Prism mock. Thay URL server mẫu bằng hạ tầng thật của nhóm.
 

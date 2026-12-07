@@ -1,5 +1,7 @@
 # Sprint 2 – Bộ 2: triển khai backend vận hành
 
+> **Ghi chú Sprint 3 (07/12/2026):** hệ thống đã bỏ vai trò `DRIVER` và bước OTP khi trả hàng (PB-34, PB-35). Tài xế là dữ liệu danh mục; nhân viên quầy xác nhận đã trả hàng và nhập COD; quản lý xác nhận xuất bến, đến bến và báo sự cố. Phần nhắc tới OTP/DRIVER bên dưới chỉ còn giá trị lịch sử. Hợp đồng hiện hành: [openapi.yaml](openapi.yaml), [api-contract.md](api-contract.md).
+
 Nhánh: `feature/sprint2-bo2-backend`  
 Nền: `feature/tv7-trips-tracking` (đã kế thừa backend TV1 trên NestJS/Prisma/PostgreSQL).
 
