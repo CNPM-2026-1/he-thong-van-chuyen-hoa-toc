@@ -41,11 +41,6 @@ export class TripsService {
         : {}),
     };
 
-    if (user.role === Role.DRIVER) {
-      const driver = await this.findDriverForUser(user.id);
-      where.driverId = driver.id;
-    }
-
     const [items, total] = await this.prisma.$transaction([
       this.prisma.trip.findMany({
         where,
@@ -59,15 +54,7 @@ export class TripsService {
 
   async get(tripId: string, user: User) {
     this.assertRoleCanReadTrips(user);
-    const trip = await this.findTripOrThrow(tripId);
-
-    if (user.role === Role.DRIVER) {
-      const driver = await this.findDriverForUser(user.id);
-      if (trip.driverId !== driver.id) {
-        throw ApiException.forbidden('FORBIDDEN', 'Bạn chỉ được xem chuyến xe được phân công');
-      }
-    }
-    return trip;
+    return this.findTripOrThrow(tripId);
   }
 
   async create(dto: CreateTripDto, user: User, idempotencyKey: string | undefined) {
@@ -98,18 +85,12 @@ export class TripsService {
             }),
             tx.driver.findFirst({
               where: { id: dto.driverId, deletedAt: null, isActive: true },
-              include: { user: true },
             }),
           ]);
 
           if (!route) throw ApiException.notFound('Không tìm thấy tuyến đang hoạt động');
           if (!vehicle) throw ApiException.notFound('Không tìm thấy xe đang hoạt động');
-          if (
-            !driver ||
-            driver.user.deletedAt ||
-            driver.user.status !== 'ACTIVE' ||
-            driver.user.role !== Role.DRIVER
-          ) {
+          if (!driver) {
             throw ApiException.badRequest(
               'VALIDATION_ERROR',
               'Tài xế không tồn tại hoặc không còn hoạt động',
@@ -178,8 +159,9 @@ export class TripsService {
   }
 
   async updateStatus(tripId: string, dto: UpdateTripStatusDto, user: User) {
-    if (user.role !== Role.DRIVER && user.role !== Role.MANAGER && user.role !== Role.ADMIN) {
-      throw ApiException.forbidden('FORBIDDEN', 'Bạn không có quyền cập nhật trạng thái chuyến');
+    // Quản lý nhà xe điều phối và xác nhận trạng thái chuyến (tài xế không dùng hệ thống).
+    if (user.role !== Role.MANAGER && user.role !== Role.ADMIN) {
+      throw ApiException.forbidden('FORBIDDEN', 'Chỉ MANAGER hoặc ADMIN được cập nhật trạng thái chuyến');
     }
 
     const orderEvents: Array<{
@@ -194,18 +176,6 @@ export class TripsService {
       async (tx) => {
         const trip = await tx.trip.findUnique({ where: { id: tripId } });
         if (!trip) throw ApiException.notFound('Không tìm thấy chuyến xe');
-
-        if (user.role === Role.DRIVER) {
-          const driver = await tx.driver.findFirst({
-            where: { userId: user.id, deletedAt: null, isActive: true },
-          });
-          if (!driver || trip.driverId !== driver.id) {
-            throw ApiException.forbidden(
-              'FORBIDDEN',
-              'Bạn chỉ được cập nhật chuyến xe được phân công',
-            );
-          }
-        }
 
         const allowed = ALLOWED_TRANSITIONS[trip.status] ?? [];
         if (!allowed.includes(dto.status)) {
@@ -370,7 +340,6 @@ export class TripsService {
                 id: trip.driverId,
                 deletedAt: null,
                 isActive: true,
-                user: { deletedAt: null, status: 'ACTIVE', role: Role.DRIVER },
               },
             }),
             tx.trip.count({
@@ -471,19 +440,6 @@ export class TripsService {
     return trip;
   }
 
-  private async findDriverForUser(userId: string) {
-    const driver = await this.prisma.driver.findFirst({
-      where: { userId, deletedAt: null, isActive: true },
-    });
-    if (!driver) {
-      throw ApiException.forbidden(
-        'FORBIDDEN',
-        'Tài khoản chưa có hồ sơ tài xế đang hoạt động',
-      );
-    }
-    return driver;
-  }
-
   private assertManagerOrAdmin(user: User) {
     if (user.role !== Role.MANAGER && user.role !== Role.ADMIN) {
       throw ApiException.forbidden('FORBIDDEN', 'Chỉ MANAGER hoặc ADMIN được tạo chuyến xe');
@@ -492,7 +448,7 @@ export class TripsService {
 
   private assertRoleCanReadTrips(user: User) {
     // STAFF xem mọi chuyến để quét phiếu kê tại bến (nhóm chọn chưa làm bảng phân công theo bến).
-    if (![Role.STAFF, Role.DRIVER, Role.MANAGER, Role.ADMIN].includes(user.role as any)) {
+    if (![Role.STAFF, Role.MANAGER, Role.ADMIN].includes(user.role as any)) {
       throw ApiException.forbidden('FORBIDDEN', 'Bạn không có quyền xem chuyến xe');
     }
   }

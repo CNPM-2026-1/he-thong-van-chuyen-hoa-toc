@@ -355,16 +355,6 @@ export class OrdersService {
     switch (user.role) {
       case Role.CUSTOMER:
         return { customerId: user.id };
-      case Role.DRIVER:
-        return {
-          packages: {
-            some: {
-              manifestItems: {
-                some: { manifest: { is: { trip: { is: { driver: { is: { userId: user.id } } } } } } },
-              },
-            },
-          },
-        };
       // STAFF cần tra cứu đơn để tiếp nhận tại quầy. Schema chưa có bảng phân công
       // nhân viên theo bến nên tạm thời STAFF xem được mọi đơn.
       default:

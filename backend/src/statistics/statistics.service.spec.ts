@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { StatisticsService } from './statistics.service';
 
 const managerUser = { id: 'manager-1', role: Role.MANAGER } as User;
-const driverUser = { id: 'driver-1', role: Role.DRIVER } as User;
+const staffUser = { id: 'staff-1', role: Role.STAFF } as User;
 
 describe('StatisticsService', () => {
   let service: StatisticsService;
@@ -104,7 +104,7 @@ describe('StatisticsService', () => {
 
   describe('authorization and date validation', () => {
     it('forbids non-MANAGER/ADMIN roles', async () => {
-      await expect(service.overview({ from: '2026-11-01', to: '2026-11-30' }, driverUser)).rejects.toMatchObject({
+      await expect(service.overview({ from: '2026-11-01', to: '2026-11-30' }, staffUser)).rejects.toMatchObject({
         code: 'FORBIDDEN',
       });
     });

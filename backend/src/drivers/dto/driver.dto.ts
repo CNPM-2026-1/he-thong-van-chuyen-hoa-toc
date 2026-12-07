@@ -1,12 +1,22 @@
-import { ApiProperty, ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
-import { IsBoolean, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, ValidateIf } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { PHONE_REGEX } from '../../auth/dto/auth.dto';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { ToBoolean } from '../../common/utils';
 
+/** Tài xế là dữ liệu danh mục để phân công khi lập chuyến, không có tài khoản đăng nhập. */
 export class DriverInputDto {
-  @ApiProperty({ format: 'uuid', description: 'Tài khoản có role DRIVER (tạo qua POST /users)' })
-  @IsUUID('all', { message: 'userId không hợp lệ' })
-  userId: string;
+  @ApiProperty({ example: 'Le Van C' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @IsNotEmpty({ message: 'fullName không được để trống' })
+  @MaxLength(100)
+  fullName: string;
+
+  @ApiProperty({ example: '0900000003' })
+  @Matches(PHONE_REGEX, { message: 'phone không hợp lệ' })
+  phone: string;
 
   @ApiProperty({ example: 'B2-123456' })
   @IsString()
@@ -32,8 +42,7 @@ export class DriverInputDto {
   isActive?: boolean;
 }
 
-/** Không cho đổi userId sau khi tạo hồ sơ tài xế. */
-export class UpdateDriverDto extends PartialType(OmitType(DriverInputDto, ['userId'] as const)) {}
+export class UpdateDriverDto extends PartialType(DriverInputDto) {}
 
 export class ListDriversQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional()

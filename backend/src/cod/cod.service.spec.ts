@@ -5,13 +5,11 @@ import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { CodService } from './cod.service';
 
 const TRIP_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
-const DRIVER_ID = '66666666-6666-4666-8666-666666666666';
 const TX_1 = 'dddddddd-1111-4111-8111-111111111111';
 const TX_2 = 'dddddddd-2222-4222-8222-222222222222';
 const IDEM_KEY = '11111111-2222-4333-8444-555555555555';
 
 const managerUser = { id: 'manager-1', role: Role.MANAGER } as User;
-const driverUser = { id: 'driver-user-1', role: Role.DRIVER } as User;
 const staffUser = { id: 'staff-1', role: Role.STAFF } as User;
 const customerUser = { id: 'customer-1', role: Role.CUSTOMER } as User;
 
@@ -30,8 +28,8 @@ describe('CodService', () => {
       codReconciliationItem: { createMany: jest.fn() },
     };
     prisma = {
-      driver: { findFirst: jest.fn() },
       codTransaction: { findMany: jest.fn(), count: jest.fn() },
+      codReconciliation: { findMany: jest.fn(), count: jest.fn() },
       $transaction: jest.fn(async (queries: any[]) => Promise.all(queries)),
     };
     idempotency = {
@@ -53,38 +51,64 @@ describe('CodService', () => {
     it('allows MANAGER to list COD transactions with pagination', async () => {
       const collectedAt = new Date('2026-11-11T09:00:00Z');
       prisma.codTransaction.findMany.mockResolvedValue([
-        { id: TX_1, orderId: 'order-1', tripId: TRIP_ID, amountVnd: 500000, status: CodTransactionStatus.PENDING_REMITTANCE, collectedAt },
+        {
+          id: TX_1, orderId: 'order-1', tripId: TRIP_ID, collectedById: staffUser.id, amountVnd: 500000,
+          status: CodTransactionStatus.PENDING_REMITTANCE, collectedAt, note: null,
+          order: { trackingCode: 'HT202611110001' }, trip: { code: 'TRIP-01' }, collectedBy: { fullName: 'Tran Thi B' },
+        },
       ]);
       prisma.codTransaction.count.mockResolvedValue(1);
 
       const res = await service.listTransactions({ page: 1, pageSize: 20, tripId: TRIP_ID }, managerUser);
 
       expect(res).toEqual({
-        items: [{ id: TX_1, orderId: 'order-1', tripId: TRIP_ID, amountVnd: 500000, status: CodTransactionStatus.PENDING_REMITTANCE, collectedAt }],
+        items: [{
+          id: TX_1, orderId: 'order-1', trackingCode: 'HT202611110001', tripId: TRIP_ID, tripCode: 'TRIP-01',
+          collectedById: staffUser.id, collectedByName: 'Tran Thi B', amountVnd: 500000,
+          status: CodTransactionStatus.PENDING_REMITTANCE, collectedAt, note: null,
+        }],
         page: 1,
         total: 1,
       });
     });
 
-    it('scopes DRIVER query strictly to their own driverId', async () => {
-      prisma.driver.findFirst.mockResolvedValue({ id: DRIVER_ID, userId: driverUser.id });
-      prisma.codTransaction.findMany.mockResolvedValue([]);
-      prisma.codTransaction.count.mockResolvedValue(0);
-
-      await service.listTransactions({ page: 1, pageSize: 20 }, driverUser);
-
-      expect(prisma.codTransaction.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ driverId: DRIVER_ID }),
-        }),
-      );
-    });
-
-    it('denies STAFF with ASSIGNMENT_SCOPE_NOT_CONFIGURED and CUSTOMER with FORBIDDEN', async () => {
+    it('denies STAFF and CUSTOMER with FORBIDDEN (only MANAGER/ADMIN view COD)', async () => {
       await expect(service.listTransactions({ page: 1, pageSize: 20 }, staffUser)).rejects.toMatchObject({
-        code: 'ASSIGNMENT_SCOPE_NOT_CONFIGURED',
+        code: 'FORBIDDEN',
       });
       await expect(service.listTransactions({ page: 1, pageSize: 20 }, customerUser)).rejects.toMatchObject({
+        code: 'FORBIDDEN',
+      });
+    });
+  });
+
+  describe('listReconciliations', () => {
+    it('returns reconciliation history of a trip with trip code, reconciler and transaction count', async () => {
+      const createdAt = new Date('2026-11-12T10:00:00Z');
+      prisma.codReconciliation.findMany.mockResolvedValue([
+        {
+          id: 'rec-1', tripId: TRIP_ID, reconciledById: managerUser.id, expectedAmountVnd: 700000,
+          countedAmountVnd: 650000, differenceVnd: -50000, status: CodReconciliationStatus.MISMATCH_PENDING_REVIEW,
+          note: 'Thiếu 50.000', createdAt, trip: { code: 'TRIP-01' }, reconciledBy: { fullName: 'Quan Ly' },
+          _count: { items: 2 },
+        },
+      ]);
+      prisma.codReconciliation.count.mockResolvedValue(1);
+
+      const res = await service.listReconciliations({ page: 1, pageSize: 20, tripId: TRIP_ID }, managerUser);
+
+      expect(prisma.codReconciliation.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ tripId: TRIP_ID }) }),
+      );
+      expect(res.items[0]).toEqual({
+        id: 'rec-1', tripId: TRIP_ID, tripCode: 'TRIP-01', reconciledById: managerUser.id, reconciledByName: 'Quan Ly',
+        transactionCount: 2, expectedAmountVnd: 700000, countedAmountVnd: 650000, differenceVnd: -50000,
+        status: CodReconciliationStatus.MISMATCH_PENDING_REVIEW, note: 'Thiếu 50.000', createdAt,
+      });
+    });
+
+    it('denies STAFF with FORBIDDEN', async () => {
+      await expect(service.listReconciliations({ page: 1, pageSize: 20 }, staffUser)).rejects.toMatchObject({
         code: 'FORBIDDEN',
       });
     });

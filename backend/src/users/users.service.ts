@@ -8,8 +8,8 @@ import { AuthService, BCRYPT_ROUNDS } from '../auth/auth.service';
 import { toUserResponse } from './user.mapper';
 import { CreateUserDto, ListUsersQueryDto, UpdateUserDto, UpdateUserStatusDto } from './dto/user.dto';
 
-/** MANAGER chỉ quản lý được STAFF/DRIVER/CUSTOMER; ADMIN quản lý được tất cả. */
-const MANAGEABLE_BY_MANAGER: Role[] = ['STAFF', 'DRIVER', 'CUSTOMER'];
+/** MANAGER chỉ quản lý được STAFF/CUSTOMER; ADMIN quản lý được tất cả. */
+const MANAGEABLE_BY_MANAGER: Role[] = ['STAFF', 'CUSTOMER'];
 
 @Injectable()
 export class UsersService {

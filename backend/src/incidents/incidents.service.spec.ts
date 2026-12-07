@@ -15,11 +15,9 @@ import { IncidentsService } from './incidents.service';
 
 const ORDER_ID = '99999999-9999-4999-8999-999999999999';
 const TRIP_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
-const DRIVER_ID = '66666666-6666-4666-8666-666666666666';
 const INCIDENT_ID = 'ffffffff-1111-4111-8111-111111111111';
 const IDEM_KEY = '11111111-2222-4333-8444-555555555555';
 
-const driverUser = { id: '77777777-7777-4777-8777-777777777777', role: Role.DRIVER } as User;
 const managerUser = { id: '13131313-1313-4131-8131-131313131313', role: Role.MANAGER } as User;
 const staffUser = { id: '12121212-1212-4121-8121-121212121212', role: Role.STAFF } as User;
 
@@ -35,7 +33,6 @@ const baseOrder = {
 
 const baseTrip = {
   id: TRIP_ID,
-  driverId: DRIVER_ID,
   route: {
     originStationId: '22222222-2222-4222-8222-222222222222',
     destinationStationId: '44444444-4444-4444-8444-444444444444',
@@ -54,7 +51,6 @@ describe('IncidentsService', () => {
     tx = {
       trip: { findUnique: jest.fn() },
       order: { findUnique: jest.fn(), update: jest.fn() },
-      driver: { findFirst: jest.fn() },
       manifestItem: { findFirst: jest.fn() },
       mediaObject: { findMany: jest.fn() },
       orderStatusHistory: { create: jest.fn() },
@@ -62,7 +58,6 @@ describe('IncidentsService', () => {
       notification: { create: jest.fn() },
     };
     prisma = {
-      driver: { findFirst: jest.fn() },
       trip: { findUnique: jest.fn() },
       incident: { findMany: jest.fn(), count: jest.fn(), findUnique: jest.fn() },
       $transaction: jest.fn(async (arg: any) => (typeof arg === 'function' ? arg(tx) : Promise.all(arg))),
@@ -85,9 +80,8 @@ describe('IncidentsService', () => {
   });
 
   describe('create', () => {
-    it('moves IN_TRANSIT order to INCIDENT_HOLD, emits order:status_changed, and notifies customer & managers', async () => {
+    it('manager reports incident: IN_TRANSIT order moves to INCIDENT_HOLD, emits order:status_changed, notifies customer & managers', async () => {
       tx.trip.findUnique.mockResolvedValue(baseTrip);
-      tx.driver.findFirst.mockResolvedValue({ id: DRIVER_ID, userId: driverUser.id });
       tx.order.findUnique.mockResolvedValue(baseOrder);
       tx.manifestItem.findFirst.mockResolvedValue({ id: 'mi-1', manifest: { tripId: TRIP_ID, trip: baseTrip } });
       tx.mediaObject.findMany.mockResolvedValue([{ objectKey: 'incident-evidence/2026/11/a.jpg' }]);
@@ -99,7 +93,7 @@ describe('IncidentsService', () => {
         status: IncidentStatus.OPEN,
         orderId: ORDER_ID,
         tripId: TRIP_ID,
-        reportedById: driverUser.id,
+        reportedById: managerUser.id,
         description: 'Bao bi bi rach',
         resolution: null,
         createdAt: new Date(),
@@ -126,7 +120,7 @@ describe('IncidentsService', () => {
           description: 'Bao bi bi rach',
           photoObjectKeys: ['incident-evidence/2026/11/a.jpg'],
         },
-        driverUser,
+        managerUser,
         IDEM_KEY,
       );
 
@@ -134,7 +128,7 @@ describe('IncidentsService', () => {
       expect(tx.manifestItem.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            manifest: { is: { trip: { is: { driverId: DRIVER_ID, id: TRIP_ID } } } },
+            manifest: { is: { tripId: TRIP_ID } },
           }),
         }),
       );
@@ -232,7 +226,7 @@ describe('IncidentsService', () => {
         type: IncidentType.DAMAGED_PACKAGE,
         severity: IncidentSeverity.MEDIUM,
         status: IncidentStatus.RESOLVED,
-        reportedById: driverUser.id,
+        reportedById: managerUser.id,
         description: 'Bao bi rach',
         resolution: 'Da dong goi lai',
         createdAt: new Date(),
@@ -302,7 +296,7 @@ describe('IncidentsService', () => {
         type: IncidentType.DELAY,
         severity: IncidentSeverity.LOW,
         status: IncidentStatus.RESOLVED,
-        reportedById: driverUser.id,
+        reportedById: managerUser.id,
         description: 'Delay',
         resolution: 'Resolved',
         createdAt: new Date(),
@@ -337,22 +331,15 @@ describe('IncidentsService', () => {
   });
 
   describe('list', () => {
-    it('denies STAFF with ASSIGNMENT_SCOPE_NOT_CONFIGURED and scopes DRIVER to own trips', async () => {
+    it('denies STAFF with FORBIDDEN and lets MANAGER list all incidents', async () => {
       await expect(service.list({ page: 1, pageSize: 20 }, staffUser)).rejects.toMatchObject({
-        code: 'ASSIGNMENT_SCOPE_NOT_CONFIGURED',
+        code: 'FORBIDDEN',
       });
 
-      prisma.driver.findFirst.mockResolvedValue({ id: DRIVER_ID });
       prisma.incident.findMany.mockResolvedValue([]);
       prisma.incident.count.mockResolvedValue(0);
 
-      await service.list({ page: 1, pageSize: 20 }, driverUser);
-
-      expect(prisma.incident.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ trip: { is: { driverId: DRIVER_ID } } }),
-        }),
-      );
+      await expect(service.list({ page: 1, pageSize: 20 }, managerUser)).resolves.toMatchObject({ total: 0 });
     });
   });
 });

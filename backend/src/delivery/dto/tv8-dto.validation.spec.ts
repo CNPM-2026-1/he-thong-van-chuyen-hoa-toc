@@ -20,12 +20,12 @@ describe('TV8 DTO validation', () => {
     expect((await validate(completeBlank)).length).toBeGreaterThan(0);
   });
 
-  it('validates 6-digit OTP on DeliveryConfirmDto', async () => {
-    const badOtp = plainToInstance(DeliveryConfirmDto, { otp: '12ab56' });
-    expect((await validate(badOtp)).length).toBeGreaterThan(0);
+  it('validates DeliveryConfirmDto without OTP (counter staff confirms hand-over)', async () => {
+    const negativeCod = plainToInstance(DeliveryConfirmDto, { codCollectedVnd: -1 });
+    expect((await validate(negativeCod)).length).toBeGreaterThan(0);
 
-    const goodOtp = plainToInstance(DeliveryConfirmDto, { otp: '123456' });
-    expect(await validate(goodOtp)).toHaveLength(0);
+    const valid = plainToInstance(DeliveryConfirmDto, { codCollectedVnd: 500000, recipientName: 'Tran Thi D' });
+    expect(await validate(valid)).toHaveLength(0);
   });
 
   it('rejects blank CreateIncidentDto.description and PresignedUploadDto.fileName', async () => {

@@ -13,7 +13,7 @@ export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Danh sách đơn hàng (CUSTOMER: đơn của mình; DRIVER: đơn trên chuyến được phân công)' })
+  @ApiOperation({ summary: 'Danh sách đơn hàng (CUSTOMER: đơn của mình; STAFF, MANAGER, ADMIN: mọi đơn)' })
   list(@Query() query: ListOrdersQueryDto, @CurrentUser() user: User) {
     return this.orders.list(query, user);
   }

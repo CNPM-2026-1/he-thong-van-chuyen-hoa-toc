@@ -61,6 +61,11 @@ export class UpdateIncidentDto {
 }
 
 export class ListIncidentsQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ enum: IncidentType })
+  @IsOptional()
+  @IsEnum(IncidentType)
+  type?: IncidentType;
+
   @ApiPropertyOptional({ enum: IncidentStatus })
   @IsOptional()
   @IsEnum(IncidentStatus)

@@ -4,7 +4,11 @@ import { Role, User } from '@prisma/client';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CodService } from './cod.service';
-import { CreateCodReconciliationDto, ListCodTransactionsQueryDto } from './dto/cod.dto';
+import {
+  CreateCodReconciliationDto,
+  ListCodReconciliationsQueryDto,
+  ListCodTransactionsQueryDto,
+} from './dto/cod.dto';
 
 @ApiTags('COD')
 @ApiBearerAuth()
@@ -13,13 +17,23 @@ export class CodController {
   constructor(private readonly cod: CodService) {}
 
   @Get('transactions')
-  @Roles(Role.DRIVER, Role.MANAGER, Role.ADMIN)
+  @Roles(Role.MANAGER, Role.ADMIN)
   @ApiOperation({ summary: 'Danh sách giao dịch COD' })
   list(
     @Query() query: ListCodTransactionsQueryDto,
     @CurrentUser() user: User,
   ) {
     return this.cod.listTransactions(query, user);
+  }
+
+  @Get('reconciliations')
+  @Roles(Role.MANAGER, Role.ADMIN)
+  @ApiOperation({ summary: 'Lịch sử đối soát COD theo chuyến' })
+  listReconciliations(
+    @Query() query: ListCodReconciliationsQueryDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.cod.listReconciliations(query, user);
   }
 
   @Post('reconciliations')

@@ -23,8 +23,6 @@ jobs:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hoatoc?schema=public
       JWT_ACCESS_SECRET: ci-access-secret-not-for-production
       JWT_REFRESH_SECRET: ci-refresh-secret-not-for-production
-      OTP_ENCRYPTION_KEY: ci-otp-encryption-key
-      OTP_HASH_SECRET: ci-otp-hash-secret
     steps:
       - name: Checkout
         uses: actions/checkout@v4

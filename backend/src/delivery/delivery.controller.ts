@@ -25,24 +25,11 @@ export class DeliveryController {
     return this.delivery.startDelivery(orderId, user, key);
   }
 
-  @Post('delivery/otp')
-  @HttpCode(HttpStatus.OK)
-  @Roles(Role.STAFF, Role.MANAGER, Role.ADMIN)
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Gửi OTP nhận hàng cho người nhận' })
-  requestOtp(
-    @Param('orderId', ParseUUIDPipe) orderId: string,
-    @CurrentUser() user: User,
-    @Headers('Idempotency-Key') key?: string,
-  ) {
-    return this.delivery.requestDeliveryOtp(orderId, user, key);
-  }
-
   @Post('delivery/confirm')
   @HttpCode(HttpStatus.OK)
   @Roles(Role.STAFF, Role.MANAGER, Role.ADMIN)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
-  @ApiOperation({ summary: 'Xác nhận trả hàng bằng OTP người nhận đọc' })
+  @ApiOperation({ summary: 'Nhân viên quầy xác nhận đã trả hàng và nhập tiền COD đã thu' })
   confirm(
     @Param('orderId', ParseUUIDPipe) orderId: string,
     @Body() dto: DeliveryConfirmDto,

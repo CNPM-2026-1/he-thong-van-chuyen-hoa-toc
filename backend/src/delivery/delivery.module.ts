@@ -3,11 +3,10 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { DeliveryController } from './delivery.controller';
 import { DeliveryService } from './delivery.service';
-import { SmsService } from './sms.service';
 
 @Module({
   imports: [RealtimeModule, NotificationsModule],
   controllers: [DeliveryController],
-  providers: [DeliveryService, SmsService],
+  providers: [DeliveryService],
 })
 export class DeliveryModule {}

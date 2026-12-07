@@ -4,7 +4,8 @@ import { IsEmail, IsEnum, IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLe
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { PHONE_REGEX } from '../../auth/dto/auth.dto';
 
-export const STAFF_ROLES = ['STAFF', 'DRIVER', 'MANAGER'] as const;
+/** Vai trò nội bộ được tạo qua trang Tài khoản; chỉ ADMIN gán được MANAGER, ADMIN. */
+export const STAFF_ROLES = ['STAFF', 'MANAGER', 'ADMIN'] as const;
 
 export class ListUsersQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ enum: Role })
@@ -40,7 +41,7 @@ export class CreateUserDto {
   password: string;
 
   @ApiProperty({ enum: STAFF_ROLES })
-  @IsIn(STAFF_ROLES, { message: 'role phải là STAFF, DRIVER hoặc MANAGER' })
+  @IsIn(STAFF_ROLES, { message: 'role phải là STAFF, MANAGER hoặc ADMIN' })
   role: (typeof STAFF_ROLES)[number];
 }
 

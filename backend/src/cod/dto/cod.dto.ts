@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { CodTransactionStatus } from '@prisma/client';
+import { CodReconciliationStatus, CodTransactionStatus } from '@prisma/client';
 import { ArrayMinSize, IsArray, IsEnum, IsInt, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
@@ -13,6 +13,18 @@ export class ListCodTransactionsQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsUUID('all')
   tripId?: string;
+}
+
+export class ListCodReconciliationsQueryDto extends PaginationQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID('all')
+  tripId?: string;
+
+  @ApiPropertyOptional({ enum: CodReconciliationStatus })
+  @IsOptional()
+  @IsEnum(CodReconciliationStatus)
+  status?: CodReconciliationStatus;
 }
 
 export class CreateCodReconciliationDto {
