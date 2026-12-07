@@ -1,5 +1,7 @@
 import { Select } from 'antd';
-import { CrudPage, RefLabel, RemoteSelect, activeField, statusColumn } from '../../components/crud';
+import { CrudPage, PHONE_RULE, RefLabel, RemoteSelect, activeField, statusColumn } from '../../components/crud';
+
+// Tài xế là dữ liệu danh mục để gán cho chuyến xe, không có tài khoản đăng nhập.
 
 const LICENSE_CLASSES = ['B2', 'C', 'D', 'E', 'FB2', 'FC', 'FD', 'FE'].map((v) => ({ value: v, label: `Hạng ${v}` }));
 
@@ -17,21 +19,8 @@ const columns = [
 ];
 
 const fields = [
-  {
-    name: 'userId',
-    label: 'Tài khoản tài xế',
-    createOnly: true,
-    extra: 'Tạo tài khoản vai trò Tài xế ở mục "Quản lý tài khoản" trước, rồi chọn ở đây.',
-    rules: [{ required: true, message: 'Chọn tài khoản' }],
-    input: (
-      <RemoteSelect
-        resource="users"
-        filters={{ role: 'DRIVER', status: 'ACTIVE' }}
-        getLabel={(u) => `${u.fullName} – ${u.phone}`}
-        placeholder="Chọn tài khoản DRIVER"
-      />
-    ),
-  },
+  { name: 'fullName', label: 'Họ tên tài xế', rules: [{ required: true, whitespace: true, message: 'Nhập họ tên' }, { max: 100 }] },
+  { name: 'phone', label: 'Điện thoại liên hệ', rules: [{ required: true, message: 'Nhập số điện thoại' }, PHONE_RULE] },
   { name: 'licenseNumber', label: 'Số GPLX', rules: [{ required: true, message: 'Nhập số GPLX' }, { max: 30 }] },
   { name: 'licenseClass', label: 'Hạng GPLX', input: <Select allowClear options={LICENSE_CLASSES} placeholder="Chọn hạng" /> },
   {
@@ -44,7 +33,12 @@ const fields = [
 ];
 
 // Bỏ chọn xe => gửi null để backend bỏ gán
-const toApi = ({ licenseClass, ...v }) => ({ ...v, ...(licenseClass ? { licenseClass } : {}), defaultVehicleId: v.defaultVehicleId ?? null });
+const toApi = ({ licenseClass, ...v }) => ({
+  ...v,
+  fullName: v.fullName?.trim(),
+  ...(licenseClass ? { licenseClass } : {}),
+  defaultVehicleId: v.defaultVehicleId ?? null,
+});
 
 export default function DriversPage() {
   return (

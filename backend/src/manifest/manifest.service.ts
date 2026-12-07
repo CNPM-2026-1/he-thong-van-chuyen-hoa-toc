@@ -422,14 +422,6 @@ export class ManifestService {
 
   private async assertCanOperateTrip(tripId: string, user: User) {
     if (user.role === Role.MANAGER || user.role === Role.ADMIN) return;
-    if (user.role === Role.DRIVER) {
-      const driver = await this.prisma.driver.findFirst({
-        where: { userId: user.id, isActive: true, deletedAt: null },
-      });
-      const trip = await this.prisma.trip.findUnique({ where: { id: tripId } });
-      if (driver && trip?.driverId === driver.id) return;
-      throw ApiException.forbidden('FORBIDDEN', 'Bạn chỉ được thao tác manifest của chuyến được phân công');
-    }
     // Nhân viên bến xếp/dỡ kiện tại quầy; chưa giới hạn theo bến (nhóm chọn để sau).
     if (user.role === Role.STAFF) return;
     throw ApiException.forbidden('FORBIDDEN', 'Không có quyền thao tác manifest');

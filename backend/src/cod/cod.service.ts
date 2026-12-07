@@ -11,7 +11,11 @@ import { IdempotencyService } from '../common/idempotency.service';
 import { paginated, skipTake } from '../common/utils';
 import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
-import { CreateCodReconciliationDto, ListCodTransactionsQueryDto } from './dto/cod.dto';
+import {
+  CreateCodReconciliationDto,
+  ListCodReconciliationsQueryDto,
+  ListCodTransactionsQueryDto,
+} from './dto/cod.dto';
 
 @Injectable()
 export class CodService {
@@ -34,26 +38,19 @@ export class CodService {
           }
         : {}),
     };
-    if (user.role === Role.DRIVER) {
-      const driver = await this.prisma.driver.findFirst({
-        where: { userId: user.id, isActive: true, deletedAt: null },
-      });
-      if (!driver) {
-        throw ApiException.forbidden('FORBIDDEN', 'Tài khoản chưa có hồ sơ tài xế hợp lệ');
-      }
-      where.driverId = driver.id;
-    } else if (user.role === Role.STAFF) {
-      throw ApiException.forbidden(
-        'ASSIGNMENT_SCOPE_NOT_CONFIGURED',
-        'Chưa có dữ liệu phân công nhân viên theo bến để giới hạn danh sách COD',
-      );
-    } else if (user.role !== Role.MANAGER && user.role !== Role.ADMIN) {
+    // Quản lý nhà xe xem và đối soát COD theo chuyến.
+    if (user.role !== Role.MANAGER && user.role !== Role.ADMIN) {
       throw ApiException.forbidden('FORBIDDEN', 'Không có quyền xem giao dịch COD');
     }
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.codTransaction.findMany({
         where,
         orderBy: { collectedAt: 'desc' },
+        include: {
+          order: { select: { trackingCode: true } },
+          trip: { select: { code: true } },
+          collectedBy: { select: { fullName: true } },
+        },
         ...skipTake(query),
       }),
       this.prisma.codTransaction.count({ where }),
@@ -62,10 +59,58 @@ export class CodService {
       rows.map((row) => ({
         id: row.id,
         orderId: row.orderId,
+        trackingCode: row.order.trackingCode,
         tripId: row.tripId,
+        tripCode: row.trip?.code ?? null,
+        collectedById: row.collectedById,
+        collectedByName: row.collectedBy?.fullName ?? null,
         amountVnd: row.amountVnd,
         status: row.status,
         collectedAt: row.collectedAt,
+        note: row.note,
+      })),
+      query.page,
+      total,
+    );
+  }
+
+  // Lịch sử đối soát theo chuyến (màn hình QT-14)
+  async listReconciliations(query: ListCodReconciliationsQueryDto, user: User) {
+    this.assertManagerOrAdmin(user);
+    const where: Prisma.CodReconciliationWhereInput = {
+      tripId: query.tripId,
+      status: query.status,
+      ...(query.search?.trim()
+        ? { trip: { is: { code: { contains: query.search.trim(), mode: 'insensitive' } } } }
+        : {}),
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.codReconciliation.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          trip: { select: { code: true } },
+          reconciledBy: { select: { fullName: true } },
+          _count: { select: { items: true } },
+        },
+        ...skipTake(query),
+      }),
+      this.prisma.codReconciliation.count({ where }),
+    ]);
+    return paginated(
+      rows.map((row) => ({
+        id: row.id,
+        tripId: row.tripId,
+        tripCode: row.trip.code,
+        reconciledById: row.reconciledById,
+        reconciledByName: row.reconciledBy.fullName,
+        transactionCount: row._count.items,
+        expectedAmountVnd: row.expectedAmountVnd,
+        countedAmountVnd: row.countedAmountVnd,
+        differenceVnd: row.differenceVnd,
+        status: row.status,
+        note: row.note,
+        createdAt: row.createdAt,
       })),
       query.page,
       total,

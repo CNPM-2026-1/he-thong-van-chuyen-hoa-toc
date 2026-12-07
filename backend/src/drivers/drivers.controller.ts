@@ -24,7 +24,7 @@ export class DriversController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Tạo hồ sơ tài xế cho tài khoản DRIVER' })
+  @ApiOperation({ summary: 'Thêm tài xế vào danh mục (không tạo tài khoản)' })
   create(@Body() dto: DriverInputDto) {
     return this.drivers.create(dto);
   }

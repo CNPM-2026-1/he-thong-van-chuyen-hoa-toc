@@ -1,6 +1,6 @@
 # Backend – Hệ thống vận chuyển hỏa tốc
 
-NestJS 10 + Prisma 5 + PostgreSQL 16. Sprint 1: xác thực JWT, phân quyền theo vai trò, quản lý tài khoản và danh mục. Sprint 2: đơn hàng, chuyến xe, phiếu kê, trả hàng tại quầy bằng OTP, COD, sự cố, thông báo, thống kê. Mô hình **bến → bến**, không theo dõi GPS.
+NestJS 10 + Prisma 5 + PostgreSQL 16. Sprint 1: xác thực JWT, phân quyền theo vai trò, quản lý tài khoản và danh mục. Sprint 2: đơn hàng, chuyến xe, phiếu kê, trả hàng tại quầy, COD, sự cố, thông báo, thống kê. Sprint 3: bỏ xác nhận người nhận bằng OTP; tài xế là dữ liệu danh mục, không có tài khoản. Mô hình **bến → bến**, không theo dõi GPS.
 
 ## Chạy lần đầu
 
@@ -48,12 +48,10 @@ Mật khẩu chung: `Password123!`. Đăng nhập bằng email hoặc số đi�
 |---|---|---|
 | CUSTOMER | customer@example.com | 0900000001 |
 | STAFF | staff@example.com | 0900000002 |
-| DRIVER | driver@example.com | 0900000003 |
 | MANAGER | manager@example.com | 0900000004 |
 | ADMIN | admin@example.com | 0900000005 |
-| DRIVER | driver2@example.com | 0900000006 |
 
-ID của dữ liệu mẫu trùng với ví dụ trong `docs/api-contract.md`, nên app/web chuyển từ dữ liệu giả sang API thật vẫn khớp.
+Tài xế mẫu (Le Van C, Hoang Van E) nằm ở danh mục Tài xế, không đăng nhập được. ID của dữ liệu mẫu trùng với ví dụ trong `docs/api-contract.md`, nên app/web chuyển từ dữ liệu giả sang API thật vẫn khớp.
 
 ## Các lệnh
 
@@ -66,7 +64,7 @@ ID của dữ liệu mẫu trùng với ví dụ trong `docs/api-contract.md`, n
 | `npm run db:seed` | Nạp dữ liệu mẫu (chạy lại nhiều lần vẫn an toàn) |
 | `npm run db:reset` | Xóa sạch DB, tạo lại bảng và seed |
 | `npm run db:studio` | Mở Prisma Studio để xem/sửa dữ liệu |
-| `npm test` | Chạy unit test (Jest): giao hàng, COD, sự cố, thông báo, media, thống kê, chống gửi trùng |
+| `npm test` | Chạy unit test (Jest): trả hàng, COD, sự cố, tài xế, thông báo, media, thống kê, chống gửi trùng |
 
 ## Quy ước API (theo hợp đồng chung)
 
@@ -106,12 +104,12 @@ create(@CurrentUser() user: User, @Body() dto: CreateXDto) { ... }
 | `/stations`, `/routes` | công khai (không cần đăng nhập) | MANAGER, ADMIN |
 | `/vehicles`, `/drivers`, `/price-rules` | MANAGER, ADMIN | MANAGER, ADMIN |
 
-(*) MANAGER chỉ quản lý được tài khoản STAFF/DRIVER/CUSTOMER. Chỉ ADMIN tạo được MANAGER. Không ai tự khóa, tự xóa hay tự đổi vai trò của chính mình.
+(*) MANAGER chỉ quản lý được tài khoản STAFF/CUSTOMER. Chỉ ADMIN tạo được MANAGER, ADMIN. Không ai tự khóa, tự xóa hay tự đổi vai trò của chính mình.
 
 ### Tài khoản và danh mục
 
-- `/users`: tạo tài khoản nhân viên/tài xế/quản lý, sửa, xóa mềm, `PATCH /users/:id/status` để khóa (`LOCKED`) hoặc mở khóa (`ACTIVE`). Lọc được theo `role` và `status`.
-- `/drivers`: hồ sơ tài xế gắn với một tài khoản có role `DRIVER`, gồm số GPLX và xe mặc định (`defaultVehicleId`, gửi `null` để bỏ gán). Cách tạo: `POST /users` với role DRIVER, rồi `POST /drivers`.
+- `/users`: tạo tài khoản nhân viên/quản lý/quản trị, sửa, xóa mềm, `PATCH /users/:id/status` để khóa (`LOCKED`) hoặc mở khóa (`ACTIVE`). Lọc được theo `role` và `status`.
+- `/drivers`: danh mục tài xế để phân công khi lập chuyến: họ tên, SĐT, số GPLX (SĐT và GPLX không trùng), xe mặc định (`defaultVehicleId`, gửi `null` để bỏ gán). Tài xế không có tài khoản đăng nhập.
 - `/routes`: bến đi phải khác bến đến, và cả hai bến phải còn tồn tại.
 - `/stations`: không xóa được bến khi còn tuyến đang dùng (409 `STATION_IN_USE`).
 - `/price-rules`: `effectiveTo` phải sau `effectiveFrom`. Lọc được theo `routeId`, tìm theo mã/tên tuyến.
@@ -121,7 +119,7 @@ create(@CurrentUser() user: User, @Body() dto: CreateXDto) { ... }
 | Method | Endpoint | Quyền |
 |---|---|---|
 | POST | `/pricing/quotes` | Công khai (không cần đăng nhập) |
-| GET | `/orders` | Mọi vai trò; CUSTOMER chỉ thấy đơn của mình, DRIVER chỉ thấy đơn trên chuyến được phân công. Lọc `status`, `originStationId`, `destinationStationId`, `search` (mã vận đơn, tên/SĐT người nhận) |
+| GET | `/orders` | Mọi vai trò; CUSTOMER chỉ thấy đơn của mình. Lọc `status`, `originStationId`, `destinationStationId`, `search` (mã vận đơn, tên/SĐT người nhận) |
 | POST | `/orders` | CUSTOMER + `Idempotency-Key` |
 | GET | `/orders/:orderId` | Như `GET /orders` |
 | GET | `/orders/:orderId/tracking` | Như `GET /orders` |
@@ -181,13 +179,13 @@ Bảng `orders` đã có `route_id`, `price_rule_id`, `sender_name/phone/address
 
 | Method | Endpoint | Quyền |
 |---|---|---|
-| GET | `/api/v1/trips` | STAFF, DRIVER (chuyến được phân công), MANAGER, ADMIN |
+| GET | `/api/v1/trips` | STAFF, MANAGER, ADMIN |
 | POST | `/api/v1/trips` | MANAGER, ADMIN + `Idempotency-Key` |
-| GET | `/api/v1/trips/:tripId` | STAFF, DRIVER được phân công, MANAGER, ADMIN |
-| PATCH | `/api/v1/trips/:tripId/status` | DRIVER được phân công, MANAGER, ADMIN |
-| GET | `/api/v1/trips/:tripId/manifest` | STAFF, DRIVER được phân công, MANAGER, ADMIN |
+| GET | `/api/v1/trips/:tripId` | STAFF, MANAGER, ADMIN |
+| PATCH | `/api/v1/trips/:tripId/status` | MANAGER, ADMIN (quản lý nhà xe xác nhận xuất bến, đã đến) |
+| GET | `/api/v1/trips/:tripId/manifest` | STAFF, MANAGER, ADMIN |
 | POST | `/api/v1/trips/:tripId/manifest/items` | MANAGER, ADMIN + `Idempotency-Key`; body `{ orderId }` |
-| PATCH | `/api/v1/manifest/items/:itemId` | STAFF, DRIVER được phân công, MANAGER, ADMIN |
+| PATCH | `/api/v1/manifest/items/:itemId` | STAFF, MANAGER, ADMIN |
 
 Quy tắc nghiệp vụ:
 - Chuyển trạng thái chuyến theo chuỗi `PLANNED → BOARDING → DISPATCHED → IN_TRANSIT → ARRIVED → COMPLETED`; chỉ hủy từ PLANNED/BOARDING.
@@ -197,21 +195,21 @@ Quy tắc nghiệp vụ:
 - Kiện MISSING/DAMAGED được ghi sự cố và đưa Order vào INCIDENT_HOLD.
 - REST write operations quan trọng yêu cầu `Idempotency-Key` UUID; cùng actor/operation/key/payload trong 24 giờ sẽ nhận response cũ, dùng key với payload khác trả 409.
 
-### TV8 – Trả hàng tại quầy, OTP, COD, sự cố và Dashboard
+### TV8 – Trả hàng tại quầy, COD, sự cố và Dashboard
 
 | Method | Endpoint | Quyền |
 |---|---|---|
 | POST | `/api/v1/orders/:orderId/delivery/start` | STAFF, MANAGER, ADMIN + `Idempotency-Key` |
-| POST | `/api/v1/orders/:orderId/delivery/otp` | STAFF, MANAGER, ADMIN + `Idempotency-Key` |
 | POST | `/api/v1/orders/:orderId/delivery/confirm` | STAFF, MANAGER, ADMIN + `Idempotency-Key` |
 | POST | `/api/v1/orders/:orderId/delivery/failed` | STAFF, MANAGER, ADMIN + `Idempotency-Key` |
 | POST | `/api/v1/orders/:orderId/return` | MANAGER, ADMIN + `Idempotency-Key` |
 | POST | `/api/v1/orders/:orderId/delivery/retry` | MANAGER, ADMIN + `Idempotency-Key` |
 | POST | `/api/v1/orders/:orderId/return/complete` | MANAGER, ADMIN + `Idempotency-Key` |
 | GET | `/api/v1/cod/transactions` | MANAGER, ADMIN |
+| GET | `/api/v1/cod/reconciliations` | MANAGER, ADMIN (lịch sử đối soát, lọc `tripId`, `status`) |
 | POST | `/api/v1/cod/reconciliations` | MANAGER, ADMIN + `Idempotency-Key` |
-| GET/POST | `/api/v1/incidents` | DRIVER, MANAGER, ADMIN (POST yêu cầu `Idempotency-Key`) |
-| GET/PATCH | `/api/v1/incidents/:incidentId` | GET: DRIVER, MANAGER, ADMIN; PATCH: MANAGER, ADMIN |
+| GET/POST | `/api/v1/incidents` | MANAGER, ADMIN (POST yêu cầu `Idempotency-Key`) |
+| GET/PATCH | `/api/v1/incidents/:incidentId` | MANAGER, ADMIN |
 | GET | `/api/v1/statistics/overview` | MANAGER, ADMIN |
 | GET | `/api/v1/statistics/orders` | MANAGER, ADMIN |
 | GET | `/api/v1/statistics/cod` | MANAGER, ADMIN |
@@ -220,11 +218,9 @@ Quy tắc nghiệp vụ:
 | PATCH | `/api/v1/notifications/:notificationId/read` | Chủ sở hữu thông báo |
 
 Luồng trả hàng (người nhận ra quầy bến nhận):
-- Nhân viên quầy bắt đầu trả hàng khi đơn AT_DESTINATION, chuyến đã ARRIVED hoặc COMPLETED (người nhận có thể đến sau khi chuyến kết thúc) và toàn bộ kiện đã UNLOADED. `driverId` trong DeliveryAttempt/OTP/COD là tài xế đã chở chuyến (để truy vết); người thao tác lưu ở `actorId`/`requestedById`.
-- OTP 6 chữ số, hiệu lực 5 phút, tối đa 5 lần thử; DB lưu HMAC hash và AES-256-GCM ciphertext. OTP không trả trong response.
-- Local development không cấu hình SMS provider sẽ ghi OTP vào log backend; production sẽ trả 503 nếu thiếu SMS provider.
-- Trả hàng thành công cần OTP hợp lệ; nếu Order có COD, `codCollectedVnd` phải khớp `codAmountVnd`. Backend tạo DeliveryAttempt, COD transaction, cập nhật Order DELIVERED và phát event.
-- Quản lý có thể duyệt trả lại đơn `DELIVERY_FAILED` (chuyến ARRIVED/COMPLETED, toàn bộ kiện đã UNLOADED); sau khi duyệt, nhân viên quầy gửi lại OTP khi người nhận đến.
+- Nhân viên quầy bắt đầu trả hàng khi đơn AT_DESTINATION, chuyến đã ARRIVED hoặc COMPLETED (người nhận có thể đến sau khi chuyến kết thúc) và toàn bộ kiện đã UNLOADED.
+- Nhân viên quầy xác nhận đã trả hàng và nhập `codCollectedVnd`; số này phải bằng `codAmountVnd` của đơn (khác thì 409 `COD_AMOUNT_MISMATCH`). Backend tạo DeliveryAttempt (`actorId` là nhân viên), COD transaction (`collectedById` là nhân viên), cập nhật Order DELIVERED và phát event. Không có bước OTP.
+- Quản lý có thể duyệt trả lại đơn `DELIVERY_FAILED` (chuyến ARRIVED/COMPLETED, toàn bộ kiện đã UNLOADED); đơn quay về OUT_FOR_DELIVERY để nhân viên quầy trả hàng khi người nhận đến.
 - Hoàn trực tiếp chỉ bắt đầu từ `DELIVERY_FAILED`. Đơn `INCIDENT_HOLD` phải được giải quyết qua Incident; quản lý chọn `RETURN` ở bước xử lý cuối cùng. Khi hàng thực sự về bến gửi, quản lý xác nhận `RETURNED`, cập nhật `returnedAt` và ghi OrderStatusHistory.
 - Ảnh chứng minh/ảnh sự cố dùng presigned PUT URL lên MinIO/S3-compatible storage; API chỉ lưu object key và metadata.
 
@@ -256,6 +252,9 @@ Các migration Sprint 2:
 - `20261127100000_add_sprint2_operations`
 - `20261130100000_remove_trip_gps_tracking` (xóa bảng GPS `trip_locations`)
 
+Migration Sprint 3:
+- `20261208090000_remove_otp_and_driver_role`: xóa bảng `delivery_otps`; `drivers` lưu `full_name`, `phone` (chép từ tài khoản cũ) và bỏ `user_id`; `delivery_attempts` bỏ `driver_id`; `cod_transactions.driver_id` đổi thành `collected_by_id`; tài khoản DRIVER cũ bị khóa, xóa mềm rồi bỏ giá trị `DRIVER` khỏi enum `Role`.
+
 Chạy local từ thư mục `backend/`:
 
 ```bash
@@ -274,7 +273,7 @@ npm run start:dev
 - MinIO là tùy chọn, chỉ cần khi thử tải ảnh: `docker compose --profile storage up -d`.
 - MinIO S3 API: `http://localhost:9000`; Console: `http://localhost:9001`; bucket `hoatoc-media`; local credentials mặc định `minioadmin/minioadmin`.
 - Swagger: `http://localhost:3000/api/docs`.
-- Cấu hình OTP và storage trong `.env.example`. Thay toàn bộ secret/credentials mặc định trước khi triển khai thật.
+- Cấu hình JWT và storage trong `.env.example`. Thay toàn bộ secret/credentials mặc định trước khi triển khai thật.
 - `npm install` phải được chạy sau khi pull nhánh này để cập nhật `package-lock.json`, vì nhánh đã bổ sung Socket.IO dependencies. Commit file lock được sinh trước khi dùng `npm ci`.
 - Workflow `.github/workflows/backend-ci.yml` được thêm để chạy Prisma format/validate/generate và NestJS build trên GitHub Actions.
 
@@ -282,5 +281,4 @@ npm run start:dev
 
 - Mô hình mỗi ManifestItem là một Package cần TV5/nhóm duyệt; ERD, data dictionary và tài liệu SQL Server của nhánh `database` cần cập nhật đồng bộ với PostgreSQL/Prisma.
 - Chưa có bảng phân công STAFF theo bến (nhóm chọn để sau): STAFF hiện thao tác được đơn/phiếu kê ở mọi bến.
-- SMS provider cần cấu hình URL/API key thật; local chỉ log OTP để demo.
 - Media metadata được xác minh theo user/purpose/objectKey; cần kiểm tra object thực tế trên storage trong bước tích hợp cuối cùng trước khi coi ảnh đã upload hợp lệ.

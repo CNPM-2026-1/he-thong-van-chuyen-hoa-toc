@@ -1,0 +1,47 @@
+@startuml
+title Activity – Trả hàng tại quầy bến nhận và thu COD
+skinparam shadowing false
+|Người nhận|
+start
+:Tới quầy bến nhận, báo mã vận đơn
+hoặc số điện thoại;
+|Nhân viên quầy|
+:Tìm đơn, bấm "Trả hàng";
+:Bấm "Bắt đầu trả hàng";
+|Hệ thống|
+if (Đơn AT_DESTINATION và chuyến đã đến bến?) then (không)
+  :Từ chối (409);
+  stop
+endif
+:Đơn chuyển sang OUT_FOR_DELIVERY,
+báo người gửi "Bắt đầu trả hàng";
+|Nhân viên quầy|
+if (Người nhận nhận hàng?) then (không)
+  :Ghi nhận trả hàng không thành
+  (xem activity-failed-return.puml);
+  stop
+endif
+repeat
+  :Nhập tên người nhận thực tế
+  và số tiền COD đã thu;
+  :Bấm "Xác nhận đã trả hàng";
+  |Hệ thống|
+  if (COD thu được = COD của đơn?) then (không)
+    :Báo lệch COD (409);
+  else (có)
+  endif
+  |Nhân viên quầy|
+repeat while (Lệch COD?) is (có: thu lại tiền, nhập lại) not (không)
+|Hệ thống|
+:Đơn chuyển sang DELIVERED,
+ghi lượt giao thành công và lịch sử trạng thái;
+if (Đơn có COD?) then (có)
+  :Tạo giao dịch COD
+  PENDING_REMITTANCE;
+endif
+:Thông báo cho người gửi "Người nhận đã lấy hàng",
+phát sự kiện realtime;
+|Người nhận|
+:Nhận hàng;
+stop
+@enduml

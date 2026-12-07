@@ -5,7 +5,7 @@ Tài liệu rút gọn này cụ thể hóa các quy ước chung trong kế ho�
 ## 1. Quy ước chung
 
 - Base path: `/api/v1`; dữ liệu gửi/nhận JSON.
-- Vai trò: `CUSTOMER`, `STAFF`, `DRIVER`, `MANAGER`, `ADMIN`.
+- Vai trò: `CUSTOMER`, `STAFF`, `MANAGER`, `ADMIN` (từ Sprint 3 bỏ `DRIVER`; tài xế là dữ liệu danh mục, không có tài khoản).
 - Header xác thực: `Authorization: Bearer <accessToken>`.
 - Danh sách trả về đúng cấu trúc `{ "items": [...], "page": 1, "total": 0 }`.
 - Lỗi trả về `{ "code": "...", "message": "..." }`.
@@ -91,7 +91,7 @@ Response `400`:
 - Những ví dụ ở đây là dữ liệu giả để phát triển giao diện, không phải dữ liệu thật.
 - OpenAPI bao gồm API nền tảng Sprint 1 (auth, users, danh mục) và API nghiệp vụ các sprint sau theo đúng đầu mục TV8; API sprint sau, enum, quyền và công thức dưới đây vẫn là đề xuất độc lập của TV7/TV8, không hàm ý đã được các đầu mục khác duyệt.
 - Quy tắc tính cước đề xuất: `weightKg = weightGrams / 1000`; `weightFeeVnd = ceil(weightKg * pricePerKgVnd)`; `subTotalVnd = baseFeeVnd + weightFeeVnd`; phí EXPRESS là `ceil(subTotalVnd * (expressMultiplier - 1))`, STANDARD không cộng phí này; cộng `codFeeVnd` khi `codAmountVnd > 0`. Backend tính lại tại thời điểm tạo đơn. Nếu không có đúng một bảng giá hoạt động phù hợp tuyến/thời điểm, trả `409 CONFLICT`.
-- Mặc định quyền theo resource: CUSTOMER chỉ trên đơn của mình; STAFF trên bến được phân công; DRIVER trên chuyến được phân công; MANAGER trong phạm vi nhà xe/bến được giao; ADMIN toàn hệ thống và mọi thao tác được audit. API phải kiểm tra phạm vi ở backend; `x-roles` chỉ mô tả role, không thay thế kiểm tra quyền sở hữu/phân công.
+- Mặc định quyền theo resource: CUSTOMER chỉ trên đơn của mình; STAFF và MANAGER chưa giới hạn theo bến; ADMIN toàn hệ thống và mọi thao tác được audit. API phải kiểm tra phạm vi ở backend; `x-roles` chỉ mô tả role, không thay thế kiểm tra quyền sở hữu/phân công.
 - Mọi thay đổi trạng thái phải kiểm tra chuyển trạng thái hợp lệ, điều kiện nghiệp vụ và cập nhật bản ghi + lịch sử trong một transaction. Không cho client gửi trực tiếp trạng thái đích tùy ý; endpoint chuyên biệt quyết định trạng thái kế tiếp.
 - Gửi lại request chỉ an toàn với `Idempotency-Key`; retry sau 401 bằng refresh một lần, sau 429 theo `Retry-After`; không tự retry lỗi 4xx khác.
 
@@ -173,6 +173,35 @@ HTTP `201`
 }
 ```
 
+### GET `/cod/reconciliations` - Lịch sử đối soát COD theo chuyến
+
+Chỉ MANAGER/ADMIN. Lọc `tripId`, `status`; `search` theo mã chuyến.
+
+HTTP `200`
+
+```json
+{
+  "items": [
+    {
+      "id": "eeeeeeee-1111-4111-8111-111111111111",
+      "tripId": "aaaaaaaa-1111-4111-8111-111111111111",
+      "tripCode": "TRIP-HN-HCM-01",
+      "reconciledById": "13131313-1313-4131-8131-131313131313",
+      "reconciledByName": "Pham Van D",
+      "transactionCount": 1,
+      "expectedAmountVnd": 500000,
+      "countedAmountVnd": 500000,
+      "differenceVnd": 0,
+      "status": "MATCHED",
+      "note": "Ban giao COD cuoi chuyen",
+      "createdAt": "2026-11-11T10:00:00Z"
+    }
+  ],
+  "page": 1,
+  "total": 1
+}
+```
+
 ### POST `/cod/reconciliations` - Tạo phiếu đối soát COD
 
 HTTP `201`
@@ -191,6 +220,8 @@ HTTP `201`
 
 ### GET `/cod/transactions` - Danh sách giao dịch COD
 
+Chỉ MANAGER/ADMIN. Lọc `status`, `tripId`; `search` theo mã vận đơn hoặc tên người nhận.
+
 HTTP `200`
 
 ```json
@@ -199,10 +230,15 @@ HTTP `200`
     {
       "id": "dddddddd-1111-4111-8111-111111111111",
       "orderId": "99999999-9999-4999-8999-999999999999",
+      "trackingCode": "HT202611110001",
       "tripId": "aaaaaaaa-1111-4111-8111-111111111111",
+      "tripCode": "TRIP-HN-HCM-01",
+      "collectedById": "12121212-1212-4121-8121-121212121212",
+      "collectedByName": "Tran Thi B",
       "amountVnd": 500000,
       "status": "PENDING_REMITTANCE",
-      "collectedAt": "2026-11-11T09:00:00Z"
+      "collectedAt": "2026-11-11T09:00:00Z",
+      "note": null
     }
   ],
   "page": 1,
@@ -219,7 +255,6 @@ HTTP `200`
   "items": [
     {
       "id": "66666666-6666-4666-8666-666666666666",
-      "userId": "77777777-7777-4777-8777-777777777777",
       "fullName": "Le Van C",
       "phone": "0900000003",
       "licenseNumber": "B2-123456",
@@ -232,14 +267,15 @@ HTTP `200`
 }
 ```
 
-### POST `/drivers` - Tạo tài xế
+### POST `/drivers` - Thêm tài xế vào danh mục
+
+Body: `fullName`, `phone`, `licenseNumber` (bắt buộc), `licenseClass`, `defaultVehicleId`, `isActive`. Không tạo tài khoản đăng nhập. Trùng số GPLX hoặc SĐT với tài xế đang hoạt động trả 409 `DUPLICATE`.
 
 HTTP `201`
 
 ```json
 {
   "id": "66666666-6666-4666-8666-666666666666",
-  "userId": "77777777-7777-4777-8777-777777777777",
   "fullName": "Le Van C",
   "phone": "0900000003",
   "licenseNumber": "B2-123456",
@@ -255,7 +291,6 @@ HTTP `200`
 ```json
 {
   "id": "66666666-6666-4666-8666-666666666666",
-  "userId": "77777777-7777-4777-8777-777777777777",
   "fullName": "Le Van C",
   "phone": "0900000003",
   "licenseNumber": "B2-123456",
@@ -271,7 +306,6 @@ HTTP `200`
 ```json
 {
   "id": "66666666-6666-4666-8666-666666666666",
-  "userId": "77777777-7777-4777-8777-777777777777",
   "fullName": "Le Van C",
   "phone": "0900000003",
   "licenseNumber": "B2-123456",
@@ -292,6 +326,8 @@ HTTP `200`
 
 ### GET `/incidents` - Danh sách sự cố
 
+Chỉ MANAGER/ADMIN (cả 4 endpoint sự cố). Lọc `type`, `status`, `severity`; `search` trong mô tả.
+
 HTTP `200`
 
 ```json
@@ -303,8 +339,10 @@ HTTP `200`
       "severity": "MEDIUM",
       "status": "OPEN",
       "orderId": "99999999-9999-4999-8999-999999999999",
+      "trackingCode": "HT202611110001",
       "tripId": "aaaaaaaa-1111-4111-8111-111111111111",
-      "reportedBy": "66666666-6666-4666-8666-666666666666",
+      "tripCode": "TRIP-HN-HCM-01",
+      "reportedBy": "13131313-1313-4131-8131-131313131313",
       "description": "Bao bi bi rach",
       "createdAt": "2026-11-11T09:20:00Z"
     }
@@ -325,8 +363,10 @@ HTTP `201`
   "severity": "MEDIUM",
   "status": "OPEN",
   "orderId": "99999999-9999-4999-8999-999999999999",
+  "trackingCode": "HT202611110001",
   "tripId": "aaaaaaaa-1111-4111-8111-111111111111",
-  "reportedBy": "66666666-6666-4666-8666-666666666666",
+  "tripCode": "TRIP-HN-HCM-01",
+  "reportedBy": "13131313-1313-4131-8131-131313131313",
   "description": "Bao bi bi rach",
   "createdAt": "2026-11-11T09:20:00Z"
 }
@@ -343,8 +383,10 @@ HTTP `200`
   "severity": "MEDIUM",
   "status": "OPEN",
   "orderId": "99999999-9999-4999-8999-999999999999",
+  "trackingCode": "HT202611110001",
   "tripId": "aaaaaaaa-1111-4111-8111-111111111111",
-  "reportedBy": "66666666-6666-4666-8666-666666666666",
+  "tripCode": "TRIP-HN-HCM-01",
+  "reportedBy": "13131313-1313-4131-8131-131313131313",
   "description": "Bao bi bi rach",
   "createdAt": "2026-11-11T09:20:00Z"
 }
@@ -361,8 +403,10 @@ HTTP `200`
   "severity": "MEDIUM",
   "status": "RESOLVED",
   "orderId": "99999999-9999-4999-8999-999999999999",
+  "trackingCode": "HT202611110001",
   "tripId": "aaaaaaaa-1111-4111-8111-111111111111",
-  "reportedBy": "66666666-6666-4666-8666-666666666666",
+  "tripCode": "TRIP-HN-HCM-01",
+  "reportedBy": "13131313-1313-4131-8131-131313131313",
   "description": "Bao bi bi rach",
   "createdAt": "2026-11-11T09:20:00Z",
   "resolution": "Da dong goi lai va xac nhan voi quan ly",
@@ -505,7 +549,9 @@ HTTP `200`
 }
 ```
 
-### POST `/orders/{orderId}/delivery/confirm` - Xác nhận giao hàng bằng OTP
+### POST `/orders/{orderId}/delivery/confirm` - Nhân viên quầy xác nhận đã trả hàng và nhập COD
+
+Body: `codCollectedVnd` (phải bằng COD của đơn, khác thì 409 `COD_AMOUNT_MISMATCH`), `recipientName`, `photoObjectKeys`, `note`. Đơn phải ở `OUT_FOR_DELIVERY`.
 
 HTTP `200`
 
@@ -513,7 +559,7 @@ HTTP `200`
 {
   "id": "cccccccc-1111-4111-8111-111111111111",
   "orderId": "99999999-9999-4999-8999-999999999999",
-  "driverId": "66666666-6666-4666-8666-666666666666",
+  "actorId": "12121212-1212-4121-8121-121212121212",
   "status": "DELIVERED",
   "recipientName": "Tran Thi D",
   "deliveredAt": "2026-11-11T09:00:00Z",
@@ -524,7 +570,7 @@ HTTP `200`
 }
 ```
 
-### POST `/orders/{orderId}/delivery/failed` - Ghi nhận giao hàng thất bại
+### POST `/orders/{orderId}/delivery/failed` - Ghi nhận trả hàng thất bại
 
 HTTP `200`
 
@@ -532,7 +578,7 @@ HTTP `200`
 {
   "id": "cccccccc-1111-4111-8111-111111111111",
   "orderId": "99999999-9999-4999-8999-999999999999",
-  "driverId": "66666666-6666-4666-8666-666666666666",
+  "actorId": "12121212-1212-4121-8121-121212121212",
   "status": "FAILED",
   "recipientName": "Tran Thi D",
   "codCollectedVnd": 0,
@@ -542,19 +588,7 @@ HTTP `200`
 }
 ```
 
-### POST `/orders/{orderId}/delivery/otp` - Yêu cầu gửi OTP cho người nhận
-
-HTTP `200`
-
-```json
-{
-  "message": "OTP sent to recipient",
-  "sentAt": "2026-11-11T08:30:00Z",
-  "expiresAt": "2026-11-11T08:35:00Z"
-}
-```
-
-### POST `/orders/{orderId}/delivery/start` - Bắt đầu giao hàng
+### POST `/orders/{orderId}/delivery/start` - Bắt đầu trả hàng tại quầy
 
 HTTP `200`
 
@@ -1087,6 +1121,8 @@ HTTP `201`
 
 ### PATCH `/trips/{tripId}/status` - Cập nhật trạng thái chuyến
 
+Chỉ MANAGER/ADMIN (xác nhận xuất bến, đến bến, hoàn thành, hủy).
+
 HTTP `200`
 
 ```json
@@ -1125,7 +1161,10 @@ HTTP `200`
 }
 ```
 
-### POST `/users` - Tạo tài khoản nhân viên/tài xế
+### POST `/users` - Tạo tài khoản nhân viên/quản lý
+
+`role`: `STAFF`, `MANAGER` hoặc `ADMIN`; chỉ ADMIN tạo được MANAGER/ADMIN.
+
 
 HTTP `201`
 
@@ -1298,8 +1337,8 @@ HTTP `200`
 - Khi Trip chuyển `IN_TRANSIT`, các Order thuộc manifest chuyển `IN_TRANSIT` và ghi lịch sử.
 - Chỉ cho kiện `UNLOADED` khi Trip `ARRIVED`; Order chuyển `AT_DESTINATION` khi toàn bộ kiện của Order đã dỡ.
 - Kiện `MISSING`/`DAMAGED` tạo Incident và đưa Order vào `INCIDENT_HOLD`.
-- Giao hàng chỉ bắt đầu khi Trip `ARRIVED`, toàn bộ kiện của Order `UNLOADED`, và tài xế được phân công.
-- Chỉ xác nhận `DELIVERED` sau khi OTP hợp lệ; COD thu được phải khớp `codAmountVnd`.
+- Trả hàng chỉ bắt đầu khi Trip `ARRIVED` và toàn bộ kiện của Order `UNLOADED`.
+- Nhân viên quầy xác nhận `DELIVERED`; COD nhập phải khớp `codAmountVnd`.
 
 ### 7.3 Idempotency và realtime
 
@@ -1308,24 +1347,29 @@ HTTP `200`
 - Socket.IO dùng access token ở handshake `auth.token`; refresh token không được gửi qua socket.
 - Event realtime là server-authoritative và được phát sau khi DB commit. REST vẫn là nguồn dữ liệu chính thức để đồng bộ sau reconnect.
 
-### 7.4 OTP và media
+### 7.4 Media
 
-- OTP gồm 6 chữ số, hết hạn sau 5 phút, tối đa 5 lần xác thực; DB lưu HMAC hash và AES-256-GCM ciphertext, không trả OTP trong API response.
-- Local development không có SMS provider sẽ ghi OTP vào log backend; production từ chối tạo luồng gửi OTP khi chưa cấu hình provider.
 - Ảnh/chứng từ upload trực tiếp tới S3-compatible storage bằng presigned PUT URL; backend lưu object key và metadata.
 - Môi trường demo dùng MinIO; cần cấu hình `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`.
 
 ### 7.5 Quyền truy cập cần phối hợp liên bộ
 
-- DRIVER bị giới hạn theo chuyến được phân công.
 - CUSTOMER chỉ xem đơn của mình; người chưa đăng nhập dùng `GET /public/tracking/{trackingCode}`.
-- STAFF tiếp nhận hàng, xem chuyến/phiếu kê, xếp/dỡ kiện và trả hàng tại quầy bằng OTP; chưa giới hạn theo bến (nhóm chọn để sau).
-- MANAGER/ADMIN được quyền vận hành theo phạm vi quyền hiện có.
+- STAFF tiếp nhận hàng, xem chuyến/phiếu kê, xếp/dỡ kiện, xác nhận trả hàng tại quầy và nhập COD; chưa giới hạn theo bến (nhóm chọn để sau).
+- MANAGER/ADMIN: đổi trạng thái chuyến, báo/xử lý sự cố, xem và đối soát COD, cho trả lại/hoàn hàng.
 
 
 ### 7.6 Giao lại và hoàn hàng
 
-- `POST /orders/{orderId}/delivery/retry`: MANAGER/ADMIN chỉ duyệt giao lại khi đơn đang `DELIVERY_FAILED`, chuyến đã `ARRIVED` và toàn bộ kiện thuộc đơn đã `UNLOADED`. OTP còn hiệu lực của lần giao trước bị vô hiệu; DRIVER phải yêu cầu OTP mới.
+- `POST /orders/{orderId}/delivery/retry`: MANAGER/ADMIN chỉ duyệt giao lại khi đơn đang `DELIVERY_FAILED`, chuyến đã `ARRIVED` và toàn bộ kiện thuộc đơn đã `UNLOADED`.
 - `POST /orders/{orderId}/return`: MANAGER/ADMIN chỉ khởi tạo hoàn trực tiếp từ `DELIVERY_FAILED`. Không được bỏ qua một Incident đang `INCIDENT_HOLD`; xử lý sự cố phải kết thúc trong API Incident và quyết định `orderResolution=RETURN`.
 - `POST /orders/{orderId}/return/complete`: MANAGER/ADMIN xác nhận hàng thực sự đã về bến gửi. Chỉ nhận đơn `RETURNING`, chuyển sang `RETURNED`, ghi `returnedAt` và `OrderStatusHistory`.
 - Cả ba thao tác đều bắt buộc `Idempotency-Key`. Client không tự đặt `status` trong body.
+
+## 8. Thay đổi Sprint 3 (PB-34, PB-35, PB-42, PB-43)
+
+- Bỏ `POST /orders/{orderId}/delivery/otp` và trường `otp` của `delivery/confirm`. `DeliveryAttempt` trả `actorId` (nhân viên quầy) thay cho `driverId`.
+- Bỏ vai trò `DRIVER`. `Driver` lưu `fullName`, `phone` trực tiếp, không còn `userId`.
+- `CodTransaction` thêm `trackingCode`, `tripCode`, `collectedById`, `collectedByName`, `note`; chỉ MANAGER/ADMIN xem.
+- `Incident` thêm `trackingCode`, `tripCode`; danh sách lọc thêm `type`.
+- Thêm `GET /cod/reconciliations` (lịch sử đối soát theo chuyến).

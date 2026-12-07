@@ -1,0 +1,91 @@
+@startuml erd-orders
+title ERD – Đơn hàng và kiện hàng
+skinparam shadowing false
+skinparam linetype polyline
+skinparam class {
+  BackgroundColor<<ref>> #F2F2F2
+  BorderColor<<ref>> #AAAAAA
+}
+hide circle
+hide methods
+left to right direction
+
+entity "orders\n<size:10><i>Đơn hàng</i></size>" as orders {
+  <b>id</b> : uuid <<PK>>
+  --
+  tracking_code <color:#B00>*</color> : varchar <<UK>>
+  customer_id <color:#B00>*</color> : uuid <<FK>>
+  sender_name <color:#B00>*</color> : varchar
+  sender_phone <color:#B00>*</color> : varchar
+  sender_address : varchar
+  recipient_name <color:#B00>*</color> : varchar
+  recipient_phone <color:#B00>*</color> : varchar
+  recipient_address : varchar
+  origin_station_id <color:#B00>*</color> : uuid <<FK>>
+  destination_station_id <color:#B00>*</color> : uuid <<FK>>
+  route_id <color:#B00>*</color> : uuid <<FK>>
+  price_rule_id : uuid <<FK>>
+  description <color:#B00>*</color> : varchar
+  package_count <color:#B00>*</color> : int
+  weight_grams <color:#B00>*</color> : int
+  service_level <color:#B00>*</color> : ServiceLevel
+  cod_amount_vnd <color:#B00>*</color> : int
+  shipping_fee_vnd <color:#B00>*</color> : int
+  status <color:#B00>*</color> : OrderStatus
+  version <color:#B00>*</color> : int
+  delivered_at : timestamptz
+  returned_at : timestamptz
+  note : varchar
+  created_at <color:#B00>*</color> : timestamptz
+  updated_at <color:#B00>*</color> : timestamptz
+}
+entity "packages\n<size:10><i>Kiện hàng</i></size>" as packages {
+  <b>id</b> : uuid <<PK>>
+  --
+  order_id <color:#B00>*</color> : uuid <<FK>>
+  package_code <color:#B00>*</color> : varchar <<UK>>
+  qr_code <color:#B00>*</color> : varchar <<UK>>
+  description : varchar
+  weight_grams <color:#B00>*</color> : int
+  length_cm : float8
+  width_cm : float8
+  height_cm : float8
+  created_at <color:#B00>*</color> : timestamptz
+}
+entity "order_status_history\n<size:10><i>Lịch sử trạng thái đơn</i></size>" as order_status_history {
+  <b>id</b> : uuid <<PK>>
+  --
+  order_id <color:#B00>*</color> : uuid <<FK>>
+  changed_by_id <color:#B00>*</color> : uuid <<FK>>
+  from_status : OrderStatus
+  to_status <color:#B00>*</color> : OrderStatus
+  reason : varchar
+  changed_at <color:#B00>*</color> : timestamptz
+}
+entity "users\n<size:10><i>Tài khoản</i></size>" as users <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+entity "stations\n<size:10><i>Bến xe</i></size>" as stations <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+entity "routes\n<size:10><i>Tuyến đường</i></size>" as routes <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+entity "price_rules\n<size:10><i>Bảng giá</i></size>" as price_rules <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+
+users ||----o{ orders : khách tạo
+stations ||----o{ orders : bến gửi
+stations ||----o{ orders : bến nhận
+routes ||----o{ orders : theo tuyến
+price_rules |o----o{ orders : tính cước
+orders ||----o{ packages : gồm
+orders ||----o{ order_status_history : lịch sử
+users ||----o{ order_status_history : người đổi
+
+legend right
+  <b>PK</b> khóa chính, FK khóa ngoại, UK duy nhất;
+  <color:#B00>*</color> bắt buộc (NOT NULL). Bảng màu xám thuộc nhóm khác, chỉ hiện khóa chính.
+endlegend
+@enduml

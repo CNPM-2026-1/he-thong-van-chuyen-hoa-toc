@@ -25,7 +25,7 @@ export default function CrudPage({
   const [modal, setModal] = useState({ open: false, record: null });
   const close = () => setModal({ open: false, record: null });
   const isEdit = !!modal.record;
-  // createOnly: ô chỉ dùng khi tạo mới (backend không cho sửa, ví dụ userId của tài xế)
+  // createOnly: ô chỉ dùng khi tạo mới (backend không cho sửa, ví dụ mật khẩu ban đầu của tài khoản)
   const visibleFields = fields.filter((f) => !(isEdit && f.createOnly));
 
   return (

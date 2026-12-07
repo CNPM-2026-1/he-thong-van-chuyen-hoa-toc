@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Layout, Menu, Typography, Button, Space } from "antd";
-import { DashboardOutlined, LogoutOutlined, ContainerOutlined, CarOutlined, TeamOutlined } from "@ant-design/icons";
+import { DashboardOutlined, LogoutOutlined, ContainerOutlined, CarOutlined, TeamOutlined, WarningOutlined, DollarOutlined } from "@ant-design/icons";
 
 import { catalogPages, catalogMenuItems } from "./pages/catalog";
 import OrdersPage from "./pages/orders/OrdersPage";
 import TripsPage from "./pages/trips/TripsPage";
-import AccountsPage from "./pages/accounts/AccountsPage";
+import AccountsPage, { ROLES } from "./pages/accounts/AccountsPage";
+import IncidentsPage from "./pages/incidents/IncidentsPage";
+import CodPage from "./pages/cod/CodPage";
 import DashboardHome from "./pages/DashboardHome";
 
 const { Header, Sider, Content } = Layout;
@@ -22,7 +24,14 @@ export default function Dashboard({ user, onLogout }) {
       label: "Vận hành",
       children: [
         { key: "orders", icon: <ContainerOutlined />, label: "Quản lý đơn hàng" },
-        { key: "trips", icon: <CarOutlined />, label: "Chuyến xe" }
+        { key: "trips", icon: <CarOutlined />, label: "Chuyến xe" },
+        // Sự cố và COD chỉ dành cho quản lý / admin (QT-13, QT-14)
+        ...(isManager
+          ? [
+              { key: "incidents", icon: <WarningOutlined />, label: "Sự cố" },
+              { key: "cod", icon: <DollarOutlined />, label: "Tiền thu hộ (COD)" }
+            ]
+          : [])
       ]
     },
     // Danh mục và tài khoản chỉ dành cho quản lý
@@ -37,6 +46,8 @@ export default function Dashboard({ user, onLogout }) {
   let page;
   if (selectedKey === "orders") page = <OrdersPage user={user} />;
   else if (selectedKey === "trips") page = <TripsPage user={user} />;
+  else if (isManager && selectedKey === "incidents") page = <IncidentsPage />;
+  else if (isManager && selectedKey === "cod") page = <CodPage />;
   else if (isManager && selectedKey === "accounts") page = <AccountsPage user={user} />;
   else if (isManager && catalogPages[selectedKey]) page = catalogPages[selectedKey].element;
   else page = <DashboardHome user={user} />;
@@ -55,7 +66,7 @@ export default function Dashboard({ user, onLogout }) {
           <Title level={4}>Hệ thống vận chuyển hỏa tốc</Title>
           <Space>
             <Text>{user.fullName}</Text>
-            <Text type="secondary">({user.role})</Text>
+            <Text type="secondary">({ROLES[user.role]?.label ?? user.role})</Text>
             <Button icon={<LogoutOutlined />} onClick={onLogout}>Đăng xuất</Button>
           </Space>
         </Header>

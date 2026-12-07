@@ -1,0 +1,138 @@
+@startuml erd-delivery-cod-support
+title ERD – Trả hàng, COD, sự cố, thông báo
+skinparam shadowing false
+skinparam linetype polyline
+skinparam class {
+  BackgroundColor<<ref>> #F2F2F2
+  BorderColor<<ref>> #AAAAAA
+}
+hide circle
+hide methods
+left to right direction
+
+entity "delivery_attempts\n<size:10><i>Lần trả hàng tại quầy</i></size>" as delivery_attempts {
+  <b>id</b> : uuid <<PK>>
+  --
+  order_id <color:#B00>*</color> : uuid <<FK>>
+  actor_id <color:#B00>*</color> : uuid <<FK>>
+  status <color:#B00>*</color> : DeliveryAttemptStatus
+  recipient_name : varchar
+  cod_collected_vnd : int
+  failure_reason : DeliveryFailureReason
+  note : varchar
+  photo_object_keys : jsonb
+  delivered_at : timestamptz
+  created_at <color:#B00>*</color> : timestamptz
+}
+entity "cod_transactions\n<size:10><i>Giao dịch COD</i></size>" as cod_transactions {
+  <b>id</b> : uuid <<PK>>
+  --
+  order_id <color:#B00>*</color> : uuid <<FK>>
+  trip_id : uuid <<FK>>
+  collected_by_id : uuid <<FK>>
+  amount_vnd <color:#B00>*</color> : int
+  status <color:#B00>*</color> : CodTransactionStatus
+  collected_at <color:#B00>*</color> : timestamptz
+  note : varchar
+}
+entity "cod_reconciliations\n<size:10><i>Đợt đối soát COD</i></size>" as cod_reconciliations {
+  <b>id</b> : uuid <<PK>>
+  --
+  trip_id <color:#B00>*</color> : uuid <<FK>>
+  reconciled_by_id <color:#B00>*</color> : uuid <<FK>>
+  expected_amount_vnd <color:#B00>*</color> : int
+  counted_amount_vnd <color:#B00>*</color> : int
+  difference_vnd <color:#B00>*</color> : int
+  status <color:#B00>*</color> : CodReconciliationStatus
+  note : varchar
+  created_at <color:#B00>*</color> : timestamptz
+}
+entity "cod_reconciliation_items\n<size:10><i>Chi tiết đối soát</i></size>" as cod_reconciliation_items {
+  <b>id</b> : uuid <<PK>>
+  --
+  reconciliation_id <color:#B00>*</color> : uuid <<FK>>
+  transaction_id <color:#B00>*</color> : uuid <<FK>>
+}
+entity "incidents\n<size:10><i>Sự cố</i></size>" as incidents {
+  <b>id</b> : uuid <<PK>>
+  --
+  type <color:#B00>*</color> : IncidentType
+  severity <color:#B00>*</color> : IncidentSeverity
+  status <color:#B00>*</color> : IncidentStatus
+  order_id : uuid <<FK>>
+  trip_id : uuid <<FK>>
+  reported_by_id <color:#B00>*</color> : uuid <<FK>>
+  description <color:#B00>*</color> : varchar
+  resolution : varchar
+  order_previous_status : OrderStatus
+  photo_object_keys : jsonb
+  created_at <color:#B00>*</color> : timestamptz
+  updated_at <color:#B00>*</color> : timestamptz
+}
+entity "notifications\n<size:10><i>Thông báo</i></size>" as notifications {
+  <b>id</b> : uuid <<PK>>
+  --
+  user_id <color:#B00>*</color> : uuid <<FK>>
+  order_id : uuid <<FK>>
+  type <color:#B00>*</color> : NotificationType
+  title <color:#B00>*</color> : varchar
+  body <color:#B00>*</color> : varchar
+  resource_type : varchar
+  resource_id : varchar
+  read_at : timestamptz
+  created_at <color:#B00>*</color> : timestamptz
+}
+entity "media_objects\n<size:10><i>Tệp minh chứng</i></size>" as media_objects {
+  <b>id</b> : uuid <<PK>>
+  --
+  object_key <color:#B00>*</color> : varchar <<UK>>
+  file_name <color:#B00>*</color> : varchar
+  content_type <color:#B00>*</color> : varchar
+  purpose <color:#B00>*</color> : MediaPurpose
+  uploaded_by_id <color:#B00>*</color> : uuid <<FK>>
+  expires_at <color:#B00>*</color> : timestamptz
+  created_at <color:#B00>*</color> : timestamptz
+}
+entity "idempotency_records\n<size:10><i>Chống gửi trùng</i></size>" as idempotency_records {
+  <b>id</b> : uuid <<PK>>
+  --
+  actor_id <color:#B00>*</color> : uuid <<FK>>
+  operation <color:#B00>*</color> : varchar
+  key <color:#B00>*</color> : varchar
+  request_hash <color:#B00>*</color> : varchar
+  response <color:#B00>*</color> : jsonb
+  created_at <color:#B00>*</color> : timestamptz
+  expires_at <color:#B00>*</color> : timestamptz
+}
+entity "orders\n<size:10><i>Đơn hàng</i></size>" as orders <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+entity "trips\n<size:10><i>Chuyến xe</i></size>" as trips <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+entity "users\n<size:10><i>Tài khoản</i></size>" as users <<ref>> {
+  <b>id</b> : uuid <<PK>>
+}
+
+orders ||----o{ delivery_attempts : lần trả
+users ||----o{ delivery_attempts : NV thực hiện
+orders ||----o{ cod_transactions : thu hộ
+trips |o----o{ cod_transactions : trên chuyến
+users |o----o{ cod_transactions : NV thu
+trips ||----o{ cod_reconciliations : đối soát
+users ||----o{ cod_reconciliations : người đối soát
+cod_reconciliations ||----o{ cod_reconciliation_items : gồm
+cod_transactions ||----o{ cod_reconciliation_items : được đối soát
+orders |o----o{ incidents : liên quan
+trips |o----o{ incidents : xảy ra trên
+users ||----o{ incidents : người báo
+users ||----o{ notifications : nhận
+orders |o----o{ notifications : về đơn
+users ||----o{ media_objects : tải lên
+users ||----o{ idempotency_records : thực hiện
+
+legend right
+  <b>PK</b> khóa chính, FK khóa ngoại, UK duy nhất;
+  <color:#B00>*</color> bắt buộc (NOT NULL). Bảng màu xám thuộc nhóm khác, chỉ hiện khóa chính.
+endlegend
+@enduml

@@ -89,8 +89,8 @@ jobs:
           const openapi = fs.readFileSync('docs/openapi.yaml', 'utf8');
           const pathCount = (openapi.match(/^  \/[^\n]+:\s*$/gm) || []).length;
           const operationCount = (openapi.match(/^    (get|post|put|patch|delete|options|head):\s*$/gm) || []).length;
-          if (pathCount !== 48 || operationCount !== 70) {
-            throw new Error(`Expected 48 OpenAPI paths / 70 operations, found ${pathCount} / ${operationCount}`);
+          if (pathCount !== 47 || operationCount !== 70) {
+            throw new Error(`Expected 47 OpenAPI paths / 70 operations, found ${pathCount} / ${operationCount}`);
           }
 
           console.log(`Validated: ${diagrams.length} PlantUML sources, ${pathCount} OpenAPI paths, ${operationCount} operations, ${requestCount} Postman requests.`);

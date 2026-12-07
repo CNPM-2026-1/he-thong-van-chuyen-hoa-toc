@@ -1,0 +1,33 @@
+@startuml
+title Sequence – Trả hàng tại quầy bến nhận
+actor "Nhân viên quầy" as STAFF
+actor "Người nhận" as RECIPIENT
+participant "Web quản trị" as App
+participant "NestJS API" as API
+database "PostgreSQL" as DB
+participant "Socket.IO" as Socket
+
+RECIPIENT -> STAFF : Đến quầy bến nhận, báo mã vận đơn
+STAFF -> App : Lọc "Chờ người nhận lấy" → Trả hàng
+STAFF -> App : Bắt đầu trả hàng
+App -> API : POST /api/v1/orders/{orderId}/delivery/start (Idempotency-Key)
+API -> DB : Kiểm tra đơn AT_DESTINATION, chuyến đã đến bến
+API -> DB : Order OUT_FOR_DELIVERY + history + thông báo người gửi
+DB --> API : Order OUT_FOR_DELIVERY
+API -> Socket : Emit order:status_changed
+API --> App : 200 Order OUT_FOR_DELIVERY
+STAFF -> App : Nhập tên người nhận thực tế + COD đã thu
+App -> API : POST /api/v1/orders/{orderId}/delivery/confirm (Idempotency-Key)
+API -> API : Kiểm tra COD thu được = COD của đơn
+alt COD lệch
+  API --> App : 409 COD_AMOUNT_MISMATCH
+  App --> STAFF : Báo lệch, nhập lại
+else COD khớp
+  API -> DB : Transaction: DeliveryAttempt + CodTransaction + Order DELIVERED + history + thông báo
+  DB --> API : Delivery completed
+  API -> Socket : Emit delivery:completed + order:status_changed
+  API --> App : 200 Delivery result
+  App --> STAFF : Hiển thị đã trả hàng
+  STAFF -> RECIPIENT : Giao hàng
+end
+@enduml

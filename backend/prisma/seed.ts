@@ -13,10 +13,8 @@ const PASSWORD = 'Password123!';
 const USERS: { id: string; fullName: string; email: string; phone: string; role: Role }[] = [
   { id: '11111111-1111-4111-8111-111111111111', fullName: 'Nguyen Van A', email: 'customer@example.com', phone: '0900000001', role: 'CUSTOMER' },
   { id: '12121212-1212-4121-8121-121212121212', fullName: 'Tran Thi B', email: 'staff@example.com', phone: '0900000002', role: 'STAFF' },
-  { id: '77777777-7777-4777-8777-777777777777', fullName: 'Le Van C', email: 'driver@example.com', phone: '0900000003', role: 'DRIVER' },
   { id: '13131313-1313-4131-8131-131313131313', fullName: 'Pham Van D', email: 'manager@example.com', phone: '0900000004', role: 'MANAGER' },
   { id: '14141414-1414-4141-8141-141414141414', fullName: 'Quan Tri Vien', email: 'admin@example.com', phone: '0900000005', role: 'ADMIN' },
-  { id: '15151515-1515-4151-8151-151515151515', fullName: 'Hoang Van E', email: 'driver2@example.com', phone: '0900000006', role: 'DRIVER' },
 ];
 
 const STATIONS = [
@@ -41,9 +39,10 @@ const VEHICLES = [
   { id: '57575757-5757-4575-8575-575757575757', plateNumber: '30F-246.80', vehicleType: 'VAN', capacityKg: 900, capacityVolumeM3: 5 },
 ] as const;
 
+// Tài xế là dữ liệu danh mục, không có tài khoản đăng nhập.
 const DRIVERS = [
-  { id: '66666666-6666-4666-8666-666666666666', userId: '77777777-7777-4777-8777-777777777777', licenseNumber: 'B2-123456', licenseClass: 'B2', defaultVehicleId: '55555555-5555-4555-8555-555555555555' },
-  { id: '67676767-6767-4676-8676-676767676767', userId: '15151515-1515-4151-8151-151515151515', licenseNumber: 'C-654321', licenseClass: 'C', defaultVehicleId: '56565656-5656-4565-8565-565656565656' },
+  { id: '66666666-6666-4666-8666-666666666666', fullName: 'Le Van C', phone: '0900000003', licenseNumber: 'B2-123456', licenseClass: 'B2', defaultVehicleId: '55555555-5555-4555-8555-555555555555' },
+  { id: '67676767-6767-4676-8676-676767676767', fullName: 'Hoang Van E', phone: '0900000006', licenseNumber: 'C-654321', licenseClass: 'C', defaultVehicleId: '56565656-5656-4565-8565-565656565656' },
 ];
 
 const PRICE_RULES = [

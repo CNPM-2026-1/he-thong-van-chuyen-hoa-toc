@@ -18,7 +18,7 @@ export default function Home() {
         <div className="wrap">
           <div>
             <h1>Gửi hàng hỏa tốc giữa các bến xe</h1>
-            <p className="lead">Mang hàng ra bến gửi, hàng lên chuyến xe gần nhất. Người nhận ra bến nhận lấy hàng bằng mã OTP gửi qua tin nhắn.</p>
+            <p className="lead">Mang hàng ra bến gửi, hàng lên chuyến xe gần nhất. Hàng tới nơi, người nhận ra quầy bến nhận lấy hàng.</p>
             <div className="track-box">
               <Input size="large" prefix={<SearchOutlined />} placeholder="Nhập mã vận đơn, ví dụ HT202611110001" value={code} onChange={(e) => setCode(e.target.value)} onPressEnter={track} />
               <Button type="primary" size="large" onClick={track}>Tra cứu</Button>
@@ -38,7 +38,7 @@ export default function Home() {
               ["Tạo đơn trên web", "Chọn bến gửi, bến nhận, cân nặng. Cước hiện ngay, không phí ẩn."],
               ["Mang hàng ra bến gửi", "Đọc mã vận đơn cho nhân viên quầy. Hàng được cân lại và chốt cước."],
               ["Theo dõi hành trình", "Trạng thái cập nhật mỗi khi hàng lên xe, rời bến, tới bến nhận."],
-              ["Người nhận ra bến lấy hàng", "Nhân viên gửi OTP tới SĐT người nhận; đọc mã là nhận được hàng."],
+              ["Người nhận ra bến lấy hàng", "Nhân viên quầy trả hàng và thu tiền COD (nếu có)."],
             ].map(([t, d], i) => (
               <div key={t} style={{ display: "flex", gap: 12, marginBottom: 14 }}>
                 <div className="step-num">{i + 1}</div>

@@ -2,7 +2,7 @@
 
 ## 1. Mục tiêu và phạm vi
 
-Hệ thống hỗ trợ nhà xe quản lý quy trình gửi hàng hỏa tốc liên tỉnh theo mô hình **bến → bến**: khách mang hàng ra bến gửi, hàng đi theo chuyến xe, người nhận ra bến nhận lấy hàng bằng OTP. Có hai web client: **web đặt hàng cho khách** và **web quản trị** cho nhân viên bến/quản lý/quản trị. Nhóm đã bỏ app mobile và tính năng theo dõi GPS (phạm vi đồ án môn học).
+Hệ thống hỗ trợ nhà xe quản lý quy trình gửi hàng hỏa tốc liên tỉnh theo mô hình **bến → bến**: khách mang hàng ra bến gửi, hàng đi theo chuyến xe, người nhận ra quầy bến nhận lấy hàng. Có hai web client: **web đặt hàng cho khách** và **web quản trị** cho nhân viên bến/quản lý/quản trị. Nhóm đã bỏ app mobile và tính năng theo dõi GPS (phạm vi đồ án môn học).
 
 Tài liệu này là thiết kế logic cho Sprint 1 và các sprint nghiệp vụ tiếp theo, không khẳng định toàn bộ thành phần đã được triển khai.
 
@@ -11,12 +11,11 @@ Tài liệu này là thiết kế logic cho Sprint 1 và các sprint nghiệp v�
 | Thành phần | Trách nhiệm | Giao tiếp |
 |---|---|---|
 | Web khách hàng (React/Vite/Ant Design, `web-customer/`) | Tra cứu công khai theo mã vận đơn, tính cước, đăng ký/đăng nhập, tạo đơn, theo dõi đơn, hủy đơn, thông báo; giao diện ưu tiên điện thoại | HTTPS REST; Socket.IO (trạng thái đơn, thông báo) |
-| Web quản trị (React/Vite/Ant Design, `web-admin/`) | STAFF: tiếp nhận hàng, xếp/dỡ kiện, trả hàng tại quầy bằng OTP. MANAGER/ADMIN: thêm tài khoản, danh mục, chuyến xe, phiếu kê, xử lý trả hàng thất bại, thống kê | HTTPS REST |
+| Web quản trị (React/Vite/Ant Design, `web-admin/`) | STAFF: tiếp nhận hàng, xếp/dỡ kiện, trả hàng tại quầy và nhập COD đã thu. MANAGER/ADMIN: thêm tài khoản, danh mục (gồm tài xế), chuyến xe, phiếu kê, xác nhận xuất bến/đến bến, sự cố, đối soát COD, xử lý trả hàng thất bại, thống kê | HTTPS REST |
 | Backend (NestJS) | Xác thực, phân quyền, nghiệp vụ, validation, điều phối API và phát sự kiện | REST `/api/v1`; Socket.IO; Prisma |
 | PostgreSQL | Lưu tài khoản, danh mục, đơn, chuyến, manifest, lịch sử trạng thái, giao nhận, COD, sự cố | Chỉ backend được truy cập trực tiếp |
 | Realtime Gateway | Socket.IO namespace mặc định; xác thực access token, quản lý room, phát event | Socket.IO qua WebSocket, fallback polling nếu client hỗ trợ |
 | Object Storage | Lưu ảnh giao nhận, ảnh sự cố và chứng từ | Presigned upload/download URL; không đẩy file lớn qua REST API |
-| Dịch vụ ngoài | SMS gửi OTP cho người nhận (máy dev ghi OTP ra log backend) | HTTPS API gọi từ backend |
 | Redis (tùy chọn khi scale) | Socket.IO adapter/pub-sub, cache/rate limit nếu cần nhiều instance backend | Backend nội bộ; không bắt buộc khi chạy local một instance |
 
 ## 3. Kiến trúc logic và luồng kết nối
@@ -25,36 +24,37 @@ Tài liệu này là thiết kế logic cho Sprint 1 và các sprint nghiệp v�
 2. Backend xử lý nghiệp vụ và đọc/ghi PostgreSQL qua Prisma. Client không kết nối trực tiếp tới database.
 3. Khi có thay đổi quan trọng (trạng thái đơn/chuyến, phiếu kê, trả hàng, sự cố), backend ghi dữ liệu trước, sau đó phát sự kiện Socket.IO tới các room được phép nhận.
 4. Với ảnh/chứng từ, backend cấp presigned URL; client upload trực tiếp object storage. Backend chỉ lưu object key và metadata, tránh lưu binary trong PostgreSQL.
-5. Backend tích hợp SMS/OTP. Secret/API key của nhà cung cấp chỉ đặt phía server, không nhúng trong web.
+5. Secret (JWT, khóa object storage) chỉ đặt phía server, không nhúng trong web.
 
-## 4. Phân quyền theo vai trò (đề xuất độc lập của TV7/TV8)
+## 4. Phân quyền theo vai trò
+
+Hệ thống có 4 vai trò có tài khoản. Tài xế là dữ liệu danh mục gán cho chuyến xe, không đăng nhập. Chức năng công khai (tra cứu mã vận đơn, tính cước, xem bến/tuyến) ai cũng dùng được, không cần tài khoản.
 
 | Vai trò | Phạm vi chính |
 |---|---|
-| CUSTOMER | Đăng ký/đăng nhập; tạo đơn; xem đơn của mình; báo giá; theo dõi hành trình; cung cấp OTP khi nhận hàng |
-| STAFF | Tiếp nhận và cân hàng tại quầy; xem chuyến/phiếu kê, xác nhận xếp/dỡ kiện; trả hàng cho người nhận bằng OTP và thu COD; ghi nhận trả hàng không thành công |
-| DRIVER | Xem chuyến được phân công và phiếu kê; xác nhận xếp/dỡ kiện; báo sự cố (không có web riêng, thao tác qua API/quản lý) |
-| MANAGER | Quản lý vận hành; phân xe/tài xế; điều phối chuyến; xử lý sự cố; đối soát COD; xem thống kê; quản lý danh mục/tài khoản theo phân quyền |
+| CUSTOMER | Đăng ký/đăng nhập; tạo đơn; xem đơn của mình; báo giá; theo dõi hành trình; nhận thông báo |
+| STAFF | Tiếp nhận và cân hàng tại quầy; xem chuyến/phiếu kê, xác nhận xếp/dỡ kiện; xác nhận đã trả hàng cho người nhận và nhập COD đã thu; ghi nhận trả hàng không thành công |
+| MANAGER | Quản lý vận hành; phân xe/tài xế; điều phối chuyến, xác nhận xuất bến và đến bến; báo và xử lý sự cố; đối soát COD; xem thống kê; quản lý danh mục/tài khoản theo phân quyền |
 | ADMIN | Quản trị toàn hệ thống, tài khoản và cấu hình; có quyền quản lý cao nhất |
 
-Mọi API phải kiểm tra quyền ở backend, không chỉ ẩn nút/menu ở client. Ma trận dưới đây là mặc định đề xuất để các đầu mục khác có thể tiếp tục làm độc lập; đây không phải xác nhận của TV1/TV5 hay quyết định toàn nhóm.
+Mọi API phải kiểm tra quyền ở backend, không chỉ ẩn nút/menu ở client. Ma trận dưới đây khớp với backend hiện tại (Sprint 3).
 
-| Tài nguyên/thao tác | CUSTOMER | STAFF | DRIVER | MANAGER | ADMIN |
-|---|---|---|---|---|---|
-| Tài khoản | Đọc/cập nhật hồ sơ của mình | Không quản trị | Không quản trị | Tạo/khóa STAFF, DRIVER trong phạm vi được giao | Toàn quyền |
-| Danh mục (bến, tuyến, xe, tài xế, bảng giá) | Chỉ đọc dữ liệu đang hoạt động cần cho gửi hàng | Chỉ đọc; ghi nhận tiếp nhận tại bến được phân công | Chỉ đọc dữ liệu chuyến được giao | Đọc/ghi trong phạm vi nhà xe | Toàn quyền |
-| Đơn hàng | Tạo; chỉ đọc/hủy đơn của mình khi còn trước tiếp nhận | Đọc và tiếp nhận tại bến được phân công | Đọc đơn trong chuyến được phân công; cập nhật các bước giao | Đọc/điều phối/xử lý ngoại lệ | Toàn quyền, có audit |
-| Chuyến/phiếu kê | Không xem chuyến; chỉ thấy hành trình của đơn | Đọc mọi chuyến; xác nhận xếp/dỡ kiện | Đọc chuyến được gán; xác nhận xếp/dỡ | Tạo chuyến, đổi trạng thái, thêm đơn vào phiếu kê | Toàn quyền |
-| Trả hàng/COD | Người nhận đọc OTP tại quầy; khách xem kết quả | Trả hàng tại quầy bằng OTP, thu COD, ghi nhận không trả được | Không | Cho trả lại, hoàn hàng, đối soát COD | Toàn quyền |
-| Sự cố/thống kê | Chỉ xem thông báo/kết quả liên quan đơn của mình | Tạo sự cố tại bến liên quan | Tạo sự cố trên chuyến được gán | Xử lý sự cố và xem thống kê theo phạm vi | Toàn quyền |
+| Tài nguyên/thao tác | CUSTOMER | STAFF | MANAGER | ADMIN |
+|---|---|---|---|---|
+| Tài khoản | Đọc/cập nhật hồ sơ của mình | Không quản trị | Tạo/khóa STAFF, khóa CUSTOMER | Toàn quyền (tạo MANAGER/ADMIN) |
+| Danh mục (bến, tuyến, xe, tài xế, bảng giá) | Chỉ đọc bến/tuyến đang hoạt động | Chỉ đọc bến/tuyến | Đọc/ghi | Toàn quyền |
+| Đơn hàng | Tạo; chỉ đọc/hủy đơn của mình khi còn trước tiếp nhận | Đọc và tiếp nhận tại quầy | Đọc/điều phối/hủy/xử lý ngoại lệ | Toàn quyền, có audit |
+| Chuyến/phiếu kê | Không xem chuyến; chỉ thấy hành trình của đơn | Đọc mọi chuyến; xác nhận xếp/dỡ kiện | Tạo chuyến, gán xe/tài xế, đổi trạng thái (xuất bến, đến bến), thêm đơn vào phiếu kê | Toàn quyền |
+| Trả hàng/COD | Xem kết quả trên đơn của mình | Xác nhận đã trả hàng, nhập COD đã thu, ghi nhận không trả được | Cho trả lại, hoàn hàng, xem giao dịch và đối soát COD | Toàn quyền |
+| Sự cố/thống kê | Chỉ xem thông báo liên quan đơn của mình | Không | Báo, xử lý sự cố và xem thống kê | Toàn quyền |
 
-Quy tắc kiểm tra bắt buộc: CUSTOMER bị giới hạn theo `customerId`; STAFF theo bến được phân công; DRIVER theo chuyến đang/được phân công; MANAGER theo phạm vi nhà xe hoặc bến được giao. Khi chưa có trường phân công/phạm vi tương ứng trong mô hình dữ liệu, endpoint ghi phải từ chối thay vì mặc định mở quyền. ADMIN không bỏ qua audit log. Các phạm vi này cần được TV1/TV5 đối chiếu với schema, không cản trở việc mỗi đầu mục tiếp tục làm độc lập.
+Quy tắc kiểm tra bắt buộc: CUSTOMER bị giới hạn theo `customerId`. STAFF và MANAGER hiện chưa bị giới hạn theo bến (nhóm để sau). Khi chưa có trường phân công/phạm vi tương ứng trong mô hình dữ liệu, endpoint ghi phải từ chối thay vì mặc định mở quyền. ADMIN không bỏ qua audit log. Các phạm vi này cần được TV1/TV5 đối chiếu với schema, không cản trở việc mỗi đầu mục tiếp tục làm độc lập.
 
 ## 5. Quy ước kỹ thuật
 
 - REST base path: `/api/v1`; request/response JSON, UTF-8.
 - Authentication: access token JWT ở header `Authorization: Bearer <accessToken>`; refresh token gửi trong body của endpoint refresh/logout.
-- Role enum: `CUSTOMER`, `STAFF`, `DRIVER`, `MANAGER`, `ADMIN`.
+- Role enum: `CUSTOMER`, `STAFF`, `MANAGER`, `ADMIN`.
 - Danh sách: `{ "items": [], "page": 1, "total": 0 }`; `page` bắt đầu từ 1. Query hỗ trợ `page`, `pageSize`, `search` khi phù hợp.
 - Lỗi: `{ "code": "ERROR_CODE", "message": "Mô tả lỗi" }`.
 - Mã lỗi chuẩn đề xuất: `VALIDATION_ERROR` (400), `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409), `UNPROCESSABLE_ENTITY` (422), `RATE_LIMITED` (429), `INTERNAL_ERROR` (500). Không trả chi tiết nội bộ hoặc bí mật trong `message`.
@@ -83,11 +83,11 @@ STAFF quét QR/mã vận đơn, lấy chi tiết đơn, kiểm tra kiện và c�
 
 ### 6.4 Xếp chuyến và vận chuyển
 
-MANAGER tạo chuyến, gán xe/tài xế, thêm các đơn vào manifest. STAFF/DRIVER đánh dấu kiện đã xếp. Chỉ chuyến đủ điều kiện mới được chuyển `DISPATCHED`/`IN_TRANSIT`; backend cập nhật đơn tương ứng sang `IN_TRANSIT`. Khi chuyến ARRIVED, STAFF dỡ kiện; đơn có đủ kiện đã dỡ chuyển `AT_DESTINATION` và chờ người nhận ra quầy lấy hàng bằng OTP.
+MANAGER tạo chuyến, gán xe và tài xế (chọn từ danh mục), thêm các đơn vào manifest. STAFF đánh dấu kiện đã xếp. MANAGER xác nhận xuất bến; chỉ chuyến đủ điều kiện mới được chuyển `DISPATCHED`/`IN_TRANSIT`; backend cập nhật đơn tương ứng sang `IN_TRANSIT`. MANAGER xác nhận chuyến đã đến bến (ARRIVED), STAFF dỡ kiện; đơn có đủ kiện đã dỡ chuyển `AT_DESTINATION` và chờ người nhận ra quầy lấy hàng.
 
 ### 6.5 Trả hàng tại quầy bến nhận
 
-Người nhận ra quầy bến nhận. STAFF bấm bắt đầu trả hàng (`AT_DESTINATION → OUT_FOR_DELIVERY`), gửi OTP tới SĐT người nhận, nhập mã người nhận đọc cùng số tiền COD đã thu; backend xác thực OTP, ghi lần trả hàng và giao dịch COD, đánh dấu `DELIVERED` và phát sự kiện. Nếu người nhận không đến/từ chối, STAFF ghi nhận `DELIVERY_FAILED`; MANAGER quyết định cho trả lại hoặc hoàn hàng về bến gửi. Không cho client tự gửi `status=DELIVERED` qua API cập nhật chung.
+Người nhận ra quầy bến nhận. STAFF bấm bắt đầu trả hàng (`AT_DESTINATION → OUT_FOR_DELIVERY`), giao kiện rồi xác nhận đã trả hàng, nhập tên người nhận và số tiền COD đã thu; backend kiểm tra số tiền khớp COD của đơn, ghi lần trả hàng (người thực hiện là nhân viên) và giao dịch COD (nhân viên thu), đánh dấu `DELIVERED` và phát sự kiện. Nếu người nhận không đến/từ chối, STAFF ghi nhận `DELIVERY_FAILED`; MANAGER quyết định cho trả lại hoặc hoàn hàng về bến gửi. Không cho client tự gửi `status=DELIVERED` qua API cập nhật chung.
 
 ### 6.6 Bảng chuyển trạng thái đề xuất
 
@@ -99,24 +99,24 @@ Người nhận ra quầy bến nhận. STAFF bấm bắt đầu trả hàng (`A
 | `RECEIVED`, `WAITING_FOR_DISPATCH` | `CANCELLED` | MANAGER hủy trước khi đơn vào chuyến đã xuất bến |
 | `WAITING_FOR_DISPATCH` | `IN_TRANSIT` | Đơn nằm trong manifest của chuyến; kiện đã LOADED; chuyến xuất bến hợp lệ |
 | `IN_TRANSIT` | `AT_DESTINATION` | Chuyến đến bến đích và kiện được xác nhận dỡ |
-| `AT_DESTINATION` | `OUT_FOR_DELIVERY` | Có tài xế giao được phân công và đơn thuộc manifest giao |
-| `OUT_FOR_DELIVERY` | `DELIVERED` | OTP hợp lệ, số tiền COD thu khớp chính sách và chứng từ hợp lệ nếu bắt buộc |
+| `AT_DESTINATION` | `OUT_FOR_DELIVERY` | STAFF bắt đầu trả hàng tại quầy bến nhận |
+| `OUT_FOR_DELIVERY` | `DELIVERED` | STAFF xác nhận đã trả hàng; số tiền COD nhập khớp COD của đơn |
 | `OUT_FOR_DELIVERY` | `DELIVERY_FAILED` | Lưu mã lý do và lần giao; retry count chưa vượt chính sách |
-| `DELIVERY_FAILED` | `OUT_FOR_DELIVERY` | MANAGER lên lịch giao lại và có tài xế/khung giao hợp lệ |
+| `DELIVERY_FAILED` | `OUT_FOR_DELIVERY` | MANAGER cho trả lại; chuyến đã đến bến và toàn bộ kiện đã dỡ |
 | `DELIVERY_FAILED` | `RETURNING` | MANAGER quyết định hoàn và ghi lý do |
 | `IN_TRANSIT`, `OUT_FOR_DELIVERY` | `INCIDENT_HOLD` | Sự cố liên quan đã được tạo; lưu trạng thái trước sự cố |
 | `INCIDENT_HOLD` | trạng thái trước sự cố | Sự cố được xử lý, quyết định tiếp tục và trạng thái trước đó được giữ |
 | `INCIDENT_HOLD` | `RETURNING` | MANAGER quyết định hoàn và ghi lý do |
 | `RETURNING` | `RETURNED` | Hàng được xác nhận về bến gửi và bàn giao |
 
-Mọi chuyển trạng thái ngoài bảng bị từ chối `409 CONFLICT`. Mỗi lần đổi trạng thái ghi actor, thời gian, trạng thái cũ/mới, lý do và resource liên quan trong cùng transaction. Hủy sau khi xuất bến không thuộc luồng thường; cần nghiệp vụ ngoại lệ riêng, không tái sử dụng endpoint hủy cơ bản. Số lần giao lại, thời hạn OTP, COD thiếu/thừa và chứng từ bắt buộc là chính sách cần nhóm xác nhận.
+Mọi chuyển trạng thái ngoài bảng bị từ chối `409 CONFLICT`. Mỗi lần đổi trạng thái ghi actor, thời gian, trạng thái cũ/mới, lý do và resource liên quan trong cùng transaction. Hủy sau khi xuất bến không thuộc luồng thường; cần nghiệp vụ ngoại lệ riêng, không tái sử dụng endpoint hủy cơ bản. Số lần giao lại và chứng từ bắt buộc là chính sách cần nhóm xác nhận.
 
 ## 7. Yêu cầu phi chức năng và bảo mật
 
 - Tất cả môi trường chia sẻ phải dùng HTTPS; không commit `.env`, JWT secret hay API key.
 - Password hash bằng bcrypt theo kế hoạch Sprint 1; refresh token cần có cơ chế thu hồi khi logout.
 - Validate dữ liệu ở backend; kiểm tra role và quyền sở hữu dữ liệu ở từng endpoint.
-- Giới hạn tần suất login/OTP; không ghi mật khẩu, access token, refresh token hoặc OTP vào log.
+- Giới hạn tần suất login; không ghi mật khẩu, access token hoặc refresh token vào log.
 - Upload ảnh giới hạn loại file/kích thước; dùng presigned URL thời hạn ngắn và object key không đoán được.
 - Ghi audit/history cho đổi trạng thái đơn, phân công chuyến, đối soát COD và xử lý sự cố.
 - Socket.IO cần xác thực handshake, kiểm tra quyền khi join room, không cho client tự join room tùy ý.
@@ -125,10 +125,10 @@ Mọi chuyển trạng thái ngoài bảng bị từ chối `409 CONFLICT`. Mỗ
 
 1. Có cần tách backend REST và realtime thành hai tiến trình hay dùng một NestJS app với Socket.IO gateway (đề xuất: cùng app ở giai đoạn đầu).
 2. Object storage production dùng S3-compatible provider nào; local có thể dùng MinIO hoặc mock.
-3. Nhà cung cấp OTP/SMS và push notification.
+3. Có cần push notification ngoài thông báo trong web hay không.
 4. Quy tắc hủy đơn theo mốc vận hành; chính sách giao lại/hoàn hàng; cách đối soát COD.
 5. Scope dữ liệu theo bến/chi nhánh và quyền cụ thể của STAFF/MANAGER.
 6. Công thức tính cước, cách làm tròn, phí tối thiểu/tối đa và thời điểm khóa giá vào đơn.
-7. Mức retention của OTP, audit và thời hạn idempotency key.
+7. Mức retention của audit và thời hạn idempotency key.
 
 Các đề xuất ở mục 4–7 là default có thể dùng để dựng API/mock độc lập; cần người phụ trách dữ liệu/nghiệp vụ xác nhận trước khi backend dùng như quy tắc chính thức.

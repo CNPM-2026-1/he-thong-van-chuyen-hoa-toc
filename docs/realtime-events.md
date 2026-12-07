@@ -31,16 +31,16 @@ const socket = io(API_BASE_URL, {
 ```
 
 - `eventId` duy nhất để client loại bỏ event trùng khi reconnect. `occurredAt` là UTC. `resourceVersion` tăng đơn điệu theo resource và được ghi cùng transaction với thay đổi; client bỏ qua event có version không lớn hơn version đã áp dụng và tải REST snapshot nếu phát hiện bị nhảy version.
-- Không gửi access token, refresh token, OTP, mật khẩu hoặc dữ liệu cá nhân không cần thiết trong payload.
+- Không gửi access token, refresh token, mật khẩu hoặc dữ liệu cá nhân không cần thiết trong payload.
 
 ## 3. Rooms và quyền tham gia
 
 | Room | Ai được tham gia | Mục đích |
 |---|---|---|
 | `user:{userId}` | Chính user đó; ADMIN theo chính sách audit | Thông báo cá nhân |
-| `order:{orderId}` | CUSTOMER sở hữu đơn; MANAGER/ADMIN; DRIVER được phân công trên chuyến hiện tại | Trạng thái và tiến trình đơn |
-| `trip:{tripId}` | DRIVER được phân công; STAFF; MANAGER/ADMIN | Trạng thái chuyến, manifest, sự cố, đối soát COD |
-| `station:{stationId}` | STAFF/MANAGER được phân công tại bến | Đơn chờ tiếp nhận và hoạt động ở bến |
+| `order:{orderId}` | CUSTOMER sở hữu đơn; MANAGER/ADMIN | Trạng thái và tiến trình đơn |
+| `trip:{tripId}` | STAFF; MANAGER/ADMIN | Trạng thái chuyến, manifest, sự cố, đối soát COD |
+| `station:{stationId}` | MANAGER/ADMIN (chưa có bảng phân công STAFF theo bến) | Đơn chờ tiếp nhận và hoạt động ở bến |
 
 Đây là chính sách mặc định đề xuất của TV7/TV8. Client không tự chọn room tùy ý. Dùng event client-to-server `room:join` với `{ "resourceType": "order", "resourceId": "uuid" }`; server phải kiểm tra quyền ở thời điểm join và định kỳ khi thay đổi phân công. Khi phân công thay đổi, server rà lại thành viên room chuyến và loại người không còn quyền; CUSTOMER không vào room chuyến, chỉ nhận vị trí mới. Khi rời màn hình, client gửi `room:leave` cùng payload.
 
@@ -55,7 +55,7 @@ const socket = io(API_BASE_URL, {
 | `manifest:updated` | Đơn được thêm kiện vào manifest | `tripId`, `manifestId`, `addedCount` |
 | `cod:reconciled` | COD của chuyến được đối soát | `reconciliationId`, `tripId`, `expectedAmountVnd`, `countedAmountVnd`, `differenceVnd`, `status` |
 | `manifest:item_scanned` | Kiện được scan khi xếp/dỡ chuyến | `tripId`, `manifestItemId`, `orderId`, `trackingCode`, `packageId`, `packageCode`, `action` (`LOADED`/`UNLOADED`/`MISSING`/`DAMAGED`), `scannedBy`, `scannedAt` |
-| `delivery:completed` | Xác nhận OTP và giao hàng thành công | `orderId`, `trackingCode`, `deliveredAt`, `recipientName`, `codCollectedVnd` |
+| `delivery:completed` | Nhân viên quầy xác nhận đã trả hàng | `orderId`, `trackingCode`, `deliveredAt`, `recipientName`, `codCollectedVnd` |
 | `incident:created` | Sự cố được tạo | `incidentId`, `orderId?`, `tripId?`, `type`, `severity`, `reportedBy`, `createdAt` |
 | `incident:updated` | Sự cố đổi trạng thái/được xử lý | `incidentId`, `status`, `resolution?`, `updatedAt`, `updatedBy` |
 | `notification:new` | Có thông báo cá nhân | `notificationId`, `type`, `title`, `body`, `resourceType?`, `resourceId?`, `createdAt` |
@@ -98,7 +98,6 @@ Client không phát `order:status_changed` hay `delivery:completed`; đây là e
 ## 6. Chính sách bảo mật/riêng tư
 
 - Chỉ phát sự kiện cho người có quyền xem chuyến/đơn liên quan. Hệ thống không thu thập vị trí xe.
-- Không đưa OTP vào event; chỉ thông báo OTP đã gửi hoặc giao hàng hoàn tất.
 - Với nhiều backend instance, dùng Socket.IO adapter (ví dụ Redis) để đồng bộ room/event; local một instance chưa cần Redis.
 
 
@@ -107,14 +106,13 @@ Client không phát `order:status_changed` hay `delivery:completed`; đây là e
 - `trip:status_changed`: phát sau khi trạng thái chuyến và lịch sử được commit.
 - `manifest:updated`: phát sau khi backend thêm tất cả Package thuộc một Order vào manifest.
 - `manifest:item_scanned`: phát sau khi trạng thái một kiện được cập nhật; `action` có thể là LOADED, UNLOADED, MISSING hoặc DAMAGED.
-- `delivery:completed`, `order:status_changed`: phát sau khi OTP được xác thực, lần giao và trạng thái đơn đã được lưu.
+- `delivery:completed`, `order:status_changed`: phát sau khi lần trả hàng, giao dịch COD và trạng thái đơn đã được lưu.
 - `incident:created`, `incident:updated`: phát khi sự cố được tạo hoặc cập nhật.
 - `cod:reconciled`: phát khi tạo phiếu đối soát COD.
 - `notification:new`: phát vào room `user:{userId}` sau khi notification đã được lưu.
 
 ## 8. Lưu ý về quyền truy cập hiện tại
 
-- DRIVER chỉ được join room của chuyến đang được phân công; order room chỉ khi đơn có kiện trong manifest của chuyến được phân công.
 - CUSTOMER chỉ join room của đơn của mình (và room user cá nhân), không join room chuyến.
 - STAFF được join room chuyến (chưa giới hạn theo bến, nhóm chọn để sau).
 - MANAGER/ADMIN được quyền xem các room vận hành theo chính sách backend.

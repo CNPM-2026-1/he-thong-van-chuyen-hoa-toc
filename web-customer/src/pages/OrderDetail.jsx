@@ -82,7 +82,7 @@ export default function OrderDetail({ id, socket }) {
               <Alert style={{ marginTop: 16 }} type="info" showIcon message={`Mang hàng tới ${st(order.originStationId)?.name ?? "bến gửi"}`} description={st(order.originStationId)?.address} />
             )}
             {order.status === "AT_DESTINATION" && (
-              <Alert style={{ marginTop: 16 }} type="success" showIcon message="Hàng đã tới bến nhận" description={`Báo người nhận (${order.recipientPhone}) tới ${st(order.destinationStationId)?.name ?? "bến nhận"} để lấy hàng bằng mã OTP.`} />
+              <Alert style={{ marginTop: 16 }} type="success" showIcon message="Hàng đã tới bến nhận" description={`Báo người nhận (${order.recipientPhone}) tới ${st(order.destinationStationId)?.name ?? "bến nhận"} để lấy hàng.`} />
             )}
             <Journey status={order.status} events={tracking?.events ?? []} />
             {order.status === "PENDING_RECEIPT" && <Button danger onClick={() => setCancelOpen(true)}>Hủy đơn</Button>}

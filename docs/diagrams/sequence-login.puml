@@ -1,6 +1,7 @@
 @startuml
-actor CUSTOMER
-participant "Mobile App" as App
+title Sequence – Đăng nhập
+actor "Người dùng\n(KH / NV / QL / AD)" as CUSTOMER
+participant "Web khách hàng / Web quản trị" as App
 participant "NestJS Auth API" as API
 database "PostgreSQL" as DB
 
@@ -12,6 +13,6 @@ API -> API : So khớp bcrypt, kiểm tra ACTIVE
 API -> API : Tạo accessToken + refreshToken
 API -> DB : Lưu hash/metadata refresh token
 API --> App : 200 {accessToken, refreshToken, user}
-App -> App : Lưu token an toàn
+App -> App : Lưu token (localStorage)
 App --> CUSTOMER : Hiển thị màn hình theo role
 @enduml

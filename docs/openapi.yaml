@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: Express Inter-Provincial Delivery Management API
   version: 1.0.0
-  description: 'Hợp đồng REST API đề xuất cho hệ thống quản lý quy trình vận chuyển hàng hóa hỏa tốc liên tỉnh. Quy ước Sprint 1: /api/v1, JSON, role CUSTOMER/STAFF/DRIVER/MANAGER/ADMIN; list {items,page,total}; errors {code,message}. Endpoint auth/users/danh mục là nền tảng Sprint 1. Các endpoint nghiệp vụ Sprint 2 được đồng bộ với backend branch feature/sprint2-bo2-backend; mô hình manifest hiện quản lý từng Package thuộc Order, dựa trên KienHang/ChiTietPhieuKe trong ERD và cần TV5/nhóm xác nhận trước khi merge. Mô hình bến → bến, không theo dõi GPS; nhân viên quầy (STAFF) tiếp nhận, xếp/dỡ kiện và trả hàng cho người nhận bằng OTP. STAFF chưa bị giới hạn theo bến. Mã lỗi dùng VALIDATION_ERROR (400), UNAUTHENTICATED (401), FORBIDDEN (403), NOT_FOUND (404), CONFLICT (409), UNPROCESSABLE_ENTITY (422). x-roles chỉ là role tối thiểu; backend vẫn phải kiểm tra quyền sở hữu/phân công theo resource.'
+  description: 'Hợp đồng REST API đề xuất cho hệ thống quản lý quy trình vận chuyển hàng hóa hỏa tốc liên tỉnh. Quy ước Sprint 1: /api/v1, JSON, role CUSTOMER/STAFF/MANAGER/ADMIN; list {items,page,total}; errors {code,message}. Endpoint auth/users/danh mục là nền tảng Sprint 1. Các endpoint nghiệp vụ Sprint 2 được đồng bộ với backend branch feature/sprint2-bo2-backend; mô hình manifest hiện quản lý từng Package thuộc Order, dựa trên KienHang/ChiTietPhieuKe trong ERD và cần TV5/nhóm xác nhận trước khi merge. Mô hình bến → bến, không theo dõi GPS; nhân viên quầy (STAFF) tiếp nhận, xếp/dỡ kiện, xác nhận đã trả hàng và nhập số tiền COD đã thu. Tài xế là dữ liệu danh mục gán cho chuyến, không có tài khoản; MANAGER xác nhận xuất bến, đến bến và báo sự cố (Sprint 3). STAFF chưa bị giới hạn theo bến. Mã lỗi dùng VALIDATION_ERROR (400), UNAUTHENTICATED (401), FORBIDDEN (403), NOT_FOUND (404), CONFLICT (409), UNPROCESSABLE_ENTITY (422). x-roles chỉ là role tối thiểu; backend vẫn phải kiểm tra quyền sở hữu/phân công theo resource.'
 servers:
 - url: http://localhost:3000/api/v1
   description: Backend local (NestJS)
@@ -34,7 +34,7 @@ tags:
 - name: Tracking
   description: Theo dõi trạng thái và lịch sử đơn hàng
 - name: Delivery
-  description: OTP và xác nhận giao hàng
+  description: Trả hàng tại quầy bến nhận và xử lý trả hàng thất bại
 - name: COD
   description: Thu hộ và đối soát COD
 - name: Incidents
@@ -395,7 +395,6 @@ paths:
       x-roles: &id002
       - CUSTOMER
       - STAFF
-      - DRIVER
       - MANAGER
       - ADMIN
       security:
@@ -2488,7 +2487,6 @@ paths:
                   items:
                   - &id011
                     id: 66666666-6666-4666-8666-666666666666
-                    userId: 77777777-7777-4777-8777-777777777777
                     fullName: Le Van C
                     phone: 0900000003
                     licenseNumber: B2-123456
@@ -2668,7 +2666,8 @@ paths:
             schema:
               $ref: '#/components/schemas/DriverInput'
             example: &id013
-              userId: 77777777-7777-4777-8777-777777777777
+              fullName: Le Van C
+              phone: 0900000003
               licenseNumber: B2-123456
               defaultVehicleId: 55555555-5555-4555-8555-555555555555
               isActive: true
@@ -3511,7 +3510,7 @@ paths:
       tags:
       - Orders
       summary: Danh sách đơn hàng
-      description: CUSTOMER chỉ thấy đơn của mình; STAFF/DRIVER/MANAGER thấy đơn theo phạm vi được phân công.
+      description: CUSTOMER chỉ thấy đơn của mình; STAFF/MANAGER/ADMIN thấy tất cả đơn.
       responses:
         '200':
           description: OK
@@ -4273,7 +4272,6 @@ paths:
           $ref: '#/components/responses/InternalError'
       x-roles:
       - STAFF
-      - DRIVER
       - MANAGER
       - ADMIN
       security:
@@ -4468,7 +4466,6 @@ paths:
           $ref: '#/components/responses/InternalError'
       x-roles:
       - STAFF
-      - DRIVER
       - MANAGER
       - ADMIN
       security:
@@ -4486,7 +4483,7 @@ paths:
       tags:
       - Trips
       summary: Cập nhật trạng thái chuyến
-      description: DRIVER chỉ cập nhật chuyến được phân công; thay đổi chuyến có thể làm thay đổi trạng thái các đơn trong manifest.
+      description: Chỉ MANAGER/ADMIN xác nhận xuất bến, đến bến, hoàn thành; thay đổi chuyến có thể làm thay đổi trạng thái các đơn trong manifest.
       responses:
         '200':
           description: OK
@@ -4563,7 +4560,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
-      - DRIVER
       - MANAGER
       - ADMIN
       security:
@@ -4667,7 +4663,6 @@ paths:
           $ref: '#/components/responses/InternalError'
       x-roles:
       - STAFF
-      - DRIVER
       - MANAGER
       - ADMIN
       security:
@@ -4860,7 +4855,6 @@ paths:
           $ref: '#/components/responses/InternalError'
       x-roles:
       - STAFF
-      - DRIVER
       - MANAGER
       - ADMIN
       security:
@@ -4881,103 +4875,13 @@ paths:
             example: &id037
               status: LOADED
               note: Da quet QR tai ben xuat phat
-  /orders/{orderId}/delivery/otp:
-    post:
-      operationId: requestDeliveryOtp
-      tags:
-      - Delivery
-      summary: Gửi OTP nhận hàng cho người nhận
-      description: Chỉ tài xế được phân công trên chuyến hiện tại được yêu cầu gửi OTP. Không trả OTP trong response; chỉ trả thông tin đã gửi/thời hạn.
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DeliveryOtpResponse'
-              example: &id040
-                message: OTP sent to recipient
-                sentAt: '2026-11-11T08:30:00Z'
-                expiresAt: '2026-11-11T08:35:00Z'
-        '400':
-          description: Dữ liệu không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: VALIDATION_ERROR
-                message: Dữ liệu không hợp lệ
-        '401':
-          description: Thiếu hoặc token không hợp lệ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNAUTHENTICATED
-                message: Thiếu hoặc token không hợp lệ
-        '403':
-          description: Không có quyền
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: FORBIDDEN
-                message: Không có quyền
-        '404':
-          description: Không tìm thấy resource
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: NOT_FOUND
-                message: Không tìm thấy resource
-        '409':
-          description: Xung đột trạng thái/nghiệp vụ
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: CONFLICT
-                message: Xung đột trạng thái/nghiệp vụ
-        '422':
-          description: Không thể xử lý dữ liệu
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiError'
-              example:
-                code: UNPROCESSABLE_ENTITY
-                message: Không thể xử lý dữ liệu
-        '429':
-          $ref: '#/components/responses/RateLimited'
-        '500':
-          $ref: '#/components/responses/InternalError'
-      x-roles:
-      - STAFF
-      - MANAGER
-      - ADMIN
-      security:
-      - bearerAuth: []
-      parameters:
-      - $ref: "#/components/parameters/IdempotencyKey"
-      - name: orderId
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
   /orders/{orderId}/delivery/confirm:
     post:
       operationId: confirmDelivery
       tags:
       - Delivery
-      summary: Xác nhận trả hàng bằng OTP người nhận đọc
-      description: Kiểm tra OTP, phân công tài xế, chứng từ và COD; backend chuyển đơn DELIVERED.
+      summary: Nhân viên quầy xác nhận đã trả hàng và nhập tiền COD đã thu
+      description: Đơn phải ở OUT_FOR_DELIVERY; codCollectedVnd phải bằng COD của đơn (khác thì 409 COD_AMOUNT_MISMATCH). Backend chuyển đơn DELIVERED, ghi DeliveryAttempt (actorId = nhân viên) và CodTransaction (collectedById) khi đơn có COD.
       responses:
         '200':
           description: OK
@@ -4988,7 +4892,7 @@ paths:
               example: &id042
                 id: cccccccc-1111-4111-8111-111111111111
                 orderId: 99999999-9999-4999-8999-999999999999
-                driverId: 66666666-6666-4666-8666-666666666666
+                actorId: 12121212-1212-4121-8121-121212121212
                 status: DELIVERED
                 recipientName: Tran Thi D
                 deliveredAt: '2026-11-11T09:00:00Z'
@@ -5074,7 +4978,6 @@ paths:
             schema:
               $ref: '#/components/schemas/DeliveryConfirmRequest'
             example: &id041
-              otp: '123456'
               photoObjectKeys:
               - delivery-proof/2026/11/image-001.jpg
               recipientName: Tran Thi D
@@ -5199,7 +5102,7 @@ paths:
               example:
                 id: cccccccc-1111-4111-8111-111111111111
                 orderId: 99999999-9999-4999-8999-999999999999
-                driverId: 66666666-6666-4666-8666-666666666666
+                actorId: 12121212-1212-4121-8121-121212121212
                 status: FAILED
                 recipientName: Tran Thi D
                 codCollectedVnd: 0
@@ -5506,7 +5409,7 @@ paths:
       tags:
       - COD
       summary: Danh sách giao dịch COD
-      description: ''
+      description: Giao dịch tạo khi nhân viên quầy xác nhận trả hàng có COD. Kèm mã vận đơn, mã chuyến và tên nhân viên thu.
       responses:
         '200':
           description: OK
@@ -5534,10 +5437,15 @@ paths:
                   - &id044
                     id: dddddddd-1111-4111-8111-111111111111
                     orderId: 99999999-9999-4999-8999-999999999999
+                    trackingCode: HT202611110001
                     tripId: aaaaaaaa-1111-4111-8111-111111111111
+                    tripCode: TRIP-HN-HCM-01
+                    collectedById: 12121212-1212-4121-8121-121212121212
+                    collectedByName: Tran Thi B
                     amountVnd: 500000
                     status: PENDING_REMITTANCE
                     collectedAt: '2026-11-11T09:00:00Z'
+                    note: null
                   page: 1
                   total: 1
         '400':
@@ -5599,8 +5507,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
-      - STAFF
-      - DRIVER
       - MANAGER
       - ADMIN
       security:
@@ -5622,6 +5528,18 @@ paths:
           maximum: 100
           default: 20
           minimum: 1
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [PENDING_REMITTANCE, REMITTED, RECONCILED]
+      - name: tripId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
       - name: search
         in: query
         required: false
@@ -5629,6 +5547,122 @@ paths:
           type: string
         description: Từ khóa tìm kiếm tùy resource.
   /cod/reconciliations:
+    get:
+      operationId: listCodReconciliations
+      tags:
+      - COD
+      summary: Lịch sử đối soát COD theo chuyến
+      description: Dùng cho màn hình QT-14, tab Đối soát theo chuyến.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CodReconciliationRecord'
+                  page:
+                    type: integer
+                    minimum: 1
+                  total:
+                    type: integer
+                    minimum: 0
+                required:
+                - items
+                - page
+                - total
+                example:
+                  items:
+                  - &codReconciliationRecordExample
+                    id: eeeeeeee-1111-4111-8111-111111111111
+                    tripId: aaaaaaaa-1111-4111-8111-111111111111
+                    tripCode: TRIP-HN-HCM-01
+                    reconciledById: 13131313-1313-4131-8131-131313131313
+                    reconciledByName: Pham Van D
+                    transactionCount: 1
+                    expectedAmountVnd: 500000
+                    countedAmountVnd: 500000
+                    differenceVnd: 0
+                    status: MATCHED
+                    note: Ban giao COD cuoi chuyen
+                    createdAt: '2026-11-11T10:00:00Z'
+                  page: 1
+                  total: 1
+        '400':
+          description: Dữ liệu không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: VALIDATION_ERROR
+                message: Dữ liệu không hợp lệ
+        '401':
+          description: Thiếu hoặc token không hợp lệ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: UNAUTHENTICATED
+                message: Thiếu hoặc token không hợp lệ
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: FORBIDDEN
+                message: Không có quyền
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      x-roles:
+      - MANAGER
+      - ADMIN
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 1
+          minimum: 1
+        description: Trang bắt đầu từ 1.
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          default: 20
+          minimum: 1
+      - name: tripId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [MATCHED, MISMATCH_PENDING_REVIEW]
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+        description: Tìm theo mã chuyến.
     post:
       operationId: reconcileCod
       parameters:
@@ -5764,8 +5798,10 @@ paths:
                     severity: MEDIUM
                     status: OPEN
                     orderId: 99999999-9999-4999-8999-999999999999
+                    trackingCode: HT202611110001
                     tripId: aaaaaaaa-1111-4111-8111-111111111111
-                    reportedBy: 66666666-6666-4666-8666-666666666666
+                    tripCode: TRIP-HN-HCM-01
+                    reportedBy: 13131313-1313-4131-8131-131313131313
                     description: Bao bi bi rach
                     createdAt: '2026-11-11T09:20:00Z'
                   page: 1
@@ -5829,7 +5865,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
-      - DRIVER
       - MANAGER
       - ADMIN
       security:
@@ -5851,12 +5886,30 @@ paths:
           maximum: 100
           default: 20
           minimum: 1
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [DELAY, ACCIDENT, DAMAGED_PACKAGE, LOST_PACKAGE, VEHICLE_FAILURE, RECIPIENT_ISSUE, OTHER]
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [OPEN, IN_PROGRESS, RESOLVED, CLOSED]
+      - name: severity
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [LOW, MEDIUM, HIGH, CRITICAL]
       - name: search
         in: query
         required: false
         schema:
           type: string
-        description: Từ khóa tìm kiếm tùy resource.
+        description: Tìm trong mô tả sự cố.
     post:
       operationId: createIncident
       parameters:
@@ -5932,7 +5985,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
-      - DRIVER
       - MANAGER
       - ADMIN
       security:
@@ -6024,7 +6076,6 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
       x-roles:
-      - DRIVER
       - MANAGER
       - ADMIN
       security:
@@ -6649,7 +6700,7 @@ components:
       properties:
         code:
           type: string
-          description: Mã lỗi chuẩn hoặc mã lỗi nghiệp vụ cụ thể (ví dụ INVALID_OTP, IDEMPOTENCY_KEY_REUSED, OBJECT_STORAGE_NOT_CONFIGURED).
+          description: Mã lỗi chuẩn hoặc mã lỗi nghiệp vụ cụ thể (ví dụ COD_AMOUNT_MISMATCH, IDEMPOTENCY_KEY_REUSED, OBJECT_STORAGE_NOT_CONFIGURED).
         message:
           type: string
       additionalProperties: false
@@ -6798,8 +6849,9 @@ components:
           type: string
           enum:
           - STAFF
-          - DRIVER
           - MANAGER
+          - ADMIN
+          description: Chỉ ADMIN tạo được MANAGER/ADMIN
       additionalProperties: false
       required:
       - fullName
@@ -7125,11 +7177,9 @@ components:
       minProperties: 1
     Driver:
       type: object
+      description: Tài xế là dữ liệu danh mục để gán cho chuyến xe, không có tài khoản đăng nhập.
       properties:
         id:
-          type: string
-          format: uuid
-        userId:
           type: string
           format: uuid
         fullName:
@@ -7150,7 +7200,6 @@ components:
       additionalProperties: false
       required:
       - id
-      - userId
       - fullName
       - phone
       - licenseNumber
@@ -7159,9 +7208,12 @@ components:
     DriverInput:
       type: object
       properties:
-        userId:
+        fullName:
           type: string
-          format: uuid
+          maxLength: 100
+        phone:
+          type: string
+          pattern: '^(0|\+84)\d{9,10}$'
         licenseNumber:
           type: string
         licenseClass:
@@ -7175,16 +7227,20 @@ components:
           type: boolean
       additionalProperties: false
       required:
-      - userId
+      - fullName
+      - phone
       - licenseNumber
       example: *id013
     DriverUpdate:
       type: object
       description: Payload cập nhật một phần; cần gửi ít nhất một trường.
       properties:
-        userId:
+        fullName:
           type: string
-          format: uuid
+          maxLength: 100
+        phone:
+          type: string
+          pattern: '^(0|\+84)\d{9,10}$'
         licenseNumber:
           type: string
         licenseClass:
@@ -7790,28 +7846,10 @@ components:
       - currentStatus
       - events
       example: *id039
-    DeliveryOtpResponse:
-      type: object
-      properties:
-        message:
-          type: string
-        sentAt:
-          type: string
-          format: date-time
-        expiresAt:
-          type: string
-          format: date-time
-      additionalProperties: false
-      required:
-      - message
-      - sentAt
-      - expiresAt
-      example: *id040
     DeliveryConfirmRequest:
       type: object
+      description: Nhân viên quầy xác nhận đã trả hàng; không có bước xác thực người nhận trong phạm vi hệ thống.
       properties:
-        otp:
-          type: string
         photoObjectKeys:
           type: array
           items:
@@ -7824,8 +7862,6 @@ components:
         note:
           type: string
       additionalProperties: false
-      required:
-      - otp
       example: *id041
     DeliveryAttempt:
       type: object
@@ -7836,9 +7872,10 @@ components:
         orderId:
           type: string
           format: uuid
-        driverId:
+        actorId:
           type: string
           format: uuid
+          description: Nhân viên quầy thực hiện
         status:
           type: string
           enum:
@@ -7870,7 +7907,7 @@ components:
       required:
       - id
       - orderId
-      - driverId
+      - actorId
       - status
       example: *id042
     DeliveryFailedRequest:
@@ -7898,9 +7935,23 @@ components:
         orderId:
           type: string
           format: uuid
+        trackingCode:
+          type: string
         tripId:
           type: string
           format: uuid
+          nullable: true
+        tripCode:
+          type: string
+          nullable: true
+        collectedById:
+          type: string
+          format: uuid
+          nullable: true
+          description: Nhân viên quầy đã thu tiền
+        collectedByName:
+          type: string
+          nullable: true
         amountVnd:
           type: integer
           minimum: 0
@@ -7913,6 +7964,9 @@ components:
         collectedAt:
           type: string
           format: date-time
+        note:
+          type: string
+          nullable: true
       additionalProperties: false
       required:
       - id
@@ -7976,6 +8030,56 @@ components:
       - differenceVnd
       - status
       example: *id046
+    CodReconciliationRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tripId:
+          type: string
+          format: uuid
+        tripCode:
+          type: string
+        reconciledById:
+          type: string
+          format: uuid
+        reconciledByName:
+          type: string
+        transactionCount:
+          type: integer
+          minimum: 1
+        expectedAmountVnd:
+          type: integer
+          minimum: 0
+        countedAmountVnd:
+          type: integer
+          minimum: 0
+        differenceVnd:
+          type: integer
+        status:
+          type: string
+          enum:
+          - MATCHED
+          - MISMATCH_PENDING_REVIEW
+        note:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      additionalProperties: false
+      required:
+      - id
+      - tripId
+      - tripCode
+      - transactionCount
+      - expectedAmountVnd
+      - countedAmountVnd
+      - differenceVnd
+      - status
+      - createdAt
+      example: *codReconciliationRecordExample
     Incident:
       type: object
       properties:
@@ -8009,9 +8113,15 @@ components:
         orderId:
           type: string
           format: uuid
+        trackingCode:
+          type: string
+          nullable: true
         tripId:
           type: string
           format: uuid
+        tripCode:
+          type: string
+          nullable: true
         reportedBy:
           type: string
           format: uuid

@@ -1,0 +1,180 @@
+@startuml erd-overview
+title ERD tổng quan – 22 bảng (chỉ khóa)
+skinparam shadowing false
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor<<ref>> #F2F2F2
+  BorderColor<<ref>> #AAAAAA
+}
+hide circle
+hide methods
+top to bottom direction
+
+package "Tài khoản và danh mục" {
+  entity "users\n<size:10><i>Tài khoản</i></size>" as users {
+    <b>id</b> : uuid <<PK>>
+    email : varchar <<UK>>
+    phone <color:#B00>*</color> : varchar <<UK>>
+  }
+  entity "refresh_tokens\n<size:10><i>Phiên đăng nhập</i></size>" as refresh_tokens {
+    <b>id</b> : uuid <<PK>>
+    user_id <color:#B00>*</color> : uuid <<FK>>
+  }
+  entity "stations\n<size:10><i>Bến xe</i></size>" as stations {
+    <b>id</b> : uuid <<PK>>
+    code <color:#B00>*</color> : varchar <<UK>>
+  }
+  entity "routes\n<size:10><i>Tuyến đường</i></size>" as routes {
+    <b>id</b> : uuid <<PK>>
+    code <color:#B00>*</color> : varchar <<UK>>
+    origin_station_id <color:#B00>*</color> : uuid <<FK>>
+    destination_station_id <color:#B00>*</color> : uuid <<FK>>
+  }
+  entity "vehicles\n<size:10><i>Xe</i></size>" as vehicles {
+    <b>id</b> : uuid <<PK>>
+    plate_number <color:#B00>*</color> : varchar <<UK>>
+  }
+  entity "drivers\n<size:10><i>Tài xế (danh mục)</i></size>" as drivers {
+    <b>id</b> : uuid <<PK>>
+    phone <color:#B00>*</color> : varchar <<UK>>
+    license_number <color:#B00>*</color> : varchar <<UK>>
+    default_vehicle_id : uuid <<FK>>
+  }
+  entity "price_rules\n<size:10><i>Bảng giá</i></size>" as price_rules {
+    <b>id</b> : uuid <<PK>>
+    route_id <color:#B00>*</color> : uuid <<FK>>
+  }
+}
+package "Đơn hàng" {
+  entity "orders\n<size:10><i>Đơn hàng</i></size>" as orders {
+    <b>id</b> : uuid <<PK>>
+    tracking_code <color:#B00>*</color> : varchar <<UK>>
+    customer_id <color:#B00>*</color> : uuid <<FK>>
+    origin_station_id <color:#B00>*</color> : uuid <<FK>>
+    destination_station_id <color:#B00>*</color> : uuid <<FK>>
+    route_id <color:#B00>*</color> : uuid <<FK>>
+    price_rule_id : uuid <<FK>>
+  }
+  entity "packages\n<size:10><i>Kiện hàng</i></size>" as packages {
+    <b>id</b> : uuid <<PK>>
+    order_id <color:#B00>*</color> : uuid <<FK>>
+    package_code <color:#B00>*</color> : varchar <<UK>>
+    qr_code <color:#B00>*</color> : varchar <<UK>>
+  }
+  entity "order_status_history\n<size:10><i>Lịch sử trạng thái đơn</i></size>" as order_status_history {
+    <b>id</b> : uuid <<PK>>
+    order_id <color:#B00>*</color> : uuid <<FK>>
+    changed_by_id <color:#B00>*</color> : uuid <<FK>>
+  }
+}
+package "Chuyến xe và phiếu kê" {
+  entity "trips\n<size:10><i>Chuyến xe</i></size>" as trips {
+    <b>id</b> : uuid <<PK>>
+    code <color:#B00>*</color> : varchar <<UK>>
+    route_id <color:#B00>*</color> : uuid <<FK>>
+    vehicle_id <color:#B00>*</color> : uuid <<FK>>
+    driver_id <color:#B00>*</color> : uuid <<FK>>
+  }
+  entity "trip_status_history\n<size:10><i>Lịch sử trạng thái chuyến</i></size>" as trip_status_history {
+    <b>id</b> : uuid <<PK>>
+    trip_id <color:#B00>*</color> : uuid <<FK>>
+    changed_by_id <color:#B00>*</color> : uuid <<FK>>
+  }
+  entity "manifests\n<size:10><i>Phiếu kê</i></size>" as manifests {
+    <b>id</b> : uuid <<PK>>
+    trip_id <color:#B00>*</color> : uuid <<UK,FK>>
+    code <color:#B00>*</color> : varchar <<UK>>
+    created_by_id <color:#B00>*</color> : uuid <<FK>>
+  }
+  entity "manifest_items\n<size:10><i>Dòng phiếu kê (1 kiện)</i></size>" as manifest_items {
+    <b>id</b> : uuid <<PK>>
+    manifest_id <color:#B00>*</color> : uuid <<FK>>
+    package_id <color:#B00>*</color> : uuid <<FK>>
+    scanned_by_id : uuid <<FK>>
+  }
+}
+package "Trả hàng và COD" {
+  entity "delivery_attempts\n<size:10><i>Lần trả hàng tại quầy</i></size>" as delivery_attempts {
+    <b>id</b> : uuid <<PK>>
+    order_id <color:#B00>*</color> : uuid <<FK>>
+    actor_id <color:#B00>*</color> : uuid <<FK>>
+  }
+  entity "cod_transactions\n<size:10><i>Giao dịch COD</i></size>" as cod_transactions {
+    <b>id</b> : uuid <<PK>>
+    order_id <color:#B00>*</color> : uuid <<FK>>
+    trip_id : uuid <<FK>>
+    collected_by_id : uuid <<FK>>
+  }
+  entity "cod_reconciliations\n<size:10><i>Đợt đối soát COD</i></size>" as cod_reconciliations {
+    <b>id</b> : uuid <<PK>>
+    trip_id <color:#B00>*</color> : uuid <<FK>>
+    reconciled_by_id <color:#B00>*</color> : uuid <<FK>>
+  }
+  entity "cod_reconciliation_items\n<size:10><i>Chi tiết đối soát</i></size>" as cod_reconciliation_items {
+    <b>id</b> : uuid <<PK>>
+    reconciliation_id <color:#B00>*</color> : uuid <<FK>>
+    transaction_id <color:#B00>*</color> : uuid <<FK>>
+  }
+}
+package "Hỗ trợ" {
+  entity "incidents\n<size:10><i>Sự cố</i></size>" as incidents {
+    <b>id</b> : uuid <<PK>>
+    order_id : uuid <<FK>>
+    trip_id : uuid <<FK>>
+    reported_by_id <color:#B00>*</color> : uuid <<FK>>
+  }
+  entity "notifications\n<size:10><i>Thông báo</i></size>" as notifications {
+    <b>id</b> : uuid <<PK>>
+    user_id <color:#B00>*</color> : uuid <<FK>>
+    order_id : uuid <<FK>>
+  }
+  entity "media_objects\n<size:10><i>Tệp minh chứng</i></size>" as media_objects {
+    <b>id</b> : uuid <<PK>>
+    object_key <color:#B00>*</color> : varchar <<UK>>
+    uploaded_by_id <color:#B00>*</color> : uuid <<FK>>
+  }
+  entity "idempotency_records\n<size:10><i>Chống gửi trùng</i></size>" as idempotency_records {
+    <b>id</b> : uuid <<PK>>
+    actor_id <color:#B00>*</color> : uuid <<FK>>
+  }
+}
+
+users ||--o{ refresh_tokens : phiên
+stations ||--o{ routes : bến đi
+stations ||--o{ routes : bến đến
+vehicles |o--o{ drivers : xe mặc định
+routes ||--o{ price_rules : giá của
+users ||--o{ orders : khách tạo
+stations ||--o{ orders : bến gửi
+stations ||--o{ orders : bến nhận
+routes ||--o{ orders : theo tuyến
+price_rules |o--o{ orders : tính cước
+orders ||--o{ packages : gồm
+orders ||--o{ order_status_history : lịch sử
+routes ||--o{ trips : chạy tuyến
+vehicles ||--o{ trips : dùng xe
+drivers ||--o{ trips : phân công lái
+trips ||--o{ trip_status_history : lịch sử
+trips ||--o| manifests : phiếu kê
+manifests ||--o{ manifest_items : gồm
+packages ||--o{ manifest_items : là kiện
+orders ||--o{ delivery_attempts : lần trả
+orders ||--o{ cod_transactions : thu hộ
+trips |o--o{ cod_transactions : trên chuyến
+trips ||--o{ cod_reconciliations : đối soát
+cod_reconciliations ||--o{ cod_reconciliation_items : gồm
+cod_transactions ||--o{ cod_reconciliation_items : được đối soát
+orders |o--o{ incidents : liên quan
+trips |o--o{ incidents : xảy ra trên
+users ||--o{ notifications : nhận
+orders |o--o{ notifications : về đơn
+
+legend right
+  Ký hiệu chân chim: đầu hai gạch = một, đầu chân chim = nhiều, vòng tròn = có thể không có.
+  Để dễ đọc, sơ đồ tổng quan không vẽ đường từ <b>users</b> tới các cột người thao tác
+  (changed_by_id, created_by_id, scanned_by_id, actor_id, collected_by_id, reconciled_by_id,
+  reported_by_id, uploaded_by_id); các đường này có trong ERD theo nhóm.
+  Chi tiết cột xem các trang ERD theo nhóm.
+  Phạm vi Sprint 3: không còn bảng delivery_otps; drivers không gắn tài khoản.
+endlegend
+@enduml

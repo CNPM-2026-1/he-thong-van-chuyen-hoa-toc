@@ -17,7 +17,7 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Hệ thống vận chuyển hỏa tốc - API')
-    .setDescription('Sprint 1: xác thực, tài khoản, danh mục; Sprint 2: đơn hàng, chuyến xe, phiếu kê, trả hàng tại quầy bằng OTP, hoàn hàng, COD và đối soát, sự cố, thông báo, media, thống kê. Bấm "Authorize" và dán accessToken để gọi API cần đăng nhập.')
+    .setDescription('Sprint 1: xác thực, tài khoản, danh mục; Sprint 2: đơn hàng, chuyến xe, phiếu kê, trả hàng tại quầy, hoàn hàng, COD và đối soát, sự cố, thông báo, media, thống kê; Sprint 3: bỏ OTP, tài xế là dữ liệu danh mục. Bấm "Authorize" và dán accessToken để gọi API cần đăng nhập.')
     .setVersion('0.1.0')
     .addBearerAuth()
     .build();

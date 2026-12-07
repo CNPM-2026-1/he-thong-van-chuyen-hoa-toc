@@ -1,5 +1,7 @@
 # Bộ Thiết Kế Chung (Design System) — VietLogix (TV6)
 
+> **Ghi chú Sprint 3 (07/12/2026):** hệ thống đã bỏ vai trò `DRIVER` và bước OTP khi trả hàng (PB-34, PB-35). Tài xế là dữ liệu danh mục; nhân viên quầy xác nhận đã trả hàng và nhập COD; quản lý xác nhận xuất bến, đến bến và báo sự cố. Phần nhắc tới OTP/DRIVER bên dưới chỉ còn giá trị lịch sử. Hợp đồng hiện hành: [openapi.yaml](openapi.yaml), [api-contract.md](api-contract.md).
+
 > **Ghi chú (30/11/2026):** tài liệu này viết cho bản mẫu mobile ở nhánh `UI-Figma`. Nhóm đã bỏ app mobile và GPS; giao diện khách hàng hiện là `web-customer/` (mô hình bến → bến). Phần màu sắc/bố cục vẫn dùng làm tham khảo.
 
 

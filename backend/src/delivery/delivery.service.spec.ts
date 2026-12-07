@@ -1,6 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
 import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
-import { ConfigService } from '@nestjs/config';
 import {
   CodTransactionStatus,
   DeliveryAttemptStatus,
@@ -12,7 +11,6 @@ import {
   TripStatus,
   User,
 } from '@prisma/client';
-import { createHmac } from 'crypto';
 import { ApiException } from '../common/api-exception';
 import { IdempotencyService } from '../common/idempotency.service';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -20,24 +18,16 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { DeliveryController } from './delivery.controller';
 import { DeliveryService } from './delivery.service';
-import { SmsService } from './sms.service';
 
 const ORDER_ID = '99999999-9999-4999-8999-999999999999';
 const TRIP_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
 const MANIFEST_ID = 'bbbbbbbb-1111-4111-8111-111111111111';
-const DRIVER_ID = '66666666-6666-4666-8666-666666666666';
 const IDEM_KEY = '11111111-2222-4333-8444-555555555555';
 
-// Mô hình bến → bến: nhân viên quầy ở bến nhận thực hiện trả hàng (start/otp/confirm/failed)
+// Mô hình bến → bến: nhân viên quầy ở bến nhận thực hiện trả hàng (start/confirm/failed)
 const counterStaffUser = {
   id: '12121212-1212-4121-8121-121212121212',
   role: Role.STAFF,
-  status: 'ACTIVE',
-} as User;
-
-const driverUser = {
-  id: '77777777-7777-4777-8777-777777777777',
-  role: Role.DRIVER,
   status: 'ACTIVE',
 } as User;
 
@@ -81,29 +71,22 @@ describe('DeliveryService', () => {
   let prisma: any;
   let tx: any;
   let idempotency: { execute: jest.Mock; executeWithMeta: jest.Mock };
-  let config: { getOrThrow: jest.Mock };
-  let sms: { send: jest.Mock };
   let notifications: { notifyManagers: jest.Mock };
   let realtime: { emitToOrder: jest.Mock; emitToUser: jest.Mock };
 
   beforeEach(() => {
     tx = {
       order: { findUnique: jest.fn(), update: jest.fn() },
-      driver: { findFirst: jest.fn() },
       manifest: { findUnique: jest.fn() },
       manifestItem: { findFirst: jest.fn(), findMany: jest.fn() },
       orderStatusHistory: { create: jest.fn() },
       notification: { create: jest.fn() },
-      deliveryOtp: { findFirst: jest.fn(), updateMany: jest.fn(), create: jest.fn(), update: jest.fn() },
       deliveryAttempt: { create: jest.fn() },
       mediaObject: { findMany: jest.fn() },
       codTransaction: { create: jest.fn() },
     };
 
-    prisma = {
-      deliveryOtp: { findUnique: jest.fn() },
-      order: { findUniqueOrThrow: jest.fn() },
-    };
+    prisma = {};
 
     idempotency = {
       execute: jest.fn(async (_a, _o, _k, _p, work) => work(tx)),
@@ -113,23 +96,12 @@ describe('DeliveryService', () => {
       })),
     };
 
-    config = {
-      getOrThrow: jest.fn((key: string) => {
-        if (key === 'OTP_HASH_SECRET') return 'test-otp-hash-secret';
-        if (key === 'OTP_ENCRYPTION_KEY') return 'test-otp-encryption-key';
-        throw new Error(`Unexpected config key ${key}`);
-      }),
-    };
-
-    sms = { send: jest.fn().mockResolvedValue(undefined) };
     notifications = { notifyManagers: jest.fn().mockResolvedValue(undefined) };
     realtime = { emitToOrder: jest.fn(), emitToUser: jest.fn() };
 
     service = new DeliveryService(
       prisma as unknown as PrismaService,
       idempotency as unknown as IdempotencyService,
-      config as unknown as ConfigService,
-      sms as unknown as SmsService,
       notifications as unknown as NotificationsService,
       realtime as unknown as RealtimeGateway,
     );
@@ -138,22 +110,20 @@ describe('DeliveryService', () => {
   function mockAssignedContext(orderOverrides: Partial<Record<string, unknown>> = {}) {
     const order = makeOrder(orderOverrides);
     tx.order.findUnique.mockResolvedValue(order);
-    tx.driver.findFirst.mockResolvedValue({ id: DRIVER_ID, userId: driverUser.id });
     tx.manifestItem.findFirst.mockResolvedValue({
       manifestId: MANIFEST_ID,
       manifest: {
         id: MANIFEST_ID,
-        trip: { id: TRIP_ID, driverId: DRIVER_ID, status: TripStatus.ARRIVED },
+        trip: { id: TRIP_ID, status: TripStatus.ARRIVED },
       },
     });
     return order;
   }
 
   describe('DeliveryController HTTP status codes', () => {
-    it('returns HTTP 200 OK on all 7 POST delivery/return endpoints per OpenAPI', () => {
+    it('returns HTTP 200 OK on all 6 POST delivery/return endpoints per OpenAPI', () => {
       const methods: Array<keyof DeliveryController> = [
         'start',
-        'requestOtp',
         'confirm',
         'failed',
         'retry',
@@ -210,7 +180,7 @@ describe('DeliveryService', () => {
     it('does not re-emit realtime events on idempotent replay', async () => {
       const order = makeOrder({ status: OrderStatus.OUT_FOR_DELIVERY, version: 4 });
       idempotency.executeWithMeta.mockResolvedValue({
-        data: { order, notification: { id: 'n1', userId: order.customerId }, driverId: DRIVER_ID, tripId: TRIP_ID },
+        data: { order, notification: { id: 'n1', userId: order.customerId }, tripId: TRIP_ID },
         replayed: true,
       });
 
@@ -221,8 +191,7 @@ describe('DeliveryService', () => {
       expect(realtime.emitToUser).not.toHaveBeenCalled();
     });
 
-    it('rejects drivers and customers with 403 FORBIDDEN (only counter staff/manager hand over)', async () => {
-      await expect(service.startDelivery(ORDER_ID, driverUser, IDEM_KEY)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    it('rejects customers with 403 FORBIDDEN (only counter staff/manager hand over)', async () => {
       await expect(service.startDelivery(ORDER_ID, customerUser, IDEM_KEY)).rejects.toMatchObject({ code: 'FORBIDDEN' });
     });
 
@@ -251,65 +220,14 @@ describe('DeliveryService', () => {
     });
   });
 
-  describe('requestDeliveryOtp', () => {
-    it('generates encrypted OTP, sends via SMS, and never exposes OTP code in response', async () => {
-      const order = mockAssignedContext({ status: OrderStatus.OUT_FOR_DELIVERY });
-      let savedOtpRecord: any;
-      tx.deliveryOtp.create.mockImplementation(async ({ data }: any) => {
-        savedOtpRecord = data;
-        return data;
-      });
-      prisma.deliveryOtp.findUnique.mockImplementation(async () => savedOtpRecord);
-      prisma.order.findUniqueOrThrow.mockResolvedValue(order);
-
-      const res = await service.requestDeliveryOtp(ORDER_ID, counterStaffUser, IDEM_KEY);
-
-      expect(res).toEqual(
-        expect.objectContaining({
-          message: 'OTP sent to recipient',
-          sentAt: expect.any(Date),
-          expiresAt: expect.any(Date),
-        }),
-      );
-      expect(JSON.stringify(res)).not.toMatch(/\b\d{6}\b/);
-      expect(tx.deliveryOtp.updateMany).toHaveBeenCalled();
-      expect(sms.send).toHaveBeenCalledWith(
-        order.recipientPhone,
-        expect.stringMatching(/Ma OTP nhan hang cua ban la \d{6}\./),
-      );
-    });
-
-    it('rejects when order is not OUT_FOR_DELIVERY', async () => {
-      mockAssignedContext({ status: OrderStatus.AT_DESTINATION });
-
-      await expect(service.requestDeliveryOtp(ORDER_ID, counterStaffUser, IDEM_KEY)).rejects.toMatchObject({
-        code: 'ORDER_NOT_OUT_FOR_DELIVERY',
-      });
-    });
-  });
-
   describe('confirmDelivery', () => {
-    const validOtp = '654321';
-    const validHash = createHmac('sha256', 'test-otp-hash-secret')
-      .update(`${ORDER_ID}:${validOtp}`)
-      .digest('hex');
-
-    it('confirms delivery with valid OTP, proof photos, and creates COD transaction', async () => {
+    it('counter staff confirms hand-over with COD and proof photos, creating a COD transaction', async () => {
       const order = mockAssignedContext({ status: OrderStatus.OUT_FOR_DELIVERY, codAmountVnd: 500000 });
-      tx.deliveryOtp.findFirst.mockResolvedValue({
-        id: 'otp-1',
-        orderId: ORDER_ID,
-        driverId: DRIVER_ID,
-        codeHash: validHash,
-        attempts: 0,
-        expiresAt: new Date(Date.now() + 60_000),
-        consumedAt: null,
-      });
       tx.mediaObject.findMany.mockResolvedValue([{ objectKey: 'delivery-proof/2026/11/a.jpg' }]);
       tx.deliveryAttempt.create.mockResolvedValue({
         id: 'attempt-1',
         orderId: ORDER_ID,
-        driverId: DRIVER_ID,
+        actorId: counterStaffUser.id,
         status: DeliveryAttemptStatus.DELIVERED,
         recipientName: 'Tran Thi D',
         deliveredAt: new Date(),
@@ -331,7 +249,6 @@ describe('DeliveryService', () => {
       const res = await service.confirmDelivery(
         ORDER_ID,
         {
-          otp: validOtp,
           codCollectedVnd: 500000,
           photoObjectKeys: ['delivery-proof/2026/11/a.jpg'],
         },
@@ -341,12 +258,18 @@ describe('DeliveryService', () => {
 
       expect(res.status).toBe(DeliveryAttemptStatus.DELIVERED);
       expect(res.codCollectedVnd).toBe(500000);
+      expect(res.actorId).toBe(counterStaffUser.id);
+      expect(tx.deliveryAttempt.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ actorId: counterStaffUser.id, status: DeliveryAttemptStatus.DELIVERED }),
+        }),
+      );
       expect(tx.codTransaction.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             orderId: ORDER_ID,
             tripId: TRIP_ID,
-            driverId: DRIVER_ID,
+            collectedById: counterStaffUser.id,
             amountVnd: 500000,
             status: CodTransactionStatus.PENDING_REMITTANCE,
           }),
@@ -356,66 +279,46 @@ describe('DeliveryService', () => {
       expect(realtime.emitToOrder).toHaveBeenCalledWith(ORDER_ID, 'order:status_changed', expect.any(Object), 5);
     });
 
-    it('increments OTP attempts and throws INVALID_OTP on wrong OTP', async () => {
-      mockAssignedContext({ status: OrderStatus.OUT_FOR_DELIVERY });
-      tx.deliveryOtp.findFirst.mockResolvedValue({
-        id: 'otp-1',
-        codeHash: validHash,
-        attempts: 1,
-        expiresAt: new Date(Date.now() + 60_000),
-      });
-
-      await expect(
-        service.confirmDelivery(ORDER_ID, { otp: '000000', codCollectedVnd: 500000 }, counterStaffUser, IDEM_KEY),
-      ).rejects.toMatchObject({ code: 'INVALID_OTP' });
-      expect(tx.deliveryOtp.update).toHaveBeenCalledWith({
-        where: { id: 'otp-1' },
-        data: { attempts: { increment: 1 } },
-      });
-    });
-
-    it('rejects expired or exhausted (>= 5 attempts) OTP', async () => {
-      mockAssignedContext({ status: OrderStatus.OUT_FOR_DELIVERY });
-      tx.deliveryOtp.findFirst.mockResolvedValue({
-        id: 'otp-1',
-        codeHash: validHash,
-        attempts: 5,
-        expiresAt: new Date(Date.now() + 60_000),
-      });
-
-      await expect(
-        service.confirmDelivery(ORDER_ID, { otp: validOtp, codCollectedVnd: 500000 }, counterStaffUser, IDEM_KEY),
-      ).rejects.toMatchObject({ code: 'INVALID_OTP' });
-    });
-
     it('rejects COD amount mismatch with 409 COD_AMOUNT_MISMATCH', async () => {
       mockAssignedContext({ status: OrderStatus.OUT_FOR_DELIVERY, codAmountVnd: 500000 });
-      tx.deliveryOtp.findFirst.mockResolvedValue({
-        id: 'otp-1',
-        codeHash: validHash,
-        attempts: 0,
-        expiresAt: new Date(Date.now() + 60_000),
-      });
 
       await expect(
-        service.confirmDelivery(ORDER_ID, { otp: validOtp, codCollectedVnd: 400000 }, counterStaffUser, IDEM_KEY),
+        service.confirmDelivery(ORDER_ID, { codCollectedVnd: 400000 }, counterStaffUser, IDEM_KEY),
       ).rejects.toMatchObject({ code: 'COD_AMOUNT_MISMATCH' });
+      expect(tx.deliveryAttempt.create).not.toHaveBeenCalled();
+      expect(tx.codTransaction.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects COD entered for an order without COD', async () => {
+      mockAssignedContext({ status: OrderStatus.OUT_FOR_DELIVERY, codAmountVnd: 0 });
+
+      await expect(
+        service.confirmDelivery(ORDER_ID, { codCollectedVnd: 50000 }, counterStaffUser, IDEM_KEY),
+      ).rejects.toMatchObject({ code: 'COD_AMOUNT_MISMATCH' });
+    });
+
+    it('rejects confirmation when the order is not OUT_FOR_DELIVERY', async () => {
+      mockAssignedContext({ status: OrderStatus.AT_DESTINATION, codAmountVnd: 0 });
+
+      await expect(
+        service.confirmDelivery(ORDER_ID, { codCollectedVnd: 0 }, counterStaffUser, IDEM_KEY),
+      ).rejects.toMatchObject({ code: 'ORDER_NOT_OUT_FOR_DELIVERY' });
+    });
+
+    it('rejects customers with 403 FORBIDDEN', async () => {
+      await expect(
+        service.confirmDelivery(ORDER_ID, { codCollectedVnd: 0 }, customerUser, IDEM_KEY),
+      ).rejects.toMatchObject({ code: 'FORBIDDEN' });
     });
 
     it('rejects unauthorized or wrong-purpose photoObjectKeys', async () => {
       mockAssignedContext({ status: OrderStatus.OUT_FOR_DELIVERY, codAmountVnd: 0 });
-      tx.deliveryOtp.findFirst.mockResolvedValue({
-        id: 'otp-1',
-        codeHash: validHash,
-        attempts: 0,
-        expiresAt: new Date(Date.now() + 60_000),
-      });
       tx.mediaObject.findMany.mockResolvedValue([]);
 
       await expect(
         service.confirmDelivery(
           ORDER_ID,
-          { otp: validOtp, codCollectedVnd: 0, photoObjectKeys: ['delivery-proof/2026/11/other.jpg'] },
+          { codCollectedVnd: 0, photoObjectKeys: ['delivery-proof/2026/11/other.jpg'] },
           counterStaffUser,
           IDEM_KEY,
         ),
@@ -432,12 +335,12 @@ describe('DeliveryService', () => {
   });
 
   describe('recordDeliveryFailure', () => {
-    it('invalidates active OTPs, transitions to DELIVERY_FAILED, and notifies customer & managers', async () => {
+    it('transitions to DELIVERY_FAILED and notifies customer & managers', async () => {
       const order = mockAssignedContext({ status: OrderStatus.OUT_FOR_DELIVERY });
       tx.deliveryAttempt.create.mockResolvedValue({
         id: 'attempt-fail-1',
         orderId: ORDER_ID,
-        driverId: DRIVER_ID,
+        actorId: counterStaffUser.id,
         status: DeliveryAttemptStatus.FAILED,
         failureReason: DeliveryFailureReason.RECIPIENT_ABSENT,
         note: 'Khong nghe may',
@@ -464,9 +367,9 @@ describe('DeliveryService', () => {
       );
 
       expect(res.status).toBe(DeliveryAttemptStatus.FAILED);
-      expect(tx.deliveryOtp.updateMany).toHaveBeenCalledWith(
+      expect(tx.orderStatusHistory.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { orderId: ORDER_ID, consumedAt: null },
+          data: expect.objectContaining({ toStatus: OrderStatus.DELIVERY_FAILED }),
         }),
       );
       expect(notifications.notifyManagers).toHaveBeenCalledTimes(1);
@@ -478,7 +381,7 @@ describe('DeliveryService', () => {
           attempt: {
             id: 'attempt-fail-1',
             orderId: ORDER_ID,
-            driverId: DRIVER_ID,
+            actorId: counterStaffUser.id,
             status: DeliveryAttemptStatus.FAILED,
             failureReason: DeliveryFailureReason.RECIPIENT_ABSENT,
             note: 'Khong nghe may',
@@ -504,7 +407,7 @@ describe('DeliveryService', () => {
   });
 
   describe('retryDelivery, startReturn, completeReturn', () => {
-    it('allows MANAGER to approve retry for DELIVERY_FAILED order and invalidates old OTPs', async () => {
+    it('allows MANAGER to approve retry for DELIVERY_FAILED order', async () => {
       const order = makeOrder({ status: OrderStatus.DELIVERY_FAILED });
       tx.order.findUnique.mockResolvedValue(order);
       tx.manifestItem.findFirst.mockResolvedValue({ manifestId: MANIFEST_ID, manifest: { trip: { id: TRIP_ID } } });
@@ -525,7 +428,6 @@ describe('DeliveryService', () => {
       const res = await service.retryDelivery(ORDER_ID, { note: 'Giao lai chieu' }, managerUser, IDEM_KEY);
 
       expect(res.status).toBe(OrderStatus.OUT_FOR_DELIVERY);
-      expect(tx.deliveryOtp.updateMany).toHaveBeenCalled();
     });
 
     it('rejects startReturn for INCIDENT_HOLD order', async () => {

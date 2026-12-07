@@ -1,6 +1,6 @@
 # Hệ thống vận chuyển hỏa tốc
 
-Phần mềm quản lý đơn hàng gửi hỏa tốc giữa các bến xe theo mô hình **bến → bến**: khách tạo đơn trên web và mang hàng ra bến gửi, nhân viên quầy tiếp nhận và xếp hàng lên chuyến, người nhận ra bến nhận lấy hàng bằng mã OTP gửi qua tin nhắn. Đồ án môn Công nghệ phần mềm (không dùng app mobile, không theo dõi GPS).
+Phần mềm quản lý đơn hàng gửi hỏa tốc giữa các bến xe theo mô hình **bến → bến**: khách tạo đơn trên web và mang hàng ra bến gửi, nhân viên quầy tiếp nhận và xếp hàng lên chuyến, người nhận ra quầy bến nhận lấy hàng, nhân viên quầy xác nhận đã trả hàng và thu COD. Đồ án môn Công nghệ phần mềm (không dùng app mobile, không theo dõi GPS).
 
 | Thư mục | Nội dung | Công nghệ | Cổng |
 |---|---|---|---|
@@ -31,9 +31,9 @@ cd web-admin && npm install && cp .env.example .env && npm run dev
 | http://localhost:5173 | Web quản trị | `staff@example.com` (nhân viên bến), `manager@example.com`, `admin@example.com` |
 | http://localhost:3000/api/docs | Swagger | |
 
-Máy dev không cấu hình SMS: mã OTP trả hàng được in ra log của backend.
+Tài xế không có tài khoản: quản lý thêm tài xế ở Danh mục → Tài xế rồi chọn khi tạo chuyến.
 
-Chạy unit test backend: `cd backend && npm test` (56 test).
+Chạy unit test backend: `cd backend && npm test` (61 test).
 
 ### Lỗi thường gặp khi cài
 
@@ -54,7 +54,7 @@ Chạy unit test backend: `cd backend && npm test` (56 test).
 | `WAITING_FOR_DISPATCH` | Quản lý xếp đơn lên phiếu kê của chuyến | web-admin → Chuyến xe → Manifest |
 | `IN_TRANSIT` | Quản lý cho xe xuất bến (kiện đã được nhân viên xếp) | web-admin → Chuyến xe |
 | `AT_DESTINATION` | Chuyến đến bến, nhân viên dỡ đủ kiện | web-admin → Manifest → Dỡ xuống |
-| `OUT_FOR_DELIVERY` → `DELIVERED` | Nhân viên quầy bến nhận gửi OTP, người nhận đọc mã, thu COD | web-admin → Đơn hàng → Trả hàng |
+| `OUT_FOR_DELIVERY` → `DELIVERED` | Nhân viên quầy bến nhận xác nhận đã trả hàng, nhập tiền COD đã thu | web-admin → Đơn hàng → Trả hàng |
 
 Nhánh phụ: `DELIVERY_FAILED` (người nhận không đến/từ chối) → quản lý cho trả lại hoặc hoàn hàng (`RETURNING` → `RETURNED`); `INCIDENT_HOLD` khi kiện thất lạc/hư hỏng; `CANCELLED` khi hủy trước khi xếp chuyến.
 

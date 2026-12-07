@@ -6,9 +6,9 @@ Web Admin là giao diện quản trị của hệ thống vận chuyển hỏa t
 
 Người dùng: **nhân viên bến (STAFF)**, quản lý (MANAGER), quản trị (ADMIN). Khách hàng dùng `web-customer`.
 
-STAFF thấy: trang chủ hướng dẫn việc tại quầy, Đơn hàng (tiếp nhận, **trả hàng tại quầy bằng OTP**, ghi nhận không trả được), Chuyến xe (xem, xếp/dỡ kiện).
+STAFF thấy: trang chủ hướng dẫn việc tại quầy, Đơn hàng (tiếp nhận, **trả hàng tại quầy, nhập COD đã thu**, ghi nhận không trả được), Chuyến xe (xem, xếp/dỡ kiện).
 
-Các chức năng của quản lý: đăng nhập (tự refresh token), Dashboard thống kê tháng, **quản lý đơn hàng** (tìm kiếm, lọc trạng thái, xem chi tiết + hành trình, tiếp nhận tại quầy, hủy đơn), **chuyến xe + manifest** (tạo chuyến, chuyển trạng thái, xếp đơn lên chuyến, xếp/dỡ kiện, báo thất lạc/hư hỏng), xử lý trả hàng thất bại (cho trả lại, hoàn hàng, xác nhận đã hoàn), **quản lý tài khoản** (tạo nhân viên/tài xế/quản lý, khóa/mở khóa) và quản lý danh mục bến, tuyến, xe, tài xế, bảng giá.
+Các chức năng của quản lý: đăng nhập (tự refresh token), Dashboard thống kê tháng, **quản lý đơn hàng** (tìm kiếm, lọc trạng thái, xem chi tiết + hành trình, tiếp nhận tại quầy, hủy đơn), **chuyến xe + manifest** (tạo chuyến, chuyển trạng thái, xếp đơn lên chuyến, xếp/dỡ kiện, báo thất lạc/hư hỏng), xử lý trả hàng thất bại (cho trả lại, hoàn hàng, xác nhận đã hoàn), **sự cố** (báo sự cố cho chuyến/đơn, cập nhật xử lý, chọn tiếp tục vận chuyển hoặc hoàn hàng), **tiền thu hộ COD** (xem giao dịch, đối soát theo chuyến, lịch sử đối soát), **quản lý tài khoản** (tạo nhân viên/quản lý, khóa/mở khóa) và quản lý danh mục bến, tuyến, xe, tài xế (dữ liệu danh mục, không có tài khoản), bảng giá.
 
 ### Chạy
 

@@ -188,13 +188,6 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
       if (!trip) return false;
       if (user.role === Role.MANAGER || user.role === Role.ADMIN) return true;
 
-      if (user.role === Role.DRIVER) {
-        const driver = await this.prisma.driver.findFirst({
-          where: { userId: user.id, isActive: true, deletedAt: null },
-        });
-        return !!driver && trip.driverId === driver.id;
-      }
-
       // STAFF tra cứu/quét phiếu kê ở mọi bến (chưa có bảng phân công theo bến).
       if (user.role === Role.STAFF) return true;
       return false;
@@ -205,20 +198,6 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     if (user.role === Role.MANAGER || user.role === Role.ADMIN) return true;
     if (user.role === Role.CUSTOMER) return order.customerId === user.id;
 
-    if (user.role === Role.DRIVER) {
-      const driver = await this.prisma.driver.findFirst({
-        where: { userId: user.id, isActive: true, deletedAt: null },
-      });
-      if (!driver) return false;
-      const assignedItem = await this.prisma.manifestItem.findFirst({
-        where: {
-          package: { is: { orderId: order.id } },
-          manifest: { is: { trip: { is: { driverId: driver.id } } } },
-        },
-        select: { id: true },
-      });
-      return !!assignedItem;
-    }
     // STAFF is denied until station assignment is represented in the schema.
     return false;
   }

@@ -1,4 +1,5 @@
 @startuml
+title Vòng đời đơn hàng
 skinparam shadowing false
 hide empty description
 [*] --> PENDING_RECEIPT : khách tạo đơn
@@ -7,7 +8,7 @@ RECEIVED --> WAITING_FOR_DISPATCH : được thêm vào phiếu kê của chuy�
 WAITING_FOR_DISPATCH --> IN_TRANSIT : đủ kiện đã xếp, xe chạy
 IN_TRANSIT --> AT_DESTINATION : xe đến bến nhận, dỡ đủ kiện
 AT_DESTINATION --> OUT_FOR_DELIVERY : người nhận tới quầy, NV bắt đầu trả hàng
-OUT_FOR_DELIVERY --> DELIVERED : OTP hợp lệ, COD đủ
+OUT_FOR_DELIVERY --> DELIVERED : NV xác nhận đã giao, COD đủ
 OUT_FOR_DELIVERY --> DELIVERY_FAILED : người nhận không tới / từ chối
 DELIVERY_FAILED --> OUT_FOR_DELIVERY : quản lý cho trả lại
 DELIVERY_FAILED --> RETURNING : quản lý quyết định hoàn hàng

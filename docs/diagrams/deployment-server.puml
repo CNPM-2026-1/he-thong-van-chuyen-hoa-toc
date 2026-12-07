@@ -1,11 +1,13 @@
 @startuml
+title Triển khai – server (đề xuất)
 skinparam shadowing false
 skinparam componentStyle rectangle
 
 cloud "Internet" as Internet
 node "DNS + HTTPS Load Balancer / Nginx" as Edge
 node "Public subnet" {
-  artifact "Web Admin static build\n(CDN / Web hosting)" as Web
+  artifact "Web quản trị static build\n(CDN / Web hosting)" as Web
+  artifact "Web khách hàng static build\n(CDN / Web hosting)" as Customer
 }
 node "Private application subnet" {
   node "Backend container(s)" as AppNodes {
@@ -16,11 +18,12 @@ node "Private application subnet" {
   database "Redis (optional)\nSocket adapter / cache" as Redis
 }
 cloud "Object Storage\nS3-compatible" as Storage
-cloud "External providers\nSMS/OTP / Push / Maps" as Providers
 
 Internet --> Edge : HTTPS
 Internet --> Web : HTTPS
+Internet --> Customer : HTTPS
 Web --> Edge : API + Socket.IO
+Customer --> Edge : API + Socket.IO
 Edge --> API : HTTPS reverse proxy
 Edge --> Socket : WebSocket upgrade
 API --> DB : private connection
@@ -28,7 +31,6 @@ API --> Redis : pub/sub (if multi-instance)
 Socket --> Redis : adapter (if multi-instance)
 API --> Storage : presigned URL / metadata
 Web --> Storage : upload via presigned URL
-API --> Providers : outbound HTTPS
 
 note bottom of DB
 CSDL không public Internet.

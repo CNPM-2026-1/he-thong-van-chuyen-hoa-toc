@@ -7,10 +7,9 @@ start
 khi đơn đang OUT_FOR_DELIVERY;
 :Chọn lý do, bấm "Không trả được";
 |Hệ thống|
-:Vô hiệu OTP còn hạn;
 :Ghi lượt giao thất bại,
 đơn chuyển sang DELIVERY_FAILED;
-:Báo người gửi và quản lý;
+:Báo người gửi;
 |Quản lý|
 :Liên hệ người gửi / người nhận;
 if (Người nhận hẹn tới lấy?) then (có)
@@ -19,18 +18,19 @@ if (Người nhận hẹn tới lấy?) then (có)
   :Kiểm tra kiện vẫn ở bến nhận;
   :Đơn quay lại OUT_FOR_DELIVERY;
   |Nhân viên quầy|
-  :Trả hàng bằng OTP như bình thường;
+  :Trả hàng tại quầy như bình thường
+  (xem activity-delivery.puml);
   stop
 else (không)
   |Quản lý|
-  :Bấm "Hoàn hàng";
+  :Bấm "Hoàn hàng", nhập lý do;
   |Hệ thống|
   :Đơn chuyển sang RETURNING;
   |Quản lý|
   :Chuyển hàng về bến gửi
   (chưa quản lý bằng phiếu kê);
   :Khi hàng về và người gửi đã nhận,
-  bấm "Đã hoàn xong";
+  bấm "Đã hoàn về";
   |Hệ thống|
   :Đơn chuyển sang RETURNED,
   ghi thời điểm hoàn;

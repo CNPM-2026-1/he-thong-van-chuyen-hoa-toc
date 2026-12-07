@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import {
   CodTransactionStatus,
   DeliveryAttemptStatus,
@@ -12,22 +11,12 @@ import {
   TripStatus,
   User,
 } from '@prisma/client';
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  createHmac,
-  randomBytes,
-  randomInt,
-  timingSafeEqual,
-} from 'crypto';
 import { ApiException } from '../common/api-exception';
 import { IdempotencyService } from '../common/idempotency.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { PrismaService } from '../prisma/prisma.service';
 import { CompleteReturnDto, DeliveryConfirmDto, DeliveryFailedDto, RetryDeliveryDto, StartReturnDto } from './dto/delivery.dto';
-import { SmsService } from './sms.service';
 import { toOrderResponse } from '../orders/orders.service';
 
 @Injectable()
@@ -35,8 +24,6 @@ export class DeliveryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly idempotency: IdempotencyService,
-    private readonly config: ConfigService,
-    private readonly sms: SmsService,
     private readonly notifications: NotificationsService,
     private readonly realtime: RealtimeGateway,
   ) {}
@@ -53,7 +40,7 @@ export class DeliveryService {
       key,
       { orderId },
       async (tx) => {
-        const { order, driver, trip } = await this.getCounterOrderContext(tx, orderId);
+        const { order, trip } = await this.getCounterOrderContext(tx, orderId);
         if (order.status !== OrderStatus.AT_DESTINATION) {
           throw ApiException.conflict(
             'ORDER_NOT_AT_DESTINATION',
@@ -101,7 +88,7 @@ export class DeliveryService {
             resourceId: order.id,
           },
         });
-        return { order: updatedOrder, notification, driverId: driver.id, tripId: trip.id };
+        return { order: updatedOrder, notification, tripId: trip.id };
       },
     );
 
@@ -118,75 +105,6 @@ export class DeliveryService {
     return toOrderResponse(result.order);
   }
 
-  async requestDeliveryOtp(
-    orderId: string,
-    user: User,
-    key: string | undefined,
-  ) {
-    this.assertCounterStaff(user);
-    if (!key) {
-      throw ApiException.badRequest('VALIDATION_ERROR', 'Header Idempotency-Key là bắt buộc');
-    }
-    const otpKey = createHash('sha256')
-      .update(`${user.id}|POST:/orders/${orderId}/delivery/otp|${key}`)
-      .digest('hex');
-
-    const result = await this.idempotency.execute(
-      user.id,
-      `POST:/orders/${orderId}/delivery/otp`,
-      key,
-      { orderId },
-      async (tx) => {
-        const { order, driver, trip } = await this.getCounterOrderContext(tx, orderId);
-        if (order.status !== OrderStatus.OUT_FOR_DELIVERY) {
-          throw ApiException.conflict('ORDER_NOT_OUT_FOR_DELIVERY', 'Đơn chưa ở trạng thái đang trả hàng');
-        }
-
-
-        const now = new Date();
-        const code = randomInt(100000, 1000000).toString();
-        const expiresAt = new Date(now.getTime() + 5 * 60 * 1000);
-        const codeHash = createHmac(
-          'sha256',
-          this.config.getOrThrow<string>('OTP_HASH_SECRET'),
-        ).update(`${order.id}:${code}`).digest('hex');
-
-        await tx.deliveryOtp.updateMany({
-          where: { orderId: order.id, consumedAt: null, expiresAt: { gt: now } },
-          data: { consumedAt: now },
-        });
-        await tx.deliveryOtp.create({
-          data: {
-            orderId: order.id,
-            driverId: driver.id,
-            requestedById: user.id,
-            codeHash,
-            codeCiphertext: this.encryptOtp(code),
-            idempotencyKey: otpKey,
-            expiresAt,
-            sentAt: now,
-          },
-        });
-
-        return {
-          message: 'OTP sent to recipient',
-          sentAt: now,
-          expiresAt,
-        };
-      },
-    );
-
-    const otp = await this.prisma.deliveryOtp.findUnique({ where: { idempotencyKey: otpKey } });
-    if (!otp) throw ApiException.serviceUnavailable('OTP_RECORD_MISSING', 'Không tìm thấy bản ghi OTP');
-    const code = this.decryptOtp(otp.codeCiphertext);
-    await this.sms.send(
-      (await this.prisma.order.findUniqueOrThrow({ where: { id: orderId } })).recipientPhone,
-      `Ma OTP nhan hang cua ban la ${code}. Doc ma nay cho nhan vien quay tai ben nhan. Ma co hieu luc 5 phut.`,
-    );
-
-    return result;
-  }
-
   async confirmDelivery(
     orderId: string,
     dto: DeliveryConfirmDto,
@@ -200,34 +118,9 @@ export class DeliveryService {
       key,
       { orderId, ...dto },
       async (tx) => {
-        const { order, driver, trip } = await this.getCounterOrderContext(tx, orderId);
+        const { order, trip } = await this.getCounterOrderContext(tx, orderId);
         if (order.status !== OrderStatus.OUT_FOR_DELIVERY) {
           throw ApiException.conflict('ORDER_NOT_OUT_FOR_DELIVERY', 'Đơn không ở trạng thái đang trả hàng');
-        }
-
-        const otp = await tx.deliveryOtp.findFirst({
-          where: {
-            orderId: order.id,
-            consumedAt: null,
-          },
-          orderBy: { createdAt: 'desc' },
-        });
-        if (!otp || otp.expiresAt <= new Date() || otp.attempts >= 5) {
-          return { otpError: 'EXPIRED_OR_NOT_FOUND' as const };
-        }
-
-        const expectedHash = createHmac(
-          'sha256',
-          this.config.getOrThrow<string>('OTP_HASH_SECRET'),
-        ).update(`${order.id}:${dto.otp}`).digest();
-        const savedHash = Buffer.from(otp.codeHash, 'hex');
-        const valid = expectedHash.length === savedHash.length && timingSafeEqual(expectedHash, savedHash);
-        if (!valid) {
-          await tx.deliveryOtp.update({
-            where: { id: otp.id },
-            data: { attempts: { increment: 1 } },
-          });
-          return { otpError: 'INVALID' as const };
         }
 
         const codCollected = dto.codCollectedVnd ?? 0;
@@ -257,14 +150,9 @@ export class DeliveryService {
         }
 
         const now = new Date();
-        await tx.deliveryOtp.update({
-          where: { id: otp.id },
-          data: { consumedAt: now },
-        });
         const attempt = await tx.deliveryAttempt.create({
           data: {
             orderId: order.id,
-            driverId: driver.id,
             actorId: user.id,
             status: DeliveryAttemptStatus.DELIVERED,
             recipientName: dto.recipientName ?? order.recipientName,
@@ -279,7 +167,7 @@ export class DeliveryService {
             data: {
               orderId: order.id,
               tripId: trip.id,
-              driverId: driver.id,
+              collectedById: user.id,
               amountVnd: codCollected,
               status: CodTransactionStatus.PENDING_REMITTANCE,
               collectedAt: now,
@@ -301,7 +189,7 @@ export class DeliveryService {
             changedById: user.id,
             fromStatus: OrderStatus.OUT_FOR_DELIVERY,
             toStatus: OrderStatus.DELIVERED,
-            reason: 'Người nhận xác nhận OTP, đã nhận hàng tại quầy',
+            reason: 'Nhân viên quầy xác nhận đã trả hàng cho người nhận',
           },
         });
         const notification = await tx.notification.create({
@@ -319,7 +207,7 @@ export class DeliveryService {
         return {
           id: attempt.id,
           orderId: order.id,
-          driverId: driver.id,
+          actorId: attempt.actorId,
           status: attempt.status,
           recipientName: attempt.recipientName,
           deliveredAt: attempt.deliveredAt,
@@ -331,13 +219,6 @@ export class DeliveryService {
         };
       },
     );
-
-    if ('otpError' in result) {
-      const message = result.otpError === 'INVALID'
-        ? 'OTP không chính xác'
-        : 'OTP đã hết hạn, đã sử dụng hoặc không tồn tại';
-      throw ApiException.badRequest('INVALID_OTP', message);
-    }
 
     if (!replayed) {
       this.emitNotificationIfNew(result.notification);
@@ -374,20 +255,14 @@ export class DeliveryService {
       key,
       { orderId, ...dto },
       async (tx) => {
-        const { order, driver } = await this.getCounterOrderContext(tx, orderId);
+        const { order } = await this.getCounterOrderContext(tx, orderId);
         if (order.status !== OrderStatus.OUT_FOR_DELIVERY) {
           throw ApiException.conflict('ORDER_NOT_OUT_FOR_DELIVERY', 'Đơn không ở trạng thái đang trả hàng');
         }
 
-        const failedAt = new Date();
-        await tx.deliveryOtp.updateMany({
-          where: { orderId: order.id, consumedAt: null },
-          data: { consumedAt: failedAt },
-        });
         const attempt = await tx.deliveryAttempt.create({
           data: {
             orderId: order.id,
-            driverId: driver.id,
             actorId: user.id,
             status: DeliveryAttemptStatus.FAILED,
             failureReason: dto.reasonCode,
@@ -449,7 +324,7 @@ export class DeliveryService {
     return {
       id: result.attempt.id,
       orderId: result.attempt.orderId,
-      driverId: result.attempt.driverId,
+      actorId: result.attempt.actorId,
       status: result.attempt.status,
       failureReason: result.attempt.failureReason,
       note: result.attempt.note,
@@ -518,11 +393,6 @@ export class DeliveryService {
           );
         }
 
-        const retryAt = new Date();
-        await tx.deliveryOtp.updateMany({
-          where: { orderId: order.id, consumedAt: null },
-          data: { consumedAt: retryAt },
-        });
         const updatedOrder = await tx.order.update({
           where: { id: order.id },
           data: { status: OrderStatus.OUT_FOR_DELIVERY, version: { increment: 1 } },
@@ -715,8 +585,8 @@ export class DeliveryService {
   /**
    * Mô hình bến → bến: nhân viên quầy ở bến nhận trả hàng cho người nhận.
    * Đơn phải nằm trên một chuyến đã về bến (ARRIVED hoặc đã COMPLETED, vì người nhận
-   * có thể ra lấy hàng sau khi chuyến kết thúc). `driver` là tài xế đã chở chuyến đó,
-   * được lưu kèm lần giao/OTP/COD để truy vết; người thao tác lưu ở actorId/requestedById.
+   * có thể ra lấy hàng sau khi chuyến kết thúc). Người thao tác lưu ở actorId (lần trả hàng)
+   * và collectedById (giao dịch COD).
    */
   private async getCounterOrderContext(tx: Prisma.TransactionClient, orderId: string) {
     const order = await tx.order.findUnique({ where: { id: orderId } });
@@ -734,37 +604,13 @@ export class DeliveryService {
       throw ApiException.conflict('ORDER_NOT_AT_DESTINATION', 'Đơn chưa về đến bến nhận');
     }
     const trip = item.manifest.trip;
-    return { order, trip, driver: { id: trip.driverId } };
+    return { order, trip };
   }
 
   private assertCounterStaff(user: User) {
     if (user.role !== Role.STAFF && user.role !== Role.MANAGER && user.role !== Role.ADMIN) {
       throw ApiException.forbidden('FORBIDDEN', 'Chỉ nhân viên bến hoặc quản lý được trả hàng tại quầy');
     }
-  }
-
-  private encryptOtp(code: string) {
-    const key = createHash('sha256')
-      .update(this.config.getOrThrow<string>('OTP_ENCRYPTION_KEY'))
-      .digest();
-    const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', key, iv);
-    const encrypted = Buffer.concat([cipher.update(code, 'utf8'), cipher.final()]);
-    const tag = cipher.getAuthTag();
-    return [iv.toString('hex'), tag.toString('hex'), encrypted.toString('hex')].join(':');
-  }
-
-  private decryptOtp(value: string) {
-    const [ivHex, tagHex, encryptedHex] = value.split(':');
-    const key = createHash('sha256')
-      .update(this.config.getOrThrow<string>('OTP_ENCRYPTION_KEY'))
-      .digest();
-    const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(ivHex, 'hex'));
-    decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
-    return Buffer.concat([
-      decipher.update(Buffer.from(encryptedHex, 'hex')),
-      decipher.final(),
-    ]).toString('utf8');
   }
 
   private emitNotificationIfNew(notification: {

@@ -13,7 +13,6 @@ datasource db {
 enum Role {
   CUSTOMER
   STAFF
-  DRIVER
   MANAGER
   ADMIN
 }
@@ -160,15 +159,14 @@ model User {
   deletedAt    DateTime?  @map("deleted_at") @db.Timestamptz(3)
 
   refreshTokens        RefreshToken[]
-  driver               Driver?
   tripStatusChanges    TripStatusHistory[]
   idempotencyRecords   IdempotencyRecord[]
   orders               Order[]              @relation("OrderCustomer")
   createdManifests     Manifest[]           @relation("ManifestCreator")
   scannedManifestItems ManifestItem[]       @relation("ManifestScanner")
   orderStatusChanges   OrderStatusHistory[] @relation("OrderStatusActor")
-  deliveryOtps         DeliveryOtp[]        @relation("DeliveryOtpRequester")
   deliveryAttempts     DeliveryAttempt[]    @relation("DeliveryAttemptActor")
+  collectedCod         CodTransaction[]     @relation("CodTransactionCollector")
   codReconciliations   CodReconciliation[]  @relation("CodReconciliationActor")
   reportedIncidents    Incident[]           @relation("IncidentReporter")
   notifications        Notification[]
@@ -260,7 +258,8 @@ model Vehicle {
 
 model Driver {
   id               String    @id @default(uuid()) @db.Uuid
-  userId           String    @unique @map("user_id") @db.Uuid
+  fullName         String    @map("full_name")
+  phone            String    @unique
   licenseNumber    String    @unique @map("license_number")
   licenseClass     String?   @map("license_class") // ERD: HangBang (B2, C, D, E, FC...)
   defaultVehicleId String?   @map("default_vehicle_id") @db.Uuid
@@ -269,12 +268,8 @@ model Driver {
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt        DateTime? @map("deleted_at") @db.Timestamptz(3)
 
-  user             User              @relation(fields: [userId], references: [id])
-  defaultVehicle   Vehicle?          @relation(fields: [defaultVehicleId], references: [id])
-  trips            Trip[]
-  deliveryOtps     DeliveryOtp[]
-  deliveryAttempts DeliveryAttempt[]
-  codTransactions  CodTransaction[]
+  defaultVehicle Vehicle? @relation(fields: [defaultVehicleId], references: [id])
+  trips          Trip[]
 
   @@map("drivers")
 }
@@ -401,7 +396,6 @@ model Order {
   priceRule          PriceRule?           @relation(fields: [priceRuleId], references: [id], onDelete: SetNull)
   packages           Package[]
   statusHistory      OrderStatusHistory[]
-  deliveryOtps       DeliveryOtp[]
   deliveryAttempts   DeliveryAttempt[]
   codTransactions    CodTransaction[]
   incidents          Incident[]
@@ -487,32 +481,9 @@ model OrderStatusHistory {
   @@map("order_status_history")
 }
 
-model DeliveryOtp {
-  id             String    @id @default(uuid()) @db.Uuid
-  orderId        String    @map("order_id") @db.Uuid
-  driverId       String    @map("driver_id") @db.Uuid
-  requestedById  String    @map("requested_by_id") @db.Uuid
-  codeHash       String    @map("code_hash")
-  codeCiphertext String    @map("code_ciphertext")
-  idempotencyKey String    @unique @map("idempotency_key")
-  attempts       Int       @default(0)
-  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
-  sentAt         DateTime  @map("sent_at") @db.Timestamptz(3)
-  consumedAt     DateTime? @map("consumed_at") @db.Timestamptz(3)
-  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-
-  order       Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  driver      Driver @relation(fields: [driverId], references: [id], onDelete: Restrict)
-  requestedBy User   @relation("DeliveryOtpRequester", fields: [requestedById], references: [id], onDelete: Restrict)
-
-  @@index([orderId, createdAt])
-  @@map("delivery_otps")
-}
-
 model DeliveryAttempt {
   id              String                 @id @default(uuid()) @db.Uuid
   orderId         String                 @map("order_id") @db.Uuid
-  driverId        String                 @map("driver_id") @db.Uuid
   actorId         String                 @map("actor_id") @db.Uuid
   status          DeliveryAttemptStatus
   recipientName   String?                @map("recipient_name")
@@ -523,27 +494,26 @@ model DeliveryAttempt {
   deliveredAt     DateTime?              @map("delivered_at") @db.Timestamptz(3)
   createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  driver Driver @relation(fields: [driverId], references: [id], onDelete: Restrict)
-  actor  User   @relation("DeliveryAttemptActor", fields: [actorId], references: [id], onDelete: Restrict)
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor User  @relation("DeliveryAttemptActor", fields: [actorId], references: [id], onDelete: Restrict)
 
   @@index([orderId, createdAt])
   @@map("delivery_attempts")
 }
 
 model CodTransaction {
-  id          String               @id @default(uuid()) @db.Uuid
-  orderId     String               @map("order_id") @db.Uuid
-  tripId      String?              @map("trip_id") @db.Uuid
-  driverId    String?              @map("driver_id") @db.Uuid
-  amountVnd   Int                  @map("amount_vnd")
-  status      CodTransactionStatus @default(PENDING_REMITTANCE)
-  collectedAt DateTime             @default(now()) @map("collected_at") @db.Timestamptz(3)
-  note        String?
+  id            String               @id @default(uuid()) @db.Uuid
+  orderId       String               @map("order_id") @db.Uuid
+  tripId        String?              @map("trip_id") @db.Uuid
+  collectedById String?              @map("collected_by_id") @db.Uuid
+  amountVnd     Int                  @map("amount_vnd")
+  status        CodTransactionStatus @default(PENDING_REMITTANCE)
+  collectedAt   DateTime             @default(now()) @map("collected_at") @db.Timestamptz(3)
+  note          String?
 
   order               Order                   @relation(fields: [orderId], references: [id], onDelete: Restrict)
   trip                Trip?                   @relation(fields: [tripId], references: [id], onDelete: SetNull)
-  driver              Driver?                 @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  collectedBy         User?                   @relation("CodTransactionCollector", fields: [collectedById], references: [id], onDelete: SetNull)
   reconciliationItems CodReconciliationItem[]
 
   @@index([tripId, status])

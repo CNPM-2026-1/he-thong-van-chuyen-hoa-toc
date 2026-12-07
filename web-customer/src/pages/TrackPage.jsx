@@ -44,7 +44,7 @@ export default function TrackPage({ code }) {
             <Descriptions.Item label="Ngày tạo">{dt(data.createdAt)}</Descriptions.Item>
           </Descriptions>
           {data.currentStatus === "AT_DESTINATION" && (
-            <Alert style={{ marginTop: 16 }} type="success" showIcon message="Hàng đã tới bến nhận" description="Người nhận mang theo điện thoại đến quầy bến nhận để nhận mã OTP và lấy hàng." />
+            <Alert style={{ marginTop: 16 }} type="success" showIcon message="Hàng đã tới bến nhận" description="Người nhận đến quầy bến nhận để lấy hàng." />
           )}
         </div>
       )}

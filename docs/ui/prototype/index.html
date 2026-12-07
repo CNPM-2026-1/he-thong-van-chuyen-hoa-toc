@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype – Hệ thống vận chuyển hỏa tốc</title>
+<style>
+  :root {
+    --bg: #f3f3f1; --paper: #fff; --ink: #222; --muted: #6b6b6b; --line: #c9c9c4; --soft: #e9e9e5;
+    --accent: #2f5fd0; --accent-soft: #e6ecfb; --danger: #c0392b; --ok: #2e7d32; --warn: #b26a00;
+    --radius: 6px; --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font); }
+  a { color: var(--accent); }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--paper); border-radius: var(--radius); padding: 6px 12px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: var(--danger); border-color: var(--danger); }
+  button.link { border: 0; background: none; color: var(--accent); padding: 2px 6px; }
+  button.link.danger { color: var(--danger); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  input, select, textarea { font: inherit; width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  table { width: 100%; border-collapse: collapse; background: var(--paper); }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); background: #fafaf8; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .between { justify-content: space-between; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+  .grid2.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+  .stack > * + * { margin-top: 12px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; border: 1px solid var(--line); background: var(--soft); white-space: nowrap; }
+  .tag.blue { background: var(--accent-soft); border-color: #b9c8f2; }
+  .tag.green { background: #e7f4e8; border-color: #b5dbb8; }
+  .tag.orange { background: #fdf0dc; border-color: #f0cf96; }
+  .tag.red { background: #fbe6e3; border-color: #efb7af; }
+  .alert { padding: 10px 12px; border-radius: var(--radius); border: 1px solid #b9c8f2; background: var(--accent-soft); }
+  .alert.warn { border-color: #f0cf96; background: #fdf0dc; }
+  .alert.err { border-color: #efb7af; background: #fbe6e3; }
+  .alert.ok { border-color: #b5dbb8; background: #e7f4e8; }
+  .code { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; }
+  .price { font-size: 26px; font-weight: 700; }
+  .img { background: repeating-linear-gradient(45deg, var(--soft), var(--soft) 8px, #f6f6f3 8px, #f6f6f3 16px); border: 1px dashed var(--line); border-radius: var(--radius); display: grid; place-items: center; color: var(--muted); min-height: 120px; }
+
+  /* Thanh điều khiển prototype */
+  .proto-bar { position: sticky; top: 0; z-index: 30; background: #262626; color: #eee; padding: 8px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .proto-bar b { font-weight: 600; }
+  .proto-bar .seg { display: inline-flex; border: 1px solid #555; border-radius: var(--radius); overflow: hidden; }
+  .proto-bar .seg button { border: 0; border-radius: 0; background: transparent; color: #ddd; }
+  .proto-bar .seg button.on { background: #eee; color: #222; }
+  .proto-bar select { width: auto; background: #333; color: #eee; border-color: #555; }
+  .proto-bar .sp { flex: 1; }
+  .proto-bar button.ghost { background: transparent; color: #ddd; border-color: #555; }
+  .screen-id { display: inline-block; font: 600 11px ui-monospace, Menlo, monospace; background: #fff3bf; border: 1px solid #e6d27a; color: #5c4b00; padding: 1px 6px; border-radius: 4px; margin-bottom: 8px; }
+
+  /* Web khách hàng */
+  .kh-top { background: var(--paper); border-bottom: 1px solid var(--line); }
+  .kh-top .in { max-width: 1060px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 16px; align-items: center; }
+  .brand { font-weight: 700; font-size: 17px; }
+  .kh-nav { display: flex; gap: 4px; flex: 1; }
+  .kh-nav a { padding: 6px 10px; border-radius: var(--radius); text-decoration: none; color: var(--ink); }
+  .kh-nav a.on { background: var(--accent-soft); color: var(--accent); }
+  .badge { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; text-align: center; margin-left: 4px; }
+  .kh-main { max-width: 1060px; margin: 0 auto; padding: 20px 16px 80px; }
+  .kh-bottom { display: none; }
+  .hero { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; align-items: center; }
+  .steps { display: flex; gap: 0; margin: 16px 0; }
+  .steps .st { flex: 1; text-align: center; font-size: 12px; color: var(--muted); position: relative; }
+  .steps .st .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); background: #fff; margin: 0 auto 4px; display: grid; place-items: center; font-size: 11px; }
+  .steps .st.done .dot { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .steps .st.done { color: var(--ink); }
+  .timeline { border-left: 2px solid var(--soft); margin-left: 6px; padding-left: 14px; }
+  .timeline div { position: relative; margin-bottom: 10px; }
+  .timeline div::before { content: ""; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+
+  /* Web quản trị */
+  .qt { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - 44px); }
+  .qt-side { background: var(--paper); border-right: 1px solid var(--line); padding: 12px 8px; }
+  .qt-side .grp { font-size: 11px; text-transform: uppercase; color: var(--muted); margin: 14px 8px 4px; }
+  .qt-side a { display: block; padding: 7px 10px; border-radius: var(--radius); text-decoration: none; color: var(--ink); }
+  .qt-side a.on { background: var(--accent-soft); color: var(--accent); }
+  .qt-head { background: var(--paper); border-bottom: 1px solid var(--line); padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .qt-main { padding: 20px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs a { padding: 6px 12px; text-decoration: none; color: var(--ink); border-bottom: 2px solid transparent; }
+  .tabs a.on { border-color: var(--accent); color: var(--accent); }
+  .stat { font-size: 24px; font-weight: 700; }
+  .actions { display: flex; flex-wrap: wrap; gap: 2px; }
+
+  /* Hộp thoại và ngăn kéo */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 40; display: flex; justify-content: center; align-items: flex-start; padding: 60px 16px; overflow-y: auto; }
+  .overlay.drawer { justify-content: flex-end; padding: 0; align-items: stretch; }
+  .modal { background: var(--paper); border-radius: var(--radius); width: 100%; max-width: 520px; padding: 18px; }
+  .drawer .modal { max-width: 640px; border-radius: 0; min-height: 100%; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .toast { position: fixed; bottom: 16px; right: 16px; z-index: 50; background: #262626; color: #fff; padding: 10px 14px; border-radius: var(--radius); max-width: 360px; }
+
+  /* Trang mục lục */
+  .index { max-width: 1060px; margin: 0 auto; padding: 24px 16px 60px; }
+  .flow { counter-reset: s; list-style: none; padding: 0; margin: 0; }
+  .flow li { counter-increment: s; padding: 6px 0 6px 34px; position: relative; border-bottom: 1px dashed var(--soft); }
+  .flow li::before { content: counter(s); position: absolute; left: 0; top: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+
+  @media (max-width: 760px) {
+    .grid2, .grid2.even, .grid3, .hero { grid-template-columns: minmax(0, 1fr); }
+    .kh-nav { display: none; }
+    .kh-bottom { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: var(--paper); border-top: 1px solid var(--line); z-index: 20; }
+    .kh-bottom a { flex: 1; text-align: center; padding: 8px 4px; font-size: 12px; text-decoration: none; color: var(--ink); }
+    .kh-bottom a.on { color: var(--accent); font-weight: 600; }
+    .qt { grid-template-columns: minmax(0, 1fr); }
+    .qt-side { display: flex; overflow-x: auto; gap: 4px; padding: 6px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .qt-side .grp { display: none; }
+    .qt-side a { white-space: nowrap; }
+    .qt-main { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* Prototype bấm thử – dữ liệu giả lập trong bộ nhớ, không gọi API thật.
+   Phạm vi theo Product Vision Sprint 3: không OTP, tài xế chỉ là dữ liệu danh mục. */
+
+const STATIONS = [
+  { id: 'GB', name: 'Bến xe Giáp Bát', city: 'Hà Nội', address: '897 Giải Phóng, Hoàng Mai, Hà Nội', phone: '024 3864 1467' },
+  { id: 'NN', name: 'Bến xe Niệm Nghĩa', city: 'Hải Phòng', address: '275 Trần Nguyên Hãn, Lê Chân, Hải Phòng', phone: '0225 3857 345' },
+  { id: 'MD', name: 'Bến xe Mỹ Đình', city: 'Hà Nội', address: '20 Phạm Hùng, Nam Từ Liêm, Hà Nội', phone: '024 3768 5549' },
+  { id: 'BC', name: 'Bến xe Bãi Cháy', city: 'Quảng Ninh', address: 'Bãi Cháy, Hạ Long, Quảng Ninh', phone: '0203 3846 216' },
+];
+const ROUTES = [
+  { id: 'R1', code: 'GB-NN', from: 'GB', to: 'NN', km: 105, minutes: 150 },
+  { id: 'R2', code: 'MD-BC', from: 'MD', to: 'BC', km: 165, minutes: 210 },
+];
+
+const ADMIN_STATUS = {
+  PENDING_RECEIPT: ['Chờ gửi tại bến', ''], RECEIVED: ['Đã tiếp nhận', 'blue'], WAITING_FOR_DISPATCH: ['Chờ xuất bến', 'blue'],
+  IN_TRANSIT: ['Đang vận chuyển', 'blue'], AT_DESTINATION: ['Chờ người nhận lấy', 'blue'], OUT_FOR_DELIVERY: ['Đang trả tại quầy', 'blue'],
+  DELIVERY_FAILED: ['Trả hàng thất bại', 'orange'], INCIDENT_HOLD: ['Tạm giữ do sự cố', 'red'], RETURNING: ['Đang hoàn', 'orange'],
+  DELIVERED: ['Đã nhận hàng', 'green'], RETURNED: ['Đã hoàn', 'orange'], CANCELLED: ['Đã hủy', ''],
+};
+const KH_STATUS = {
+  PENDING_RECEIPT: ['Chờ mang hàng ra bến', '', 0], RECEIVED: ['Bến gửi đã nhận hàng', 'blue', 1], WAITING_FOR_DISPATCH: ['Chờ xuất bến', 'blue', 1],
+  IN_TRANSIT: ['Đang vận chuyển', 'blue', 2], AT_DESTINATION: ['Đã đến bến nhận', 'blue', 3], OUT_FOR_DELIVERY: ['Đang trả hàng tại quầy', 'blue', 3],
+  DELIVERY_FAILED: ['Chưa trả được hàng', 'orange', 3], INCIDENT_HOLD: ['Tạm giữ để kiểm tra', 'red', 2], RETURNING: ['Đang hoàn về bến gửi', 'orange', 3],
+  DELIVERED: ['Người nhận đã lấy hàng', 'green', 4], RETURNED: ['Đã hoàn về bến gửi', 'orange', 4], CANCELLED: ['Đã hủy', '', 0],
+};
+const TRIP_STATUS = { PLANNED: 'Đã lên kế hoạch', BOARDING: 'Đang xếp hàng', DISPATCHED: 'Đã xuất bến', IN_TRANSIT: 'Đang chạy', ARRIVED: 'Đã đến bến', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' };
+const TRIP_NEXT = { PLANNED: ['BOARDING', 'Bắt đầu xếp hàng'], BOARDING: ['DISPATCHED', 'Xuất bến'], DISPATCHED: ['IN_TRANSIT', 'Bắt đầu chạy'], IN_TRANSIT: ['ARRIVED', 'Xác nhận đến bến'], ARRIVED: ['COMPLETED', 'Hoàn thành chuyến'] };
+const ITEM_STATUS = { PENDING_LOAD: ['Chờ xếp', ''], LOADED: ['Đã xếp', 'blue'], UNLOADED: ['Đã dỡ', 'green'], MISSING: ['Thất lạc', 'red'], DAMAGED: ['Hư hỏng', 'orange'] };
+const INC_TYPE = { DELAY: 'Trễ chuyến', ACCIDENT: 'Tai nạn', DAMAGED_PACKAGE: 'Hư hỏng kiện', LOST_PACKAGE: 'Thất lạc kiện', VEHICLE_FAILURE: 'Hỏng xe', OTHER: 'Khác' };
+const INC_SEV = { LOW: 'Thấp', MEDIUM: 'Trung bình', HIGH: 'Cao', CRITICAL: 'Nghiêm trọng' };
+const INC_STATUS = { OPEN: ['Mới', 'red'], IN_PROGRESS: ['Đang xử lý', 'orange'], RESOLVED: ['Đã giải quyết', 'green'], CLOSED: ['Đã đóng', ''] };
+const FAIL_REASONS = { RECIPIENT_ABSENT: 'Người nhận không đến lấy / không liên lạc được', REFUSED: 'Người nhận từ chối nhận hàng', INVALID_ADDRESS: 'Sai thông tin người nhận', OTHER: 'Lý do khác' };
+const ROLES = { CUSTOMER: 'Khách hàng', STAFF: 'Nhân viên quầy', MANAGER: 'Quản lý', ADMIN: 'Quản trị' };
+
+let S; // trạng thái toàn bộ prototype
+function seed() {
+  const now = Date.now();
+  const mk = (n, o) => ({ id: 'o' + n, code: 'HT2026120700' + String(n).padStart(2, '0'), mine: true, createdAt: now - n * 3600e3, history: [], ...o });
+  S = {
+    site: 'kh', loggedIn: true, role: 'MANAGER', modal: null, toast: null, quote: { from: 'GB', to: 'NN', kg: 2, cod: 0, svc: 'EXPRESS' },
+    orders: [
+      mk(1, { route: 'R1', status: 'PENDING_RECEIPT', sender: 'Nguyễn Văn Khách', senderPhone: '0901000001', recipient: 'Trần Thị Nhận', recipientPhone: '0912000002', desc: 'Hồ sơ thầu', pkgs: 1, kg: 0.8, svc: 'EXPRESS', cod: 0 }),
+      mk(2, { route: 'R1', status: 'RECEIVED', sender: 'Nguyễn Văn Khách', senderPhone: '0901000001', recipient: 'Lê Văn Hải', recipientPhone: '0913000003', desc: 'Linh kiện máy in', pkgs: 2, kg: 6, svc: 'STANDARD', cod: 350000 }),
+      mk(3, { route: 'R1', status: 'AT_DESTINATION', sender: 'Nguyễn Văn Khách', senderPhone: '0901000001', recipient: 'Phạm Thu Hà', recipientPhone: '0914000004', desc: 'Mẫu vải', pkgs: 1, kg: 3, svc: 'EXPRESS', cod: 500000 }),
+      mk(4, { route: 'R2', status: 'DELIVERY_FAILED', sender: 'Công ty An Phát', senderPhone: '0988000005', recipient: 'Đỗ Minh', recipientPhone: '0915000006', desc: 'Phụ tùng xe máy', pkgs: 1, kg: 4, svc: 'STANDARD', cod: 0, mine: false }),
+      mk(5, { route: 'R1', status: 'DELIVERED', sender: 'Nguyễn Văn Khách', senderPhone: '0901000001', recipient: 'Vũ Lan', recipientPhone: '0916000007', desc: 'Tài liệu', pkgs: 1, kg: 0.5, svc: 'EXPRESS', cod: 200000 }),
+    ],
+    trips: [
+      { id: 't1', code: 'TRIP-GB-NN-001', route: 'R1', vehicle: '29B-123.45', driver: 'Nguyễn Văn Tài', depart: '07/12 14:00', arrive: '07/12 16:30', status: 'PLANNED', items: [] },
+      { id: 't0', code: 'TRIP-GB-NN-000', route: 'R1', vehicle: '29B-678.90', driver: 'Trần Văn Lái', depart: '07/12 06:00', arrive: '07/12 08:30', status: 'ARRIVED',
+        items: [{ id: 'i1', pkg: 'HT2026120700' + '03-1', order: 'o3', status: 'UNLOADED' }, { id: 'i2', pkg: 'HT2026120700' + '05-1', order: 'o5', status: 'UNLOADED' }] },
+    ],
+    incidents: [{ id: 'SC-001', type: 'DELAY', sev: 'MEDIUM', trip: 't0', order: null, desc: 'Tắc đường cao tốc, trễ 40 phút', status: 'IN_PROGRESS', resolution: '' }],
+    cod: [{ id: 'COD-001', order: 'o5', trip: 't0', amount: 200000, status: 'PENDING_REMITTANCE' }],
+    recons: [],
+    notifs: [{ id: 1, title: 'Người nhận đã lấy hàng', body: 'Đơn HT202612070005 đã giao thành công.', order: 'o5', read: false }],
+    vehicles: [{ plate: '29B-123.45', type: 'Xe khách 29 chỗ', cap: 500, st: 'Sẵn sàng' }, { plate: '29B-678.90', type: 'Xe khách 45 chỗ', cap: 800, st: 'Sẵn sàng' }, { plate: '14B-246.80', type: 'Xe limousine', cap: 300, st: 'Bảo dưỡng' }],
+    drivers: [{ name: 'Nguyễn Văn Tài', phone: '0971000101', license: '010203040506', cls: 'D', active: true }, { name: 'Trần Văn Lái', phone: '0971000102', license: '010203040507', cls: 'E', active: true }],
+    prices: [{ route: 'GB-NN', base: 30000, perKg: 8000, express: 1.4, codPct: '1% (tối thiểu 10.000đ)', from: '01/11/2026' }, { route: 'MD-BC', base: 40000, perKg: 9000, express: 1.4, codPct: '1% (tối thiểu 10.000đ)', from: '01/11/2026' }],
+    users: [
+      { name: 'Nguyễn Văn Khách', phone: '0901000001', email: 'customer@example.com', role: 'CUSTOMER', st: 'ACTIVE' },
+      { name: 'Lê Thị Quầy', phone: '0902000001', email: 'staff@example.com', role: 'STAFF', st: 'ACTIVE' },
+      { name: 'Hoàng Văn Quản', phone: '0903000001', email: 'manager@example.com', role: 'MANAGER', st: 'ACTIVE' },
+      { name: 'Quản Trị Viên', phone: '0904000001', email: 'admin@example.com', role: 'ADMIN', st: 'ACTIVE' },
+    ],
+    seq: 6,
+  };
+  S.orders.forEach((o) => { o.fee = fee(o.route, o.kg, o.svc, o.cod).total; o.history.push({ at: o.createdAt, to: 'PENDING_RECEIPT', by: 'Khách hàng' }); if (o.status !== 'PENDING_RECEIPT') o.history.push({ at: o.createdAt + 1800e3, to: o.status, by: 'Hệ thống' }); });
+}
+
+// ---------- tiện ích ----------
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const vnd = (n) => (Number(n) || 0).toLocaleString('vi-VN') + 'đ';
+const dt = (t) => new Date(t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+const st = (id) => STATIONS.find((s) => s.id === id);
+const rt = (id) => ROUTES.find((r) => r.id === id);
+const order = (id) => S.orders.find((o) => o.id === id);
+const trip = (id) => S.trips.find((t) => t.id === id);
+const tag = (pair) => `<span class="tag ${pair?.[1] || ''}">${esc(pair?.[0])}</span>`;
+const isMgr = () => ['MANAGER', 'ADMIN'].includes(S.role);
+const sid = (id) => `<div class="screen-id">${id}</div>`;
+function fee(routeId, kg, svc, cod) {
+  const p = S && S.prices ? S.prices.find((x) => x.route === rt(routeId)?.code) : null;
+  const base = p ? p.base : 30000, perKg = p ? p.perKg : 8000;
+  const weight = Math.round(kg * perKg);
+  const express = svc === 'EXPRESS' ? Math.round((base + weight) * 0.4) : 0;
+  const codFee = cod > 0 ? Math.max(10000, Math.round(cod * 0.01)) : 0;
+  return { base, weight, express, codFee, total: base + weight + express + codFee };
+}
+function routeOf(from, to) { return ROUTES.find((r) => r.from === from && r.to === to); }
+function setStatus(o, to, by) { o.status = to; o.history.push({ at: Date.now(), to, by }); }
+function notify(o, title, body) { if (o.mine) S.notifs.unshift({ id: Date.now() + Math.random(), title, body: `Đơn ${o.code}: ${body}`, order: o.id, read: false }); }
+function toast(msg) { S.toast = msg; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { S.toast = null; render(); }, 2600); }
+function go(hash) { location.hash = hash; }
+function closeModal() { S.modal = null; render(); }
+const val = (id) => document.getElementById(id)?.value;
+
+// ---------- điều hướng ----------
+window.addEventListener('hashchange', render);
+function route() { return (location.hash || '#/').slice(1).split('/').filter(Boolean); }
+
+function render() {
+  const r = route();
+  if (r[0] === 'kh') S.site = 'kh';
+  if (r[0] === 'qt') S.site = 'qt';
+  let body;
+  if (!r.length) body = indexPage();
+  else if (r[0] === 'kh') body = khShell(r);
+  else body = qtShell(r);
+  $('#app').innerHTML = protoBar(r) + body + (S.modal ? modalHtml() : '') + (S.toast ? `<div class="toast">${esc(S.toast)}</div>` : '');
+}
+
+function protoBar(r) {
+  const site = r.length ? S.site : '';
+  return `<div class="proto-bar">
+    <b>Prototype</b>
+    <div class="seg">
+      <button class="${!r.length ? 'on' : ''}" onclick="go('#/')">Mục lục</button>
+      <button class="${site === 'kh' ? 'on' : ''}" onclick="go('#/kh/home')">Web khách hàng</button>
+      <button class="${site === 'qt' ? 'on' : ''}" onclick="go('#/qt/home')">Web quản trị</button>
+    </div>
+    ${site === 'kh' ? `<label class="row" style="margin:0;color:#ddd"><input type="checkbox" style="width:auto" ${S.loggedIn ? 'checked' : ''} onchange="S.loggedIn=this.checked;render()"> Đã đăng nhập (khách hàng)</label>` : ''}
+    ${site === 'qt' ? `<span>Vai trò:</span><select onchange="S.role=this.value;go('#/qt/home')">${['STAFF', 'MANAGER', 'ADMIN'].map((k) => `<option value="${k}" ${S.role === k ? 'selected' : ''}>${ROLES[k]}</option>`).join('')}</select>` : ''}
+    <span class="sp"></span>
+    <button class="ghost" onclick="seed();go('#/')">Đặt lại dữ liệu</button>
+  </div>`;
+}
+
+// ---------- mục lục ----------
+function indexPage() {
+  const kh = [['KH-01', 'Trang chủ: tra cứu nhanh, tính cước, mạng lưới bến', '#/kh/home'], ['KH-02', 'Tra cứu đơn (công khai)', '#/kh/track/HT202612070003'], ['KH-03', 'Đăng nhập', '#/kh/login'], ['KH-04', 'Đăng ký', '#/kh/register'], ['KH-05', 'Gửi hàng (tạo đơn)', '#/kh/create'], ['KH-06', 'Tạo đơn thành công', '#/kh/created/o1'], ['KH-07', 'Đơn của tôi', '#/kh/orders'], ['KH-08', 'Chi tiết đơn', '#/kh/order/o3'], ['KH-09', 'Thông báo', '#/kh/notifications']];
+  const qt = [['QT-01', 'Đăng nhập', '#/qt/login'], ['QT-02', 'Trang chủ nhân viên / Dashboard quản lý', '#/qt/home'], ['QT-03', 'Quản lý đơn hàng', '#/qt/orders'], ['QT-04…08', 'Hộp thoại: Chi tiết, Tiếp nhận, Trả hàng, Xử lý tiếp, Hủy đơn', '#/qt/orders'], ['QT-10', 'Chuyến xe', '#/qt/trips'], ['QT-11', 'Tạo chuyến (hộp thoại)', '#/qt/trips'], ['QT-12', 'Phiếu kê (ngăn kéo)', '#/qt/trips'], ['QT-13', 'Sự cố (mới)', '#/qt/incidents'], ['QT-14', 'COD: giao dịch và đối soát (mới)', '#/qt/cod'], ['QT-15', 'Danh mục: bến, tuyến, xe, tài xế, bảng giá', '#/qt/catalog/stations'], ['QT-16', 'Tài khoản', '#/qt/accounts']];
+  const list = (a) => `<div class="table-wrap"><table><tr><th>Mã</th><th>Màn hình</th></tr>${a.map(([id, n, h]) => `<tr><td class="code">${id}</td><td><a href="${h}">${esc(n)}</a></td></tr>`).join('')}</table></div>`;
+  return `<div class="index stack">
+    <div><h1>Prototype bấm thử – Hệ thống vận chuyển hỏa tốc</h1>
+    <p class="muted">Wireframe độ trung thực thấp cho hai ứng dụng web, theo phạm vi Product Vision Sprint 3 (không OTP, tài xế là dữ liệu danh mục). Dữ liệu là giả lập trong trình duyệt: thao tác ở web quản trị làm đổi trạng thái đơn bên web khách hàng. Đặc tả chi tiết xem <code>docs/ui/wireframes.md</code>.</p></div>
+    <div class="grid2 even"><div class="card"><h2>Web khách hàng</h2>${list(kh)}</div><div class="card"><h2>Web quản trị</h2>${list(qt)}</div></div>
+    <div class="grid3">
+      <div class="card"><h2>Luồng 1 – Gửi hàng</h2><ol class="flow">
+        <li><a href="#/kh/home">KH-01</a> tính thử cước</li><li><a href="#/kh/create">KH-05</a> tạo đơn → KH-06 nhận mã vận đơn</li>
+        <li>Chọn vai trò <b>Nhân viên quầy</b>, <a href="#/qt/orders">QT-03</a> bấm <b>Tiếp nhận</b>, nhập cân thực tế</li>
+        <li><a href="#/kh/orders">KH-07</a> → KH-08: đơn sang "Bến gửi đã nhận hàng", có thông báo</li></ol></div>
+      <div class="card"><h2>Luồng 2 – Vận chuyển</h2><ol class="flow">
+        <li>Vai trò <b>Quản lý</b>, <a href="#/qt/trips">QT-10</a> mở phiếu kê chuyến TRIP-GB-NN-001</li><li>Thêm đơn đã tiếp nhận vào phiếu kê</li>
+        <li>Bấm <b>Bắt đầu xếp hàng</b>; nhân viên bấm <b>Xếp lên xe</b> từng kiện</li><li>Quản lý: <b>Xuất bến</b> → <b>Bắt đầu chạy</b> → <b>Xác nhận đến bến</b></li>
+        <li>Nhân viên <b>Dỡ xuống</b> từng kiện → đơn "Chờ người nhận lấy"</li></ol></div>
+      <div class="card"><h2>Luồng 3 – Trả hàng và ngoại lệ</h2><ol class="flow">
+        <li><a href="#/qt/orders">QT-03</a> đơn …0003 bấm <b>Trả hàng</b> → xác nhận đã giao + nhập COD</li><li>Nhánh: "Người nhận không nhận được hàng?" → đơn "Trả hàng thất bại"</li>
+        <li>Quản lý: <b>Cho trả lại</b> hoặc <b>Hoàn hàng</b> → <b>Đã hoàn về</b></li><li><a href="#/qt/incidents">QT-13</a> báo và xử lý sự cố</li><li><a href="#/qt/cod">QT-14</a> đối soát COD của chuyến</li></ol></div>
+    </div></div>`;
+}
+
+// ---------- WEB KHÁCH HÀNG ----------
+function khShell(r) {
+  const page = r[1] || 'home';
+  const needLogin = ['create', 'created', 'orders', 'order', 'notifications'].includes(page);
+  let content;
+  if (needLogin && !S.loggedIn) content = khLogin(true);
+  else if (page === 'home') content = khHome();
+  else if (page === 'track') content = khTrack(r[2]);
+  else if (page === 'login') content = khLogin(false);
+  else if (page === 'register') content = khRegister();
+  else if (page === 'create') content = khCreate();
+  else if (page === 'created') content = khCreated(r[2]);
+  else if (page === 'orders') content = khOrders();
+  else if (page === 'order') content = khOrder(r[2]);
+  else if (page === 'notifications') content = khNotifs();
+  const unread = S.notifs.filter((n) => !n.read).length;
+  const nav = [['home', 'Trang chủ'], ['create', 'Gửi hàng'], ['orders', 'Đơn của tôi'], ['notifications', 'Thông báo']];
+  const on = (k) => (k === page || (k === 'orders' && page === 'order') ? 'on' : '');
+  const lab = (k, l) => l + (k === 'notifications' && S.loggedIn && unread ? `<span class="badge">${unread}</span>` : '');
+  return `<div class="kh-top"><div class="in">
+      <a class="brand" href="#/kh/home" style="text-decoration:none;color:inherit">⚡ Hỏa Tốc</a>
+      <nav class="kh-nav">${nav.map(([k, l]) => `<a class="${on(k)}" href="#/kh/${k}">${lab(k, l)}</a>`).join('')}</nav>
+      ${S.loggedIn ? `<button onclick="S.loggedIn=false;go('#/kh/home')">Nguyễn Văn Khách ▾ Đăng xuất</button>` : `<button class="link" onclick="go('#/kh/login')">Đăng nhập</button><button class="primary" onclick="go('#/kh/register')">Đăng ký</button>`}
+    </div></div>
+    <main class="kh-main">${content}</main>
+    <nav class="kh-bottom">${nav.map(([k, l]) => `<a class="${on(k)}" href="#/kh/${k}">${lab(k, l)}</a>`).join('')}</nav>`;
+}
+
+function quoteBox(prefix) {
+  const q = S.quote;
+  const route = routeOf(q.from, q.to);
+  const f = route ? fee(route.id, Number(q.kg) || 0, q.svc, Number(q.cod) || 0) : null;
+  const opt = (sel, list) => list.map((s) => `<option value="${s.id}" ${sel === s.id ? 'selected' : ''}>${esc(s.name)} (${esc(s.city)})</option>`).join('');
+  const dests = ROUTES.filter((x) => x.from === q.from).map((x) => st(x.to));
+  return `<div class="card"><h2>Tính cước</h2>
+    <div class="grid2 even">
+      <div><label>Bến gửi</label><select onchange="S.quote.from=this.value;S.quote.to=(ROUTES.find(r=>r.from===this.value)||{}).to;render()">${opt(q.from, ROUTES.map((x) => st(x.from)))}</select></div>
+      <div><label>Bến nhận</label><select onchange="S.quote.to=this.value;render()">${opt(q.to, dests)}</select></div>
+      <div><label>Cân nặng (kg)</label><input type="number" min="0.1" step="0.5" value="${q.kg}" onchange="S.quote.kg=this.value;render()"></div>
+      <div><label>Thu hộ COD (đ)</label><input type="number" min="0" step="10000" value="${q.cod}" onchange="S.quote.cod=this.value;render()"></div>
+    </div>
+    <label>Dịch vụ</label><div class="row">${[['EXPRESS', 'Hỏa tốc'], ['STANDARD', 'Tiêu chuẩn']].map(([k, l]) => `<button class="${q.svc === k ? 'primary' : ''}" onclick="S.quote.svc='${k}';render()">${l}</button>`).join('')}</div>
+    ${f ? `<div class="row between" style="margin-top:12px"><span class="muted">Cước dự kiến · khoảng ${(route.minutes / 60).toLocaleString('vi-VN')} giờ</span><span class="price">${vnd(f.total)}</span></div>
+      <div class="small muted">Phí cơ bản ${vnd(f.base)} · cân nặng ${vnd(f.weight)} · phụ phí hỏa tốc ${vnd(f.express)} · phí COD ${vnd(f.codFee)}</div>
+      <div class="small muted">Cước chính thức chốt khi bến gửi cân lại hàng.</div>` : '<p class="muted">Chọn bến gửi, bến nhận để xem cước.</p>'}
+    ${prefix || ''}</div>`;
+}
+
+function khHome() {
+  return `${sid('KH-01 · Trang chủ · công khai')}
+    <section class="hero card"><div>
+      <h1>Gửi hàng hỏa tốc giữa các bến xe</h1>
+      <p class="muted">Mang hàng ra bến gửi, hàng lên chuyến xe gần nhất. Người nhận ra quầy bến nhận lấy hàng.</p>
+      <div class="row"><input id="trk" placeholder="Nhập mã vận đơn, ví dụ HT202612070003" style="flex:1;min-width:180px"><button class="primary" onclick="val('trk')&&go('#/kh/track/'+val('trk').trim().toUpperCase())">Tra cứu</button></div>
+      <div class="small muted" style="margin-top:4px">Không cần đăng nhập để tra cứu.</div></div>
+      <div class="img">[ Hình minh họa xe khách chở hàng ]</div></section>
+    <div class="grid2" style="margin-top:16px">${quoteBox()}
+      <div class="card"><h2>Gửi hàng trong 4 bước</h2>
+        <ol class="flow"><li><b>Tạo đơn trên web</b><div class="muted small">Chọn bến gửi, bến nhận, cân nặng. Cước hiện ngay.</div></li>
+        <li><b>Mang hàng ra bến gửi</b><div class="muted small">Đọc mã vận đơn cho nhân viên quầy; hàng được cân lại và chốt cước.</div></li>
+        <li><b>Theo dõi hành trình</b><div class="muted small">Trạng thái cập nhật khi hàng lên xe, rời bến, tới bến nhận.</div></li>
+        <li><b>Người nhận ra bến lấy hàng</b><div class="muted small">Nhân viên quầy bến nhận trả hàng và thu tiền COD (nếu có).</div></li></ol>
+        <button class="primary" style="width:100%;margin-top:10px" onclick="go('#/kh/create')">Tạo đơn ngay</button></div></div>
+    <h2 style="margin-top:20px">Mạng lưới bến</h2>
+    <div class="grid3">${STATIONS.map((s) => `<div class="card"><b>${esc(s.name)}</b><div class="small muted">${esc(s.address)}</div><div class="small">☎ ${esc(s.phone)}</div></div>`).join('')}</div>`;
+}
+
+function journey(o) {
+  const step = KH_STATUS[o.status][2];
+  const labels = ['Tạo đơn', 'Bến gửi nhận hàng', 'Đang vận chuyển', 'Đến bến nhận', o.status === 'RETURNED' ? 'Đã hoàn về' : 'Người nhận lấy hàng'];
+  return `<div class="steps">${labels.map((l, i) => `<div class="st ${i <= step && o.status !== 'CANCELLED' ? 'done' : ''}"><div class="dot">${i + 1}</div>${l}</div>`).join('')}</div>
+    <div class="timeline">${[...o.history].reverse().map((h) => `<div><b>${esc(KH_STATUS[h.to][0])}</b> <span class="small muted">${dt(h.at)}</span></div>`).join('')}</div>`;
+}
+
+function khTrack(code) {
+  const o = S.orders.find((x) => x.code === code);
+  const r = o && rt(o.route);
+  const mask = (n) => n.split(' ').map((w, i, a) => (i === a.length - 1 ? w : w[0] + '.')).join(' ');
+  return `${sid('KH-02 · Tra cứu đơn · công khai, che thông tin cá nhân')}<h1>Tra cứu đơn hàng</h1>
+    <div class="row" style="margin:12px 0"><input id="trk2" value="${esc(code || '')}" style="flex:1"><button class="primary" onclick="go('#/kh/track/'+val('trk2').trim().toUpperCase())">Tra cứu</button></div>
+    ${!o ? `<div class="alert warn">Không tìm thấy đơn. Kiểm tra lại mã vận đơn (dạng HT + 8 số ngày + số thứ tự).</div>` : `<div class="card">
+      <div class="row between"><span class="code">${o.code}</span>${tag(KH_STATUS[o.status])}</div>${journey(o)}
+      <table style="margin-top:8px"><tr><td class="muted">Người nhận</td><td>${esc(mask(o.recipient))}</td></tr><tr><td class="muted">Bến gửi</td><td>${esc(st(r.from).name)}</td></tr>
+      <tr><td class="muted">Bến nhận (nơi lấy hàng)</td><td>${esc(st(r.to).name)}<div class="small muted">${esc(st(r.to).address)} · ☎ ${esc(st(r.to).phone)}</div></td></tr>
+      <tr><td class="muted">Số kiện</td><td>${o.pkgs} · ${o.svc === 'EXPRESS' ? 'Hỏa tốc' : 'Tiêu chuẩn'}</td></tr></table>
+      ${o.status === 'AT_DESTINATION' ? `<div class="alert ok" style="margin-top:12px">Hàng đã tới bến nhận. Người nhận đến quầy bến nhận để lấy hàng.</div>` : ''}</div>`}`;
+}
+
+function khLogin(redirect) {
+  return `${sid('KH-03 · Đăng nhập')}<div class="card" style="max-width:420px;margin:0 auto">
+    <h1>Đăng nhập</h1>${redirect ? '<div class="alert warn" style="margin:8px 0">Bạn cần đăng nhập để dùng chức năng này.</div>' : ''}
+    <label>Số điện thoại hoặc email</label><input value="0901000001"><label>Mật khẩu</label><input type="password" value="Password123!">
+    <button class="primary" style="width:100%;margin-top:14px" onclick="S.loggedIn=true;${redirect ? 'render()' : "go('#/kh/orders')"}">Đăng nhập</button>
+    <p class="small muted">Chưa có tài khoản? <a href="#/kh/register">Đăng ký</a></p></div>`;
+}
+
+function khRegister() {
+  return `${sid('KH-04 · Đăng ký')}<div class="card" style="max-width:420px;margin:0 auto"><h1>Đăng ký</h1>
+    <label>Họ tên</label><input><label>Số điện thoại</label><input placeholder="10 số, bắt đầu bằng 0"><label>Email (không bắt buộc)</label><input>
+    <label>Mật khẩu</label><input type="password"><label>Nhập lại mật khẩu</label><input type="password">
+    <button class="primary" style="width:100%;margin-top:14px" onclick="S.loggedIn=true;toast('Đăng ký thành công');go('#/kh/create')">Tạo tài khoản</button>
+    <p class="small muted">Đã có tài khoản? <a href="#/kh/login">Đăng nhập</a></p></div>`;
+}
+
+function khCreate() {
+  const q = S.quote;
+  const field = (id, l, v = '', ph = '') => `<div><label>${l}</label><input id="${id}" value="${esc(v)}" placeholder="${esc(ph)}"></div>`;
+  return `${sid('KH-05 · Gửi hàng')}<h1>Gửi hàng</h1><p class="muted">Điền thông tin, cước hiện ngay bên cạnh. Mang hàng tới bến gửi sau khi tạo đơn.</p>
+    <div class="grid2"><div class="card stack">
+      <div><b>Người gửi</b><div class="grid2 even">${field('sName', 'Họ tên', 'Nguyễn Văn Khách')}${field('sPhone', 'Số điện thoại', '0901000001')}</div></div>
+      <div><b>Người nhận</b><div class="grid2 even">${field('rName', 'Họ tên', '', 'Bắt buộc')}${field('rPhone', 'Số điện thoại', '', 'Bắt buộc')}</div></div>
+      <div><b>Hàng hóa</b>${field('desc', 'Mô tả hàng', '', 'Ví dụ: tài liệu, linh kiện điện tử')}
+        <div class="grid2 even">${field('pkgs', 'Số kiện', '1')}<div><label>Ghi chú</label><input id="note"></div></div></div>
+      <div class="small muted">Tuyến, cân nặng, COD, dịch vụ chọn ở khung cước bên phải.</div></div>
+      <div>${quoteBox(`<button class="primary" style="width:100%;margin-top:12px" onclick="createOrder()">Tạo đơn</button><p class="small muted">Có thể hủy đơn trước khi mang hàng ra bến.</p>`)}</div></div>`;
+}
+function createOrder() {
+  const q = S.quote, route = routeOf(q.from, q.to);
+  if (!val('rName') || !val('rPhone') || !val('desc')) return toast('Nhập đủ họ tên, SĐT người nhận và mô tả hàng');
+  const n = S.seq++;
+  const o = { id: 'o' + n, code: 'HT2026120700' + String(n).padStart(2, '0'), mine: true, createdAt: Date.now(), history: [{ at: Date.now(), to: 'PENDING_RECEIPT', by: 'Khách hàng' }],
+    route: route.id, status: 'PENDING_RECEIPT', sender: val('sName'), senderPhone: val('sPhone'), recipient: val('rName'), recipientPhone: val('rPhone'), desc: val('desc'),
+    pkgs: Math.max(1, Number(val('pkgs')) || 1), kg: Number(q.kg) || 1, svc: q.svc, cod: Number(q.cod) || 0 };
+  o.fee = fee(o.route, o.kg, o.svc, o.cod).total;
+  S.orders.unshift(o);
+  go('#/kh/created/' + o.id);
+}
+
+function khCreated(id) {
+  const o = order(id); if (!o) return '<p>Không tìm thấy đơn.</p>';
+  const s = st(rt(o.route).from);
+  return `${sid('KH-06 · Tạo đơn thành công')}<div class="card" style="max-width:600px;margin:0 auto;text-align:center">
+    <div style="font-size:40px">✔</div><h1>Đã tạo đơn</h1><div>Mã vận đơn</div><div class="code" style="font-size:22px;margin:6px 0 12px">${o.code}</div>
+    <div class="row" style="justify-content:center"><button class="primary" onclick="go('#/kh/order/${o.id}')">Xem đơn</button><button onclick="go('#/kh/create')">Tạo đơn khác</button></div>
+    <div class="alert" style="margin-top:16px;text-align:left"><b>Mang hàng tới ${esc(s.name)}</b><div class="small">${esc(s.address)} · ☎ ${esc(s.phone)}. Đọc mã vận đơn cho nhân viên quầy; hàng được cân lại và chốt cước (dự kiến ${vnd(o.fee)}).</div></div></div>`;
+}
+
+function khOrders() {
+  const f = S.khFilter || '';
+  const groups = { '': null, PENDING_RECEIPT: ['PENDING_RECEIPT'], IN_TRANSIT: ['RECEIVED', 'WAITING_FOR_DISPATCH', 'IN_TRANSIT', 'INCIDENT_HOLD'], AT_DESTINATION: ['AT_DESTINATION', 'OUT_FOR_DELIVERY', 'DELIVERY_FAILED'], DELIVERED: ['DELIVERED'], CANCELLED: ['CANCELLED', 'RETURNING', 'RETURNED'] };
+  const labels = { '': 'Tất cả', PENDING_RECEIPT: 'Chờ gửi', IN_TRANSIT: 'Đang chuyển', AT_DESTINATION: 'Chờ lấy', DELIVERED: 'Đã nhận', CANCELLED: 'Đã hủy / hoàn' };
+  const list = S.orders.filter((o) => o.mine && (!groups[f] || groups[f].includes(o.status)));
+  return `${sid('KH-07 · Đơn của tôi')}<div class="row between"><h1>Đơn của tôi</h1><button class="primary" onclick="go('#/kh/create')">+ Gửi hàng</button></div>
+    <div class="row" style="margin:12px 0">${Object.keys(labels).map((k) => `<button class="${f === k ? 'primary' : ''}" onclick="S.khFilter='${k}';render()">${labels[k]}</button>`).join('')}
+      <input placeholder="Mã vận đơn, tên/SĐT người nhận" style="max-width:280px"></div>
+    <div class="stack">${list.length ? list.map((o) => { const r = rt(o.route); return `<a class="card" style="display:block;text-decoration:none;color:inherit" href="#/kh/order/${o.id}">
+      <div class="row between"><span class="code">${o.code}</span>${tag(KH_STATUS[o.status])}</div>
+      <div>${esc(st(r.from).name)} → ${esc(st(r.to).name)}</div>
+      <div class="row between small"><span>Gửi cho <b>${esc(o.recipient)}</b> · ${o.pkgs} kiện · ${esc(o.desc)}</span><span><b>${vnd(o.fee)}</b> · ${dt(o.createdAt)}</span></div></a>`; }).join('') : '<div class="card muted" style="text-align:center">Không có đơn phù hợp</div>'}</div>`;
+}
+
+function khOrder(id) {
+  const o = order(id); if (!o) return '<p>Không tìm thấy đơn.</p>';
+  const r = rt(o.route);
+  return `${sid('KH-08 · Chi tiết đơn · cập nhật realtime')}<a href="#/kh/orders">← Đơn của tôi</a>
+    <div class="grid2" style="margin-top:10px"><div class="card">
+      <div class="row between"><span class="code" style="font-size:18px">${o.code}</span>${tag(KH_STATUS[o.status])}</div>
+      ${o.status === 'PENDING_RECEIPT' ? `<div class="alert" style="margin-top:12px">Mang hàng tới <b>${esc(st(r.from).name)}</b> – ${esc(st(r.from).address)}</div>` : ''}
+      ${o.status === 'AT_DESTINATION' ? `<div class="alert ok" style="margin-top:12px">Hàng đã tới bến nhận. Báo người nhận (${esc(o.recipientPhone)}) tới ${esc(st(r.to).name)} để lấy hàng.</div>` : ''}
+      ${journey(o)}
+      ${o.status === 'PENDING_RECEIPT' ? `<button class="danger" onclick="S.modal={type:'khCancel',id:'${o.id}'};render()">Hủy đơn</button>` : ''}</div>
+      <div class="card"><h2>Thông tin đơn</h2><table>
+        <tr><td class="muted">Bến gửi</td><td>${esc(st(r.from).name)}</td></tr><tr><td class="muted">Bến nhận</td><td>${esc(st(r.to).name)}</td></tr>
+        <tr><td class="muted">Người gửi</td><td>${esc(o.sender)} · ${esc(o.senderPhone)}</td></tr><tr><td class="muted">Người nhận</td><td>${esc(o.recipient)} · ${esc(o.recipientPhone)}</td></tr>
+        <tr><td class="muted">Hàng hóa</td><td>${esc(o.desc)} · ${o.pkgs} kiện · ${o.kg} kg</td></tr><tr><td class="muted">Dịch vụ</td><td>${o.svc === 'EXPRESS' ? 'Hỏa tốc' : 'Tiêu chuẩn'}</td></tr>
+        <tr><td class="muted">Cước</td><td>${vnd(o.fee)}</td></tr><tr><td class="muted">Thu hộ COD</td><td>${o.cod ? vnd(o.cod) : 'Không'}</td></tr></table></div></div>`;
+}
+
+function khNotifs() {
+  const any = S.notifs.some((n) => !n.read);
+  return `${sid('KH-09 · Thông báo')}<div class="row between"><h1>Thông báo</h1>${any ? `<button onclick="S.notifs.forEach(n=>n.read=true);render()">Đánh dấu đã đọc hết</button>` : ''}</div>
+    <div class="card" style="padding:0;margin-top:12px">${S.notifs.length ? S.notifs.map((n) => `<div style="padding:12px 16px;border-bottom:1px solid var(--soft);cursor:pointer;${n.read ? '' : 'background:#fff7ef'}" onclick="openNotif(${n.id})">
+      <b>${n.read ? '' : '● '}${esc(n.title)}</b><div class="small muted">${esc(n.body)}</div></div>`).join('') : '<p class="muted" style="padding:16px">Chưa có thông báo</p>'}</div>`;
+}
+function openNotif(id) { const n = S.notifs.find((x) => x.id === id); n.read = true; go('#/kh/order/' + n.order); }
+
+// ---------- WEB QUẢN TRỊ ----------
+function qtShell(r) {
+  const page = r[1] || 'home';
+  if (page === 'login') return qtLogin();
+  const mgr = isMgr();
+  const groups = [['', [['home', mgr ? 'Dashboard' : 'Trang chủ']]], ['Vận hành', [['orders', 'Quản lý đơn hàng'], ['trips', 'Chuyến xe'], ...(mgr ? [['incidents', 'Sự cố'], ['cod', 'Tiền thu hộ (COD)']] : [])]],
+    ...(mgr ? [['Danh mục', [['catalog/stations', 'Bến'], ['catalog/routes', 'Tuyến'], ['catalog/vehicles', 'Xe'], ['catalog/drivers', 'Tài xế'], ['catalog/prices', 'Bảng giá']]], ['Hệ thống', [['accounts', 'Tài khoản']]]] : [])];
+  const cur = r.slice(1).join('/') || 'home';
+  let content;
+  const deny = '<div class="alert err">Vai trò hiện tại không có quyền vào trang này (403).</div>';
+  if (page === 'home') content = mgr ? qtDashboard() : qtStaffHome();
+  else if (page === 'orders') content = qtOrders();
+  else if (page === 'trips') content = qtTrips();
+  else if (page === 'incidents') content = mgr ? qtIncidents() : deny;
+  else if (page === 'cod') content = mgr ? qtCod() : deny;
+  else if (page === 'catalog') content = mgr ? qtCatalog(r[2] || 'stations') : deny;
+  else if (page === 'accounts') content = mgr ? qtAccounts() : deny;
+  const who = { STAFF: 'Lê Thị Quầy', MANAGER: 'Hoàng Văn Quản', ADMIN: 'Quản Trị Viên' }[S.role];
+  return `<div class="qt"><aside class="qt-side"><div style="font-weight:700;padding:4px 10px">WEB ADMIN</div>
+      ${groups.map(([g, items]) => `${g ? `<div class="grp">${g}</div>` : ''}${items.map(([k, l]) => `<a class="${cur === k || (cur.startsWith('catalog') && k === cur) ? 'on' : ''}" href="#/qt/${k}">${l}</a>`).join('')}`).join('')}</aside>
+    <div><div class="qt-head"><b>Hệ thống vận chuyển hỏa tốc</b><div class="row"><span>${who} <span class="muted">(${S.role})</span></span><button onclick="go('#/qt/login')">Đăng xuất</button></div></div>
+    <div class="qt-main">${content}</div></div></div>`;
+}
+
+function qtLogin() {
+  return `<div style="max-width:420px;margin:60px auto;padding:0 16px">${sid('QT-01 · Đăng nhập web quản trị')}<div class="card"><h1>Đăng nhập quản trị</h1>
+    <label>Số điện thoại hoặc email</label><input value="manager@example.com"><label>Mật khẩu</label><input type="password" value="Password123!">
+    <label>Vai trò (chỉ để thử prototype)</label><select id="lr">${['STAFF', 'MANAGER', 'ADMIN'].map((k) => `<option value="${k}" ${S.role === k ? 'selected' : ''}>${ROLES[k]}</option>`).join('')}</select>
+    <button class="primary" style="width:100%;margin-top:14px" onclick="S.role=val('lr');go('#/qt/home')">Đăng nhập</button>
+    <p class="small muted">Tài khoản khách hàng đăng nhập vào đây bị từ chối (403).</p></div></div>`;
+}
+
+function qtStaffHome() {
+  const steps = [['Nhận hàng gửi', 'Mở "Quản lý đơn hàng", lọc "Chờ gửi tại bến", bấm Tiếp nhận và nhập cân nặng thực tế.'],
+    ['Xếp hàng lên xe', 'Mở "Chuyến xe" → Phiếu kê, bấm "Xếp lên xe" cho từng kiện khi đưa lên xe.'],
+    ['Dỡ hàng ở bến nhận', 'Khi chuyến đã đến bến, mở Phiếu kê và bấm "Dỡ xuống" từng kiện.'],
+    ['Trả hàng cho người nhận', 'Lọc "Chờ người nhận lấy", bấm Trả hàng → xác nhận đã giao và nhập số tiền COD đã thu.']];
+  return `${sid('QT-02 · Trang chủ nhân viên quầy')}<h1>Xin chào, Lê Thị Quầy</h1><p class="muted">Công việc tại quầy bến</p>
+    <div class="grid2 even">${steps.map(([t, d], i) => `<div class="card"><b>${i + 1}. ${t}</b><div class="muted">${d}</div></div>`).join('')}</div>`;
+}
+
+function qtDashboard() {
+  const c = (s) => S.orders.filter((o) => s.includes(o.status)).length;
+  const cards = [['Tổng đơn trong tháng', S.orders.length], ['Đang vận chuyển', c(['IN_TRANSIT'])], ['Người nhận đã lấy hàng', c(['DELIVERED'])], ['Đang hoàn / đã hoàn', `${c(['RETURNING'])} / ${c(['RETURNED'])}`],
+    ['Sự cố đang mở', S.incidents.filter((i) => ['OPEN', 'IN_PROGRESS'].includes(i.status)).length], ['COD đã thu', vnd(S.cod.reduce((a, x) => a + x.amount, 0))]];
+  return `${sid('QT-02 · Dashboard quản lý')}<h1>Dashboard</h1><p class="muted">Tổng quan từ 2026-12-01 đến 2026-12-07 · <a href="#">Đổi khoảng thời gian</a></p>
+    <div class="grid3">${cards.map(([t, v]) => `<div class="card"><div class="muted small">${t}</div><div class="stat">${v}</div></div>`).join('')}</div>
+    <div class="grid2 even" style="margin-top:16px"><div class="card"><h2>Đơn theo trạng thái</h2><div class="img">[ Biểu đồ cột: số đơn theo trạng thái ]</div></div>
+      <div class="card"><h2>COD</h2><div class="img">[ Đã thu · Đã đối soát · Chưa đối soát ]</div></div></div>`;
+}
+
+function orderActions(o) {
+  const a = [`<button class="link" onclick="S.modal={type:'detail',id:'${o.id}'};render()">Chi tiết</button>`];
+  if (o.status === 'PENDING_RECEIPT' && ['STAFF', 'MANAGER'].includes(S.role)) a.push(`<button class="link" onclick="S.modal={type:'receive',id:'${o.id}'};render()">Tiếp nhận</button>`);
+  if (['AT_DESTINATION', 'OUT_FOR_DELIVERY'].includes(o.status)) a.push(`<button class="link" onclick="S.modal={type:'deliver',id:'${o.id}',fail:false};render()">Trả hàng</button>`);
+  if (isMgr() && o.status === 'DELIVERY_FAILED') a.push(`<button class="link" onclick="S.modal={type:'follow',act:'retry',id:'${o.id}'};render()">Cho trả lại</button>`, `<button class="link danger" onclick="S.modal={type:'follow',act:'return',id:'${o.id}'};render()">Hoàn hàng</button>`);
+  if (isMgr() && o.status === 'RETURNING') a.push(`<button class="link" onclick="S.modal={type:'follow',act:'complete',id:'${o.id}'};render()">Đã hoàn về</button>`);
+  if (isMgr() && ['PENDING_RECEIPT', 'RECEIVED'].includes(o.status)) a.push(`<button class="link danger" onclick="S.modal={type:'cancel',id:'${o.id}'};render()">Hủy</button>`);
+  return `<div class="actions">${a.join('')}</div>`;
+}
+
+function qtOrders() {
+  const f = S.qtFilter || '';
+  const list = S.orders.filter((o) => !f || o.status === f);
+  return `${sid('QT-03 · Quản lý đơn hàng')}<div class="row between"><h1>Quản lý đơn hàng</h1></div>
+    <div class="row" style="margin:12px 0"><input placeholder="Mã vận đơn, tên/SĐT người nhận" style="max-width:280px">
+      <select style="max-width:220px" onchange="S.qtFilter=this.value;render()"><option value="">Tất cả trạng thái</option>${Object.keys(ADMIN_STATUS).map((k) => `<option value="${k}" ${f === k ? 'selected' : ''}>${ADMIN_STATUS[k][0]}</option>`).join('')}</select>
+      <button onclick="render()">Tải lại</button></div>
+    <div class="table-wrap"><table><tr><th>Mã vận đơn</th><th>Người nhận</th><th>Tuyến</th><th>Dịch vụ</th><th>Kiện / kg</th><th>Cước</th><th>COD</th><th>Trạng thái</th><th>Thao tác</th></tr>
+    ${list.map((o) => `<tr><td class="code">${o.code}</td><td>${esc(o.recipient)}<div class="small muted">${esc(o.recipientPhone)}</div></td><td>${rt(o.route).code}</td>
+      <td>${o.svc === 'EXPRESS' ? tag(['Hỏa tốc', 'red']) : tag(['Thường'])}</td><td>${o.pkgs} / ${o.kg}</td><td>${vnd(o.fee)}</td><td>${o.cod ? vnd(o.cod) : '—'}</td>
+      <td>${tag(ADMIN_STATUS[o.status])}</td><td>${orderActions(o)}</td></tr>`).join('')}</table></div>`;
+}
+
+function qtTrips() {
+  return `${sid('QT-10 · Chuyến xe')}<div class="row between"><h1>Chuyến xe</h1>${isMgr() ? `<button class="primary" onclick="S.modal={type:'newTrip'};render()">+ Tạo chuyến</button>` : ''}</div>
+    ${!isMgr() ? '<div class="alert" style="margin:8px 0">Nhân viên quầy xem chuyến và xếp/dỡ kiện trong phiếu kê. Đổi trạng thái chuyến do quản lý xác nhận.</div>' : ''}
+    <div class="row" style="margin:12px 0"><input placeholder="Tìm theo mã chuyến" style="max-width:280px"></div>
+    <div class="table-wrap"><table><tr><th>Mã chuyến</th><th>Tuyến</th><th>Xe</th><th>Tài xế</th><th>Khởi hành</th><th>Đến dự kiến</th><th>Trạng thái</th><th>Thao tác</th></tr>
+    ${S.trips.map((t) => { const nx = TRIP_NEXT[t.status]; return `<tr><td class="code">${t.code}</td><td>${rt(t.route).code}</td><td>${t.vehicle}</td><td>${esc(t.driver)}</td><td>${t.depart}</td><td>${t.arrive}</td>
+      <td>${tag([TRIP_STATUS[t.status], t.status === 'COMPLETED' ? 'green' : 'blue'])}</td>
+      <td><div class="actions"><button class="link" onclick="S.modal={type:'manifest',id:'${t.id}'};render()">Phiếu kê (${t.items.length})</button>
+      ${isMgr() && nx ? `<button class="link" onclick="tripNext('${t.id}')">${nx[1]}</button>` : ''}
+      ${isMgr() && ['PLANNED', 'BOARDING'].includes(t.status) ? `<button class="link danger" onclick="trip('${t.id}').status='CANCELLED';toast('Đã hủy chuyến');">Hủy chuyến</button>` : ''}</div></td></tr>`; }).join('')}</table></div>`;
+}
+function tripNext(id) {
+  const t = trip(id), [to, label] = TRIP_NEXT[t.status];
+  if (to === 'DISPATCHED') {
+    if (!t.items.length) return toast('Phiếu kê chưa có kiện nào');
+    if (t.items.some((i) => i.status !== 'LOADED')) return toast('409: Tất cả kiện phải "Đã xếp" trước khi xuất bến');
+  }
+  if (!confirm(label + '?')) return;
+  t.status = to;
+  const ords = [...new Set(t.items.map((i) => i.order))].map(order);
+  if (to === 'IN_TRANSIT') ords.forEach((o) => { if (o.status === 'WAITING_FOR_DISPATCH') setStatus(o, 'IN_TRANSIT', 'Quản lý'); });
+  toast(`Chuyến ${t.code}: ${TRIP_STATUS[to]}`);
+}
+
+function qtIncidents() {
+  return `${sid('QT-13 · Sự cố (màn hình mới – PB-42)')}<div class="row between"><h1>Sự cố</h1><button class="primary" onclick="S.modal={type:'newInc'};render()">+ Báo sự cố</button></div>
+    <div class="row" style="margin:12px 0"><select style="max-width:180px"><option>Mọi trạng thái</option>${Object.values(INC_STATUS).map((s) => `<option>${s[0]}</option>`).join('')}</select>
+      <select style="max-width:180px"><option>Mọi loại</option>${Object.values(INC_TYPE).map((s) => `<option>${s}</option>`).join('')}</select></div>
+    <div class="table-wrap"><table><tr><th>Mã</th><th>Loại</th><th>Mức độ</th><th>Chuyến / Đơn</th><th>Mô tả</th><th>Trạng thái</th><th>Thao tác</th></tr>
+    ${S.incidents.map((i) => `<tr><td class="code">${i.id}</td><td>${INC_TYPE[i.type]}</td><td>${INC_SEV[i.sev]}</td><td>${i.trip ? trip(i.trip).code : '—'}<div class="small muted">${i.order ? order(i.order).code : ''}</div></td>
+      <td>${esc(i.desc)}${i.resolution ? `<div class="small muted">Xử lý: ${esc(i.resolution)}</div>` : ''}</td><td>${tag(INC_STATUS[i.status])}</td>
+      <td>${i.status !== 'CLOSED' ? `<button class="link" onclick="S.modal={type:'handleInc',id:'${i.id}'};render()">Cập nhật xử lý</button>` : ''}</td></tr>`).join('')}</table></div>`;
+}
+
+function qtCod() {
+  const tab = S.codTab || 'tx';
+  const tabs = `<div class="tabs"><a class="${tab === 'tx' ? 'on' : ''}" href="javascript:S.codTab='tx';render()">Giao dịch COD</a><a class="${tab === 'rc' ? 'on' : ''}" href="javascript:S.codTab='rc';render()">Đối soát theo chuyến</a></div>`;
+  const CST = { PENDING_REMITTANCE: ['Chờ nộp', 'orange'], REMITTED: ['Đã nộp', 'blue'], RECONCILED: ['Đã đối soát', 'green'] };
+  const tx = `<div class="row" style="margin-bottom:12px"><select style="max-width:220px"><option>Mọi chuyến</option>${S.trips.map((t) => `<option>${t.code}</option>`).join('')}</select><select style="max-width:180px"><option>Mọi trạng thái</option>${Object.values(CST).map((s) => `<option>${s[0]}</option>`).join('')}</select></div>
+    <div class="table-wrap"><table><tr><th>Mã GD</th><th>Đơn</th><th>Chuyến</th><th>Số tiền</th><th>Trạng thái</th></tr>
+    ${S.cod.map((c) => `<tr><td class="code">${c.id}</td><td>${order(c.order).code}</td><td>${trip(c.trip)?.code || '—'}</td><td>${vnd(c.amount)}</td><td>${tag(CST[c.status])}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Chưa có giao dịch</td></tr>'}</table></div>`;
+  const pendTrips = [...new Set(S.cod.filter((c) => c.status !== 'RECONCILED').map((c) => c.trip))];
+  const rcSel = pendTrips.includes(S.rcTrip) ? S.rcTrip : pendTrips[0];
+  const rc = `<div class="grid2"><div class="card"><h2>Đối soát mới</h2>
+      ${pendTrips.length ? `<label>Chuyến</label><select id="rcTrip" onchange="S.rcTrip=this.value;render()">${pendTrips.map((t) => `<option value="${t}" ${t === rcSel ? 'selected' : ''}>${trip(t).code}</option>`).join('')}</select>
+      <p>Tổng dự kiến: <b>${vnd(S.cod.filter((c) => c.trip === rcSel && c.status !== 'RECONCILED').reduce((a, c) => a + c.amount, 0))}</b></p>
+      <label>Số tiền đếm được (đ)</label><input id="rcAmt" type="number"><label>Ghi chú</label><input id="rcNote">
+      <button class="primary" style="margin-top:12px" onclick="reconcile()">Đối soát</button>` : '<p class="muted">Không còn giao dịch chờ đối soát.</p>'}</div>
+    <div class="card"><h2>Lịch sử đối soát</h2>${S.recons.length ? `<table><tr><th>Chuyến</th><th>Dự kiến</th><th>Đếm được</th><th>Kết quả</th></tr>${S.recons.map((r) => `<tr><td>${trip(r.trip).code}</td><td>${vnd(r.expected)}</td><td>${vnd(r.counted)}</td><td>${r.ok ? tag(['Khớp', 'green']) : tag(['Chờ xem xét', 'red'])}</td></tr>`).join('')}</table>` : '<p class="muted">Chưa có lần đối soát nào.</p>'}</div></div>`;
+  return `${sid('QT-14 · Tiền thu hộ COD (màn hình mới – PB-43)')}<h1>Tiền thu hộ (COD)</h1>${tabs}${tab === 'tx' ? tx : rc}`;
+}
+function reconcile() {
+  const t = val('rcTrip'), counted = Number(val('rcAmt'));
+  if (!val('rcAmt')) return toast('Nhập số tiền đếm được');
+  const txs = S.cod.filter((c) => c.trip === t && c.status !== 'RECONCILED');
+  const expected = txs.reduce((a, c) => a + c.amount, 0);
+  txs.forEach((c) => (c.status = 'RECONCILED'));
+  S.recons.unshift({ trip: t, expected, counted, ok: expected === counted });
+  toast(expected === counted ? 'Đối soát khớp' : 'Lệch tiền: đánh dấu "Chờ xem xét"');
+}
+
+function qtCatalog(tab) {
+  const tabs = [['stations', 'Bến'], ['routes', 'Tuyến'], ['vehicles', 'Xe'], ['drivers', 'Tài xế'], ['prices', 'Bảng giá']];
+  const tables = {
+    stations: [['Mã', 'Tên bến', 'Địa chỉ', 'Điện thoại'], STATIONS.map((s) => [s.id, s.name, s.address, s.phone])],
+    routes: [['Mã tuyến', 'Bến đi', 'Bến đến', 'Quãng đường', 'Thời gian dự kiến'], ROUTES.map((r) => [r.code, st(r.from).name, st(r.to).name, r.km + ' km', r.minutes / 60 + ' giờ'])],
+    vehicles: [['Biển số', 'Loại xe', 'Tải trọng', 'Tình trạng'], S.vehicles.map((v) => [v.plate, v.type, v.cap + ' kg', v.st])],
+    drivers: [['Họ tên', 'Điện thoại', 'Số GPLX', 'Hạng', 'Hoạt động'], S.drivers.map((d) => [d.name, d.phone, d.license, d.cls, d.active ? 'Có' : 'Ngừng'])],
+    prices: [['Tuyến', 'Phí cơ bản', 'Giá mỗi kg', 'Hệ số hỏa tốc', 'Phí COD', 'Hiệu lực từ'], S.prices.map((p) => [p.route, vnd(p.base), vnd(p.perKg), p.express, p.codPct, p.from])],
+  };
+  const [head, rows] = tables[tab];
+  return `${sid('QT-15 · Danh mục')}<div class="row between"><h1>Danh mục</h1><button class="primary" onclick="S.modal={type:'catalogAdd',tab:'${tab}'};render()">+ Thêm</button></div>
+    <div class="tabs">${tabs.map(([k, l]) => `<a class="${tab === k ? 'on' : ''}" href="#/qt/catalog/${k}">${l}</a>`).join('')}</div>
+    ${tab === 'drivers' ? '<div class="alert" style="margin-bottom:12px">Tài xế là dữ liệu danh mục để lập chuyến, không có tài khoản đăng nhập.</div>' : ''}
+    <div class="table-wrap"><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}<th>Thao tác</th></tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}<td><button class="link">Sửa</button><button class="link danger">Ngừng</button></td></tr>`).join('')}</table></div>`;
+}
+
+function qtAccounts() {
+  const UST = { ACTIVE: ['Hoạt động', 'green'], LOCKED: ['Đã khóa', 'red'] };
+  return `${sid('QT-16 · Tài khoản')}<div class="row between"><h1>Tài khoản</h1><button class="primary" onclick="S.modal={type:'newUser'};render()">+ Tạo tài khoản</button></div>
+    <div class="row" style="margin:12px 0"><input placeholder="Tên, SĐT, email" style="max-width:260px"><select style="max-width:180px"><option>Tất cả vai trò</option>${Object.values(ROLES).map((r) => `<option>${r}</option>`).join('')}</select></div>
+    <div class="table-wrap"><table><tr><th>Họ tên</th><th>Email</th><th>Điện thoại</th><th>Vai trò</th><th>Trạng thái</th><th>Thao tác</th></tr>
+    ${S.users.map((u, i) => `<tr><td>${esc(u.name)}</td><td>${esc(u.email || '—')}</td><td>${esc(u.phone)}</td><td>${tag([ROLES[u.role], 'blue'])}</td><td>${tag(UST[u.st])}</td>
+      <td>${S.role === 'MANAGER' && ['MANAGER', 'ADMIN'].includes(u.role) ? '<span class="small muted">Chỉ admin</span>' : `<button class="link ${u.st === 'ACTIVE' ? 'danger' : ''}" onclick="S.users[${i}].st=S.users[${i}].st==='ACTIVE'?'LOCKED':'ACTIVE';toast('Đã cập nhật trạng thái tài khoản')">${u.st === 'ACTIVE' ? 'Khóa' : 'Mở khóa'}</button>`}</td></tr>`).join('')}</table></div>`;
+}
+
+// ---------- hộp thoại ----------
+function modalHtml() {
+  const m = S.modal; const o = m.id ? order(m.id) : null;
+  const wrap = (id, title, body, foot, drawer) => `<div class="overlay ${drawer ? 'drawer' : ''}" onclick="if(event.target===this)closeModal()"><div class="modal">${sid(id)}<div class="row between"><h2 style="margin:0">${title}</h2><button class="link" onclick="closeModal()">✕</button></div>${body}${foot ? `<div class="modal-foot">${foot}</div>` : ''}</div></div>`;
+  const cancelBtn = '<button onclick="closeModal()">Đóng</button>';
+  if (m.type === 'khCancel') return wrap('KH-08a · Hủy đơn', 'Hủy đơn', '<p>Chỉ hủy được khi chưa mang hàng ra bến gửi.</p><textarea id="why" rows="3" placeholder="Lý do hủy"></textarea>', `${cancelBtn}<button class="danger" onclick="doCancel('Khách hàng')">Hủy đơn</button>`);
+  if (m.type === 'detail') { const r = rt(o.route); return wrap('QT-04 · Chi tiết đơn', `Đơn ${o.code}`, `<table style="margin-top:10px">
+      <tr><td class="muted">Trạng thái</td><td>${tag(ADMIN_STATUS[o.status])}</td></tr><tr><td class="muted">Người gửi</td><td>${esc(o.sender)} · ${esc(o.senderPhone)}</td></tr>
+      <tr><td class="muted">Người nhận</td><td>${esc(o.recipient)} · ${esc(o.recipientPhone)}</td></tr><tr><td class="muted">Tuyến</td><td>${esc(st(r.from).name)} → ${esc(st(r.to).name)}</td></tr>
+      <tr><td class="muted">Hàng hóa</td><td>${esc(o.desc)} · ${o.pkgs} kiện · ${o.kg} kg</td></tr><tr><td class="muted">Cước / COD</td><td>${vnd(o.fee)} / ${o.cod ? vnd(o.cod) : '—'}</td></tr></table>
+      <h2 style="margin-top:14px">Lịch sử trạng thái</h2><div class="timeline">${[...o.history].reverse().map((h) => `<div>${tag(ADMIN_STATUS[h.to])} <span class="small muted">${dt(h.at)} · ${esc(h.by)}</span></div>`).join('')}</div>`, '', true); }
+  if (m.type === 'receive') return wrap('QT-05 · Tiếp nhận tại quầy', `Tiếp nhận đơn ${o.code}`, `<p class="muted">Khách khai ${o.kg} kg, ${o.pkgs} kiện. Cân lại để chốt cước.</p>
+      <label>Khối lượng thực tế (kg)</label><input id="kg" type="number" step="0.1" value="${o.kg}"><label>Ghi chú</label><input id="rn">
+      <div class="alert warn small" style="margin-top:10px">Chỉ tiếp nhận tại đúng bến gửi của đơn (sai bến trả 422).</div>`, `${cancelBtn}<button class="primary" onclick="doReceive()">Xác nhận tiếp nhận</button>`);
+  if (m.type === 'deliver') {
+    const started = o.status === 'OUT_FOR_DELIVERY';
+    const steps = `<div class="steps"><div class="st done"><div class="dot">1</div>Bắt đầu</div><div class="st ${started ? 'done' : ''}"><div class="dot">2</div>Xác nhận đã giao</div></div>`;
+    let body;
+    if (m.fail) body = `<label>Lý do không trả được</label>${Object.entries(FAIL_REASONS).map(([k, l], i) => `<label class="row" style="color:var(--ink)"><input type="radio" name="fr" value="${k}" style="width:auto" ${i ? '' : 'checked'}> ${l}</label>`).join('')}<label>Ghi chú</label><input id="fn">
+      <div class="modal-foot"><button onclick="S.modal.fail=false;render()">Quay lại</button><button class="danger" onclick="doFail()">Ghi nhận không trả được</button></div>`;
+    else if (!started) body = `${steps}<p>Người nhận <b>${esc(o.recipient)}</b> (${esc(o.recipientPhone)}) đã tới quầy?</p><button class="primary" onclick="doStart()">Bắt đầu trả hàng</button>`;
+    else body = `${steps}<label>Tên người nhận thực tế</label><input id="rcv" value="${esc(o.recipient)}">
+      <label>Số tiền COD đã thu (đ)</label><input id="codIn" type="number" value="${o.cod}"><div class="small muted">COD của đơn: ${o.cod ? vnd(o.cod) : 'không có'}. Nhập lệch sẽ bị từ chối (409).</div>
+      <div class="modal-foot"><button class="primary" onclick="doConfirm()">Xác nhận đã trả hàng</button></div>`;
+    return wrap('QT-06 · Trả hàng tại quầy', `Trả hàng – ${o.code}`, body + (m.fail ? '' : `<p style="margin-top:12px"><button class="link danger" style="padding:0" onclick="S.modal.fail=true;render()">Người nhận không nhận được hàng?</button></p>`), '');
+  }
+  if (m.type === 'follow') {
+    const cfg = { retry: ['Cho trả hàng lại', 'Ghi chú (không bắt buộc)', 'Cho trả lại'], return: ['Hoàn hàng về bến gửi', 'Lý do hoàn hàng', 'Hoàn hàng'], complete: ['Xác nhận đã hoàn về bến gửi', 'Ghi chú xác nhận (người gửi đã nhận lại hàng...)', 'Xác nhận'] }[m.act];
+    return wrap('QT-07 · Xử lý tiếp sau trả hàng thất bại', `${cfg[0]} – ${o.code}`, `<label>${cfg[1]}</label><textarea id="fu" rows="3"></textarea>`, `${cancelBtn}<button class="${m.act === 'return' ? 'danger' : 'primary'}" onclick="doFollow()">${cfg[2]}</button>`);
+  }
+  if (m.type === 'cancel') return wrap('QT-08 · Hủy đơn', `Hủy đơn ${o.code}`, '<p class="muted">Quản lý hủy được tới khi đơn chưa lên phiếu kê.</p><label>Lý do hủy</label><textarea id="why" rows="3"></textarea>', `${cancelBtn}<button class="danger" onclick="doCancel('Quản lý')">Hủy đơn</button>`);
+  if (m.type === 'newTrip') return wrap('QT-11 · Tạo chuyến xe', 'Tạo chuyến xe', `<label>Tuyến</label><select id="tr">${ROUTES.map((r) => `<option value="${r.id}">${r.code}: ${st(r.from).name} → ${st(r.to).name}</option>`).join('')}</select>
+      <label>Mã chuyến</label><input id="tc" placeholder="TRIP-GB-NN-002"><label>Xe (chỉ hiện xe sẵn sàng)</label><select id="tv">${S.vehicles.filter((v) => v.st === 'Sẵn sàng').map((v) => `<option>${v.plate}</option>`).join('')}</select>
+      <label>Tài xế</label><select id="td">${S.drivers.filter((d) => d.active).map((d) => `<option>${esc(d.name)}</option>`).join('')}</select>
+      <div class="grid2 even"><div><label>Khởi hành dự kiến</label><input id="tdep" value="08/12 07:00"></div><div><label>Đến dự kiến</label><input id="tarr" value="08/12 09:30"></div></div>
+      <div class="small muted" style="margin-top:8px">Xe và tài xế không được trùng lịch với chuyến khác.</div>`, `${cancelBtn}<button class="primary" onclick="doNewTrip()">Tạo</button>`);
+  if (m.type === 'manifest') {
+    const t = trip(m.id);
+    const cands = S.orders.filter((x) => x.route === t.route && x.status === 'RECEIVED');
+    const canLoad = ['PLANNED', 'BOARDING'].includes(t.status), canUnload = t.status === 'ARRIVED';
+    const loaded = t.items.filter((i) => ['LOADED', 'UNLOADED'].includes(i.status)).length;
+    return wrap('QT-12 · Phiếu kê chuyến', `Chuyến ${t.code}`, `<table style="margin-top:8px"><tr><td class="muted">Trạng thái</td><td>${tag([TRIP_STATUS[t.status], 'blue'])}</td></tr><tr><td class="muted">Tuyến / Xe / Tài xế</td><td>${rt(t.route).code} · ${t.vehicle} · ${esc(t.driver)}</td></tr></table>
+      ${isMgr() && canLoad ? `<h2 style="margin-top:14px">Thêm đơn vào phiếu kê</h2><div class="row"><select id="addO" style="flex:1">${cands.length ? cands.map((x) => `<option value="${x.id}">${x.code} – ${esc(x.recipient)} – ${x.pkgs} kiện</option>`).join('') : '<option value="">Không có đơn "Đã tiếp nhận" cùng tuyến</option>'}</select><button class="primary" ${cands.length ? '' : 'disabled'} onclick="addToManifest('${t.id}')">Thêm</button></div>` : ''}
+      <h2 style="margin-top:14px">Kiện trên phiếu kê <span class="muted small">Đã xếp ${loaded}/${t.items.length}</span></h2>
+      <div class="table-wrap"><table><tr><th>Mã kiện</th><th>Đơn</th><th>Trạng thái</th><th>Thao tác</th></tr>${t.items.map((i) => `<tr><td class="code">${i.pkg}</td><td>${order(i.order).code}</td><td>${tag(ITEM_STATUS[i.status])}</td><td><div class="actions">
+        ${canLoad && i.status === 'PENDING_LOAD' ? `<button class="link" onclick="itemSet('${t.id}','${i.id}','LOADED')">Xếp lên xe</button>` : ''}
+        ${canUnload && i.status === 'LOADED' ? `<button class="link" onclick="itemSet('${t.id}','${i.id}','UNLOADED')">Dỡ xuống</button>` : ''}
+        ${(canLoad && i.status === 'PENDING_LOAD') || (canUnload && i.status === 'LOADED') ? `<button class="link danger" onclick="itemSet('${t.id}','${i.id}','MISSING')">Thất lạc</button><button class="link danger" onclick="itemSet('${t.id}','${i.id}','DAMAGED')">Hư hỏng</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Chưa có kiện</td></tr>'}</table></div>
+      <p class="small muted">Chỉ xếp khi chuyến "Đã lên kế hoạch" hoặc "Đang xếp hàng"; chỉ dỡ khi "Đã đến bến". Báo thất lạc/hư hỏng sẽ tự tạo sự cố và tạm giữ đơn.</p>`, '', true);
+  }
+  if (m.type === 'newInc') return wrap('QT-13a · Báo sự cố', 'Báo sự cố', `<div class="grid2 even"><div><label>Loại</label><select id="it">${Object.entries(INC_TYPE).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
+      <div><label>Mức độ</label><select id="is">${Object.entries(INC_SEV).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div></div>
+      <label>Chuyến</label><select id="itr"><option value="">—</option>${S.trips.map((t) => `<option value="${t.id}">${t.code}</option>`).join('')}</select>
+      <label>Đơn liên quan (không bắt buộc, phải thuộc phiếu kê của chuyến)</label><select id="io"><option value="">—</option>${S.orders.filter((x) => S.trips.some((t) => t.items.some((i) => i.order === x.id))).map((x) => `<option value="${x.id}">${x.code}</option>`).join('')}</select>
+      <label>Mô tả</label><textarea id="id" rows="3"></textarea>`, `${cancelBtn}<button class="primary" onclick="doNewInc()">Gửi báo cáo</button>`);
+  if (m.type === 'handleInc') { const i = S.incidents.find((x) => x.id === m.id); return wrap('QT-13b · Cập nhật xử lý sự cố', `Sự cố ${i.id}`, `<p>${INC_TYPE[i.type]} · ${esc(i.desc)}</p>
+      <label>Trạng thái</label><select id="hs">${['IN_PROGRESS', 'RESOLVED', 'CLOSED'].map((k) => `<option value="${k}" ${i.status === k ? 'selected' : ''}>${INC_STATUS[k][0]}</option>`).join('')}</select>
+      <label>Cách xử lý</label><textarea id="hr" rows="3">${esc(i.resolution)}</textarea>
+      ${i.order ? `<label>Xử lý đơn ${order(i.order).code}</label><select id="ho"><option value="RESUME">Tiếp tục vận chuyển (về trạng thái trước sự cố)</option><option value="RETURN">Hoàn hàng về bến gửi</option></select>` : ''}`, `${cancelBtn}<button class="primary" onclick="doHandleInc()">Lưu</button>`); }
+  if (m.type === 'catalogAdd') {
+    const fields = { stations: ['Mã bến', 'Tên bến', 'Địa chỉ', 'Điện thoại'], routes: ['Mã tuyến', 'Bến đi', 'Bến đến', 'Quãng đường (km)', 'Thời gian dự kiến (phút)'], vehicles: ['Biển số', 'Loại xe', 'Tải trọng (kg)', 'Tình trạng'], drivers: ['Họ tên', 'Điện thoại', 'Số GPLX', 'Hạng GPLX', 'Xe mặc định (không bắt buộc)'], prices: ['Tuyến', 'Phí cơ bản', 'Giá mỗi kg', 'Hệ số hỏa tốc', 'Phí COD', 'Hiệu lực từ', 'Hiệu lực đến'] }[m.tab];
+    return wrap('QT-15a · Thêm danh mục', 'Thêm mới', fields.map((f) => `<label>${f}</label><input>`).join(''), `${cancelBtn}<button class="primary" onclick="closeModal();toast('Đã lưu (giả lập)')">Lưu</button>`);
+  }
+  if (m.type === 'newUser') return wrap('QT-16a · Tạo tài khoản', 'Tạo tài khoản', `<label>Họ tên</label><input id="un"><label>Điện thoại (dùng để đăng nhập)</label><input id="up"><label>Email</label><input id="ue"><label>Mật khẩu ban đầu</label><input type="password">
+      <label>Vai trò</label><select id="ur">${(S.role === 'ADMIN' ? ['STAFF', 'MANAGER', 'ADMIN'] : ['STAFF']).map((k) => `<option value="${k}">${ROLES[k]}</option>`).join('')}</select>
+      <div class="small muted" style="margin-top:6px">Quản lý chỉ tạo được nhân viên quầy; admin tạo được mọi vai trò nội bộ.</div>`, `${cancelBtn}<button class="primary" onclick="doNewUser()">Tạo</button>`);
+  return '';
+}
+
+// ---------- xử lý thao tác ----------
+function doCancel(by) {
+  const o = order(S.modal.id); if (!val('why')?.trim()) return toast('Nhập lý do hủy');
+  setStatus(o, 'CANCELLED', by); notify(o, 'Đơn đã bị hủy', 'đã hủy.'); S.modal = null; toast('Đã hủy đơn');
+}
+function doReceive() {
+  const o = order(S.modal.id); o.kg = Number(val('kg')) || o.kg; o.fee = fee(o.route, o.kg, o.svc, o.cod).total;
+  setStatus(o, 'RECEIVED', 'Nhân viên quầy'); notify(o, 'Bến gửi đã nhận hàng', `bến gửi đã nhận hàng, cước chốt ${vnd(o.fee)}.`); S.modal = null; toast(`Đã tiếp nhận ${o.code}`);
+}
+function doStart() { const o = order(S.modal.id); setStatus(o, 'OUT_FOR_DELIVERY', 'Nhân viên quầy'); notify(o, 'Bắt đầu trả hàng', 'người nhận đang lấy hàng tại quầy.'); render(); }
+function doConfirm() {
+  const o = order(S.modal.id); if (Number(val('codIn')) !== o.cod) return toast('409: Số tiền COD thu khác COD của đơn');
+  setStatus(o, 'DELIVERED', 'Nhân viên quầy');
+  if (o.cod) { const t = S.trips.find((x) => x.items.some((i) => i.order === o.id)); S.cod.unshift({ id: 'COD-' + String(S.cod.length + 1).padStart(3, '0'), order: o.id, trip: t?.id, amount: o.cod, status: 'PENDING_REMITTANCE' }); }
+  notify(o, 'Người nhận đã lấy hàng', 'đã giao thành công.'); S.modal = null; toast(`Đơn ${o.code}: Đã nhận hàng`);
+}
+function doFail() {
+  const o = order(S.modal.id); const r = document.querySelector('input[name=fr]:checked').value;
+  setStatus(o, 'DELIVERY_FAILED', 'Nhân viên quầy'); notify(o, 'Chưa trả được hàng', FAIL_REASONS[r] + '.'); S.modal = null; toast('Đã ghi nhận trả hàng không thành công');
+}
+function doFollow() {
+  const o = order(S.modal.id), act = S.modal.act;
+  if (act !== 'retry' && !val('fu')?.trim()) return toast('Bắt buộc nhập');
+  const to = { retry: 'OUT_FOR_DELIVERY', return: 'RETURNING', complete: 'RETURNED' }[act];
+  setStatus(o, to, 'Quản lý'); notify(o, { retry: 'Cho trả hàng lại', return: 'Đơn đang hoàn về bến gửi', complete: 'Đã hoàn về bến gửi' }[act], KH_STATUS[to][0] + '.');
+  S.modal = null; toast(`Đơn ${o.code}: ${ADMIN_STATUS[to][0]}`);
+}
+function doNewTrip() {
+  if (!val('tc')?.trim()) return toast('Nhập mã chuyến');
+  const d = val('td');
+  if (S.trips.some((t) => t.driver === d && t.depart === val('tdep') && !['COMPLETED', 'CANCELLED'].includes(t.status))) return toast('409: Tài xế đã có chuyến trùng giờ');
+  S.trips.unshift({ id: 't' + Date.now(), code: val('tc').trim(), route: val('tr'), vehicle: val('tv'), driver: d, depart: val('tdep'), arrive: val('tarr'), status: 'PLANNED', items: [] });
+  S.modal = null; toast('Đã tạo chuyến');
+}
+function addToManifest(tid) {
+  const t = trip(tid), o = order(val('addO')); if (!o) return;
+  for (let k = 1; k <= o.pkgs; k++) t.items.push({ id: 'i' + Date.now() + k, pkg: `${o.code}-${k}`, order: o.id, status: 'PENDING_LOAD' });
+  setStatus(o, 'WAITING_FOR_DISPATCH', 'Quản lý'); toast(`Đã thêm ${o.pkgs} kiện của ${o.code}`);
+}
+function itemSet(tid, iid, to) {
+  const t = trip(tid), it = t.items.find((i) => i.id === iid), o = order(it.order);
+  if (['MISSING', 'DAMAGED'].includes(to) && !confirm(`Báo kiện ${ITEM_STATUS[to][0].toLowerCase()}?`)) return;
+  if (t.status === 'PLANNED' && to === 'LOADED') t.status = 'BOARDING';
+  it.status = to;
+  if (['MISSING', 'DAMAGED'].includes(to)) {
+    S.incidents.unshift({ id: 'SC-' + String(S.incidents.length + 1).padStart(3, '0'), type: to === 'MISSING' ? 'LOST_PACKAGE' : 'DAMAGED_PACKAGE', sev: 'HIGH', trip: t.id, order: o.id, desc: `Kiện ${it.pkg} ${ITEM_STATUS[to][0].toLowerCase()}`, status: 'OPEN', resolution: '' });
+    o.prev = o.status; setStatus(o, 'INCIDENT_HOLD', 'Hệ thống'); toast('Đã tạo sự cố, đơn chuyển "Tạm giữ do sự cố"; quản lý nhận thông báo');
+    return;
+  }
+  if (to === 'UNLOADED' && t.items.filter((i) => i.order === o.id).every((i) => i.status === 'UNLOADED')) { setStatus(o, 'AT_DESTINATION', 'Nhân viên quầy'); toast(`Đơn ${o.code} đã đến bến nhận`); return; }
+  render();
+}
+function doNewInc() {
+  if (!val('id')?.trim()) return toast('Mô tả sự cố không được để trống');
+  const inc = { id: 'SC-' + String(S.incidents.length + 1).padStart(3, '0'), type: val('it'), sev: val('is'), trip: val('itr') || null, order: val('io') || null, desc: val('id'), status: 'OPEN', resolution: '' };
+  S.incidents.unshift(inc);
+  if (inc.order) { const o = order(inc.order); o.prev = o.status; setStatus(o, 'INCIDENT_HOLD', 'Quản lý'); }
+  S.modal = null; toast('Đã báo sự cố, mọi quản lý nhận thông báo realtime');
+}
+function doHandleInc() {
+  const i = S.incidents.find((x) => x.id === S.modal.id);
+  i.status = val('hs'); i.resolution = val('hr');
+  if (i.order && ['RESOLVED', 'CLOSED'].includes(i.status)) {
+    const o = order(i.order);
+    const open = S.incidents.some((x) => x !== i && x.order === o.id && ['OPEN', 'IN_PROGRESS'].includes(x.status));
+    if (o.status === 'INCIDENT_HOLD' && !open) setStatus(o, val('ho') === 'RETURN' ? 'RETURNING' : (o.prev || 'RECEIVED'), 'Quản lý');
+  }
+  S.modal = null; toast('Đã cập nhật sự cố');
+}
+function doNewUser() {
+  if (!val('un') || !val('up')) return toast('Nhập họ tên và số điện thoại');
+  S.users.push({ name: val('un'), phone: val('up'), email: val('ue'), role: val('ur'), st: 'ACTIVE' }); S.modal = null; toast('Đã tạo tài khoản');
+}
+
+seed();
+render();
+</script>
+</body>
+</html>
