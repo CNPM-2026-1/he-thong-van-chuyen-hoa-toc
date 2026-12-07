@@ -1,0 +1,532 @@
+{
+  "finishedAt": "2026-12-07T18:43:51.725Z",
+  "pass": 4,
+  "total": 4,
+  "scenarios": [
+    {
+      "id": "E2E-01",
+      "name": "Luồng chuẩn bến → bến có thu hộ, đối soát khớp",
+      "goal": "Một đơn đi trọn từ lúc khách đăng ký, đặt đơn trên web đến khi người nhận lấy hàng tại bến nhận, tiền thu hộ được đối soát khớp.",
+      "stories": "US-01, 13, 14, 15, 19, 21, 22, 23, 24, 25, 27, 29, 33, 34, 38, 39, 40",
+      "pre": "CSDL đã seed (bến HN-01, HCM-01, tuyến HN-HCM, bảng giá). Có một xe sẵn sàng và một tài xế đang hoạt động, thêm qua Danh mục.",
+      "status": "Pass",
+      "startedAt": "2026-12-07T18:41:20.595Z",
+      "finishedAt": "2026-12-07T18:42:40.910Z",
+      "data": {
+        "vehicle": "51C-803.05",
+        "driver": "Pham Van Lai 80305",
+        "tripCode": "E2E-HN-HCM-80307",
+        "trackingCode": "HT20261207891017"
+      },
+      "steps": [
+        {
+          "id": "E2E-01.S01",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Mở #/dang-ky, nhập họ tên, SĐT mới, mật khẩu, nhập lại mật khẩu; bấm Đăng ký",
+          "expect": "Tạo tài khoản và tự đăng nhập; menu hiện tên khách",
+          "status": "Pass",
+          "actual": "Đăng ký xong, chuyển sang #/don-hang, hiện tên \"Nguyen Thi Gui\"",
+          "evidence": "E2E-01.S01_20261207_dang-ky.png"
+        },
+        {
+          "id": "E2E-01.S02",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Mở Gửi hàng: bến gửi Bến xe Hà Nội → bến nhận Miền Đông; người nhận Tran Van Nhan; 1 kiện 2 kg; COD 250.000; Hỏa tốc; bấm Tạo đơn",
+          "expect": "Khung cước hiện 81.000 đ (30.000 + 12.000 × 2 = 54.000; × 1,5 = 81.000) + phí COD 10.000 = 91.000 đ; tạo xong hiện mã vận đơn HT…",
+          "status": "Pass",
+          "actual": "Khung cước hiện 91.000 đ; tạo đơn HT20261207891017, trạng thái PENDING_RECEIPT, cước 91000",
+          "evidence": "E2E-01.S02_20261207_tao-don.png"
+        },
+        {
+          "id": "E2E-01.S03",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Bấm Xem đơn",
+          "expect": "Chi tiết đơn: \"Chờ mang hàng ra bến\", thanh hành trình ở chặng Tạo đơn",
+          "status": "Pass",
+          "actual": "Hiện \"Chờ mang hàng ra bến\"",
+          "evidence": "E2E-01.S03_20261207_cho-mang-ra-ben.png"
+        },
+        {
+          "id": "E2E-01.S04",
+          "actor": "Nhân viên quầy (bến HN)",
+          "web": "web-admin",
+          "action": "Khách mang hàng ra quầy. Quản lý đơn hàng → tìm mã vận đơn → Tiếp nhận; nhập khối lượng thực tế 2,5 kg; Xác nhận tiếp nhận",
+          "expect": "Thông báo cước chính thức; đơn \"Đã tiếp nhận\" (RECEIVED); cước tính lại theo 2,5 kg",
+          "status": "Pass",
+          "actual": "\"Đã tiếp nhận. Cước chính thức: 109.000 đ\"; đơn RECEIVED, 2500 g, cước 91000 → 109000",
+          "evidence": "E2E-01.S04_20261207_tiep-nhan.png"
+        },
+        {
+          "id": "E2E-01.S05",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Tải lại chi tiết đơn",
+          "expect": "\"Bến gửi đã nhận hàng\"; có thông báo mới trên menu",
+          "status": "Pass",
+          "actual": "Hiện \"Bến gửi đã nhận hàng\"",
+          "evidence": "E2E-01.S05_20261207_ben-gui-da-nhan.png"
+        },
+        {
+          "id": "E2E-01.S06",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Chuyến xe → Tạo chuyến: tuyến HN-HCM, mã E2E-HN-HCM-80307, xe 51C-803.05, tài xế Pham Van Lai 80305, giờ khởi hành/đến dự kiến; bấm Tạo",
+          "expect": "Chuyến mới \"Đã lên kế hoạch\" (PLANNED) trong danh sách, đúng tuyến, xe, tài xế",
+          "status": "Pass",
+          "actual": "Chuyến E2E-HN-HCM-80307 PLANNED, xe 51C-803.05, tài xế Pham Van Lai 80305",
+          "evidence": "E2E-01.S06_20261207_tao-chuyen.png"
+        },
+        {
+          "id": "E2E-01.S07",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Mở phiếu kê của chuyến → chọn đơn vừa tiếp nhận trong ô \"Chọn đơn đã tiếp nhận, cùng tuyến\" → Thêm",
+          "expect": "Phiếu kê có 1 kiện \"Chờ xếp\"; đơn chuyển WAITING_FOR_DISPATCH",
+          "status": "Pass",
+          "actual": "Phiếu kê có kiện \"Chờ xếp\"; đơn WAITING_FOR_DISPATCH",
+          "evidence": "E2E-01.S07_20261207_gan-don-phieu-ke.png"
+        },
+        {
+          "id": "E2E-01.S08",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Tải lại chi tiết đơn",
+          "expect": "\"Chờ xuất bến\"",
+          "status": "Pass",
+          "actual": "Hiện \"Chờ xuất bến\"",
+          "evidence": "E2E-01.S08_20261207_cho-xuat-ben.png"
+        },
+        {
+          "id": "E2E-01.S09",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Đóng phiếu kê; ở dòng chuyến bấm \"Bắt đầu xếp hàng\" → Đồng ý",
+          "expect": "Chuyến \"Đang xếp hàng\" (BOARDING); nút kế tiếp là \"Xuất bến\"",
+          "status": "Pass",
+          "actual": "Chuyến BOARDING",
+          "evidence": "E2E-01.S09_20261207_bat-dau-xep-hang.png"
+        },
+        {
+          "id": "E2E-01.S10",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Thử bấm \"Xuất bến\" khi chưa xếp kiện nào",
+          "expect": "Bị từ chối: phiếu kê chưa xếp đủ (MANIFEST_NOT_READY); chuyến vẫn BOARDING",
+          "status": "Pass",
+          "actual": "Thông báo \"Tất cả kiện trong manifest phải được xác nhận LOADED trước khi xuất bến\"; chuyến BOARDING",
+          "evidence": "E2E-01.S10_20261207_xuat-ben-khi-chua-xep.png"
+        },
+        {
+          "id": "E2E-01.S11",
+          "actor": "Nhân viên quầy (bến HN)",
+          "web": "web-admin",
+          "action": "Chuyến xe → mở phiếu kê → bấm \"Xếp lên xe\" ở kiện",
+          "expect": "Kiện \"Đã xếp\", tiến độ Đã xếp 1/1",
+          "status": "Pass",
+          "actual": "Tiến độ 1/1, kiện \"Đã xếp\"",
+          "evidence": "E2E-01.S11_20261207_xep-kien.png"
+        },
+        {
+          "id": "E2E-01.S12",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Bấm \"Xuất bến\" → Đồng ý",
+          "expect": "Chuyến \"Đã xuất bến\" (DISPATCHED); theo US-24 đơn chỉ sang \"Đang vận chuyển\" khi xe bắt đầu chạy, nên đơn vẫn WAITING_FOR_DISPATCH",
+          "status": "Pass",
+          "actual": "Chuyến DISPATCHED; đơn WAITING_FOR_DISPATCH",
+          "evidence": "E2E-01.S12_20261207_xuat-ben.png"
+        },
+        {
+          "id": "E2E-01.S13",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Xe lăn bánh: bấm \"Bắt đầu chạy\" → Đồng ý",
+          "expect": "Chuyến \"Đang chạy\" (IN_TRANSIT), ghi giờ xuất bến thực tế; đơn IN_TRANSIT",
+          "status": "Pass",
+          "actual": "Chuyến IN_TRANSIT, xuất bến thực tế 2026-12-07T18:42:05.517Z; đơn IN_TRANSIT",
+          "evidence": "E2E-01.S13_20261207_bat-dau-chay.png"
+        },
+        {
+          "id": "E2E-01.S14",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Tải lại chi tiết đơn",
+          "expect": "\"Đang vận chuyển\"; hành trình ở chặng Vận chuyển",
+          "status": "Pass",
+          "actual": "Hiện \"Đang vận chuyển\"",
+          "evidence": "E2E-01.S14_20261207_dang-van-chuyen.png"
+        },
+        {
+          "id": "E2E-01.S15",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Xe tới bến HCM: bấm \"Xác nhận đến bến\" → Đồng ý",
+          "expect": "Chuyến \"Đã đến bến\" (ARRIVED)",
+          "status": "Pass",
+          "actual": "Chuyến ARRIVED",
+          "evidence": "E2E-01.S15_20261207_den-ben.png"
+        },
+        {
+          "id": "E2E-01.S16",
+          "actor": "Nhân viên quầy (bến HCM)",
+          "web": "web-admin",
+          "action": "Mở phiếu kê → bấm \"Dỡ xuống\" ở kiện",
+          "expect": "Kiện \"Đã dỡ\"; đơn AT_DESTINATION",
+          "status": "Pass",
+          "actual": "Kiện \"Đã dỡ\"; đơn AT_DESTINATION",
+          "evidence": "E2E-01.S16_20261207_do-kien.png"
+        },
+        {
+          "id": "E2E-01.S17",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Tải lại chi tiết đơn",
+          "expect": "\"Đã đến bến nhận\"",
+          "status": "Pass",
+          "actual": "Hiện \"Đã đến bến nhận\"",
+          "evidence": "E2E-01.S17_20261207_da-den-ben-nhan.png"
+        },
+        {
+          "id": "E2E-01.S18",
+          "actor": "Nhân viên quầy (bến HCM)",
+          "web": "web-admin",
+          "action": "Người nhận tới quầy. Quản lý đơn hàng → tìm đơn → Trả hàng → Bắt đầu trả hàng; nhập tên người nhận, COD 250.000 → Xác nhận đã trả hàng",
+          "expect": "Hộp thoại 2 bước, không có OTP; đơn DELIVERED; sinh giao dịch COD 250.000 \"Chờ đối soát\"",
+          "status": "Pass",
+          "actual": "Đơn DELIVERED; không có chữ OTP; giao dịch COD 250000 PENDING_REMITTANCE",
+          "evidence": "E2E-01.S18_20261207_tra-hang.png"
+        },
+        {
+          "id": "E2E-01.S19",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Tải lại chi tiết đơn; mở Thông báo",
+          "expect": "\"Người nhận đã lấy hàng\", hành trình đủ 5 chặng; có thông báo về đơn",
+          "status": "Pass",
+          "actual": "Hiện \"Người nhận đã lấy hàng\"; trang Thông báo có 3 thông báo nhắc mã HT20261207891017",
+          "evidence": "E2E-01.S19_20261207_nguoi-nhan-da-lay.png"
+        },
+        {
+          "id": "E2E-01.S20",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Tiền thu hộ (COD) → Đối soát theo chuyến → chọn chuyến; nhập số tiền đếm được 250.000 → Đối soát",
+          "expect": "\"Đối soát khớp\"; giao dịch chuyển \"Đã đối soát\"",
+          "status": "Pass",
+          "actual": "Phiếu đối soát MATCHED, chênh lệch 0",
+          "evidence": "E2E-01.S20_20261207_doi-soat-khop.png"
+        },
+        {
+          "id": "E2E-01.S21",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Chuyến xe → bấm \"Hoàn thành chuyến\" → Đồng ý",
+          "expect": "Chuyến \"Hoàn thành\" (COMPLETED); xe trở lại \"Sẵn sàng\"",
+          "status": "Pass",
+          "actual": "Chuyến COMPLETED; xe AVAILABLE",
+          "evidence": "E2E-01.S21_20261207_hoan-thanh-chuyen.png"
+        },
+        {
+          "id": "E2E-01.S22",
+          "actor": "Người bất kỳ (không đăng nhập)",
+          "web": "web-customer",
+          "action": "Trang chủ → nhập mã vận đơn → Tra cứu",
+          "expect": "\"Người nhận đã lấy hàng\"; tên người nhận bị che; không lộ SĐT",
+          "status": "Pass",
+          "actual": "Hiện \"Người nhận đã lấy hàng\"; tên người nhận đã che; không lộ SĐT",
+          "evidence": "E2E-01.S22_20261207_tra-cuu-cong-khai.png"
+        }
+      ]
+    },
+    {
+      "id": "E2E-02",
+      "name": "Người nhận không đến lấy → cho trả lại → hoàn hàng về bến gửi",
+      "goal": "Trả hàng không thành công hai lần; quản lý cho trả lại lần đầu, lần sau quyết định hoàn hàng; đơn kết thúc ở \"Đã hoàn\", không phát sinh tiền thu hộ.",
+      "stories": "US-29, 30, 31, 32, 39",
+      "pre": "Đơn COD 300.000 đã đến bến nhận (AT_DESTINATION), đi qua các bước như E2E-01 S04–S15 (script tạo sẵn).",
+      "status": "Pass",
+      "startedAt": "2026-12-07T18:42:40.911Z",
+      "finishedAt": "2026-12-07T18:43:03.407Z",
+      "data": {
+        "trackingCode": "HT20261207284183",
+        "tripCode": "E2E-HN-HCM-80310"
+      },
+      "steps": [
+        {
+          "id": "E2E-02.S01",
+          "actor": "Nhân viên quầy (bến HCM)",
+          "web": "web-admin",
+          "action": "Tìm đơn → Trả hàng → Bắt đầu trả hàng → bấm \"Người nhận không nhận được hàng?\" → chọn \"Người nhận không đến lấy / không liên lạc được\" → Ghi nhận không trả được",
+          "expect": "Đơn \"Trả hàng thất bại\" (DELIVERY_FAILED); nhân viên không thấy nút Cho trả lại / Hoàn hàng",
+          "status": "Pass",
+          "actual": "Đơn DELIVERY_FAILED; dòng đơn của nhân viên không có nút Cho trả lại/Hoàn hàng",
+          "evidence": "E2E-02.S01_20261207_tra-hang-that-bai.png"
+        },
+        {
+          "id": "E2E-02.S02",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Mở chi tiết đơn",
+          "expect": "\"Chưa trả được hàng\"",
+          "status": "Pass",
+          "actual": "Hiện \"Chưa trả được hàng\"",
+          "evidence": "E2E-02.S02_20261207_chua-tra-duoc.png"
+        },
+        {
+          "id": "E2E-02.S03",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Tìm đơn → bấm \"Cho trả lại\" → ghi chú \"Da goi lai nguoi nhan, hen chieu nay\" → Cho trả lại",
+          "expect": "Đơn về \"Đang trả tại quầy\" (OUT_FOR_DELIVERY)",
+          "status": "Pass",
+          "actual": "Đơn OUT_FOR_DELIVERY",
+          "evidence": "E2E-02.S03_20261207_cho-tra-lai.png"
+        },
+        {
+          "id": "E2E-02.S04",
+          "actor": "Nhân viên quầy (bến HCM)",
+          "web": "web-admin",
+          "action": "Hết giờ hẹn người nhận vẫn không đến. Trả hàng → \"Người nhận không nhận được hàng?\" → \"Người nhận từ chối nhận hàng\" → Ghi nhận không trả được",
+          "expect": "Đơn lại DELIVERY_FAILED",
+          "status": "Pass",
+          "actual": "Đơn DELIVERY_FAILED",
+          "evidence": "E2E-02.S04_20261207_that-bai-lan-2.png"
+        },
+        {
+          "id": "E2E-02.S05",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Tìm đơn → \"Hoàn hàng\" → lý do \"Nguoi nhan tu choi\" → Hoàn hàng",
+          "expect": "Đơn \"Đang hoàn\" (RETURNING)",
+          "status": "Pass",
+          "actual": "Đơn RETURNING",
+          "evidence": "E2E-02.S05_20261207_hoan-hang.png"
+        },
+        {
+          "id": "E2E-02.S06",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Mở chi tiết đơn",
+          "expect": "\"Đang hoàn về bến gửi\"",
+          "status": "Pass",
+          "actual": "Hiện \"Đang hoàn về bến gửi\"",
+          "evidence": "E2E-02.S06_20261207_dang-hoan.png"
+        },
+        {
+          "id": "E2E-02.S07",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Hàng về bến gửi, người gửi nhận lại. Tìm đơn → \"Đã hoàn về\" → ghi chú xác nhận → Xác nhận",
+          "expect": "Đơn \"Đã hoàn\" (RETURNED); không có giao dịch COD nào của đơn",
+          "status": "Pass",
+          "actual": "Đơn RETURNED; 0 giao dịch COD",
+          "evidence": "E2E-02.S07_20261207_da-hoan-ve.png"
+        },
+        {
+          "id": "E2E-02.S08",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Mở chi tiết đơn",
+          "expect": "\"Đã hoàn về bến gửi\"; dòng thời gian có 2 lần không trả được, cho trả lại, hoàn hàng",
+          "status": "Pass",
+          "actual": "Hiện \"Đã hoàn về bến gửi\"; 11 mốc trong lịch sử đơn",
+          "evidence": "E2E-02.S08_20261207_da-hoan.png"
+        }
+      ]
+    },
+    {
+      "id": "E2E-03",
+      "name": "Sự cố hàng hư hỏng khi đang chạy → xử lý → tiếp tục giao",
+      "goal": "Quản lý báo sự cố cho một đơn trên chuyến đang chạy; đơn bị tạm giữ, khách thấy trạng thái; xử lý xong đơn tiếp tục và người nhận lấy được hàng.",
+      "stories": "US-35, 36, 37, 25, 27, 29, 39",
+      "pre": "Chuyến có 2 đơn đang chạy (IN_TRANSIT), không thu hộ (script tạo sẵn như E2E-01 S04–S13).",
+      "status": "Pass",
+      "startedAt": "2026-12-07T18:43:03.407Z",
+      "finishedAt": "2026-12-07T18:43:38.399Z",
+      "data": {
+        "trackingCode": "HT20261207328538 (sự cố), HT20261207996963",
+        "tripCode": "E2E-HN-HCM-80313"
+      },
+      "steps": [
+        {
+          "id": "E2E-03.S01",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Sự cố → Báo sự cố: loại \"Hàng hư hỏng\", mức độ mặc định, chuyến E2E-HN-HCM-80313, đơn HT20261207328538, mô tả \"Thung hang bi bep do xe phanh gap\" → Báo sự cố",
+          "expect": "Thông báo đơn chuyển \"Tạm giữ do sự cố\"; sự cố \"Mới báo\" đầu bảng; đơn INCIDENT_HOLD, đơn kia vẫn IN_TRANSIT",
+          "status": "Pass",
+          "actual": "\"Đăng nhập thành công\"; đơn sự cố INCIDENT_HOLD, đơn còn lại IN_TRANSIT; sự cố OPEN",
+          "evidence": "E2E-03.S01_20261207_bao-su-co.png"
+        },
+        {
+          "id": "E2E-03.S02",
+          "actor": "Hệ thống",
+          "web": "API",
+          "action": "Kiểm tra thông báo của quản lý (GET /notifications; web quản trị chưa có màn hình thông báo)",
+          "expect": "Có thông báo \"Có sự cố vận hành mới\" gắn với sự cố vừa báo",
+          "status": "Pass",
+          "actual": "Thông báo \"Có sự cố vận hành mới\", nội dung \"Thung hang bi bep do xe phanh gap\", gắn với sự cố vừa báo"
+        },
+        {
+          "id": "E2E-03.S03",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Mở chi tiết đơn HT20261207328538",
+          "expect": "\"Tạm giữ để kiểm tra\"",
+          "status": "Pass",
+          "actual": "Hiện \"Tạm giữ để kiểm tra\"",
+          "evidence": "E2E-03.S03_20261207_tam-giu.png"
+        },
+        {
+          "id": "E2E-03.S04",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Bấm vào sự cố → Trạng thái mới \"Đang xử lý\" → Lưu",
+          "expect": "Sự cố \"Đang xử lý\"; đơn vẫn tạm giữ",
+          "status": "Pass",
+          "actual": "Sự cố IN_PROGRESS",
+          "evidence": "E2E-03.S04_20261207_dang-xu-ly.png"
+        },
+        {
+          "id": "E2E-03.S05",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Thử lưu \"Đã xử lý\" mà không ghi cách xử lý",
+          "expect": "Báo \"Ghi cách đã xử lý\"; sự cố không đổi",
+          "status": "Pass",
+          "actual": "Lỗi \"Ghi cách đã xử lý\"; sự cố IN_PROGRESS",
+          "evidence": "E2E-03.S05_20261207_thieu-cach-xu-ly.png"
+        },
+        {
+          "id": "E2E-03.S06",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Nhập cách xử lý \"Dong goi lai, hang con dung duoc\", chọn \"Tiếp tục vận chuyển\" → Lưu",
+          "expect": "Sự cố \"Đã xử lý\"; đơn trở lại IN_TRANSIT (trạng thái trước sự cố)",
+          "status": "Pass",
+          "actual": "Sự cố RESOLVED; đơn IN_TRANSIT",
+          "evidence": "E2E-03.S06_20261207_da-xu-ly.png"
+        },
+        {
+          "id": "E2E-03.S07",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Chuyến xe → \"Xác nhận đến bến\" → Đồng ý",
+          "expect": "Chuyến ARRIVED",
+          "status": "Pass",
+          "actual": "Chuyến ARRIVED",
+          "evidence": "E2E-03.S07_20261207_den-ben.png"
+        },
+        {
+          "id": "E2E-03.S08",
+          "actor": "Nhân viên quầy (bến HCM)",
+          "web": "web-admin",
+          "action": "Mở phiếu kê → \"Dỡ xuống\" cả 2 kiện",
+          "expect": "Đã dỡ 2/2; cả 2 đơn AT_DESTINATION",
+          "status": "Pass",
+          "actual": "Tiến độ dỡ 2/2, 2/2; đơn AT_DESTINATION, AT_DESTINATION",
+          "evidence": "E2E-03.S08_20261207_do-2-kien.png"
+        },
+        {
+          "id": "E2E-03.S09",
+          "actor": "Nhân viên quầy (bến HCM)",
+          "web": "web-admin",
+          "action": "Trả hàng đơn HT20261207328538: Bắt đầu trả hàng → tên người nhận → Xác nhận đã trả hàng",
+          "expect": "Đơn DELIVERED",
+          "status": "Pass",
+          "actual": "Đơn DELIVERED",
+          "evidence": "E2E-03.S09_20261207_tra-hang.png"
+        },
+        {
+          "id": "E2E-03.S10",
+          "actor": "Khách hàng",
+          "web": "web-customer",
+          "action": "Mở chi tiết đơn HT20261207328538",
+          "expect": "\"Người nhận đã lấy hàng\"; dòng thời gian có mốc tạm giữ và tiếp tục",
+          "status": "Pass",
+          "actual": "Hiện \"Người nhận đã lấy hàng\"; lịch sử có mốc INCIDENT_HOLD (9 mốc)",
+          "evidence": "E2E-03.S10_20261207_da-lay-hang.png"
+        }
+      ]
+    },
+    {
+      "id": "E2E-04",
+      "name": "Đối soát tiền thu hộ bị lệch và phân quyền theo vai trò",
+      "goal": "Chuyến có 2 đơn thu hộ đã giao; quản lý đếm tiền thiếu, hệ thống bắt ghi lý do và lập phiếu lệch chờ xem xét. Nhân viên quầy không xem được tiền thu hộ, khách không vào được web quản trị.",
+      "stories": "US-33, 34, 06, 04",
+      "pre": "Chuyến đã đến bến với 2 đơn đã giao: COD 300.000 và 200.000 (script tạo sẵn như E2E-01 S04–S17).",
+      "status": "Pass",
+      "startedAt": "2026-12-07T18:43:38.399Z",
+      "finishedAt": "2026-12-07T18:43:51.593Z",
+      "data": {
+        "trackingCode": "HT20261207842610, HT20261207917799",
+        "tripCode": "E2E-HN-HCM-80316"
+      },
+      "steps": [
+        {
+          "id": "E2E-04.S01",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Tiền thu hộ (COD) → tab Giao dịch, lọc theo chuyến",
+          "expect": "2 giao dịch 300.000 và 200.000, trạng thái \"Chờ đối soát\"",
+          "status": "Pass",
+          "actual": "Bảng có HT20261207842610, HT20261207917799; 200000 PENDING_REMITTANCE, 300000 PENDING_REMITTANCE",
+          "evidence": "E2E-04.S01_20261207_giao-dich-cod.png"
+        },
+        {
+          "id": "E2E-04.S02",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Tab Đối soát theo chuyến → chọn chuyến → nhập số tiền đếm được 480.000, để trống ghi chú → Đối soát",
+          "expect": "Tổng dự kiến 500.000 đ; báo phải ghi lý do khi lệch; chưa có phiếu",
+          "status": "Pass",
+          "actual": "Tổng dự kiến 500.000 đ; lỗi \"Số tiền lệch: ghi lý do\"; 0 phiếu",
+          "evidence": "E2E-04.S02_20261207_lech-chua-ghi-ly-do.png"
+        },
+        {
+          "id": "E2E-04.S03",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Ghi chú \"Thieu 20.000, tai xe tra lai tien thoi cho khach\" → Đối soát",
+          "expect": "Cảnh báo \"Lệch: phiếu chờ quản lý xem xét\"; phiếu MISMATCH_PENDING_REVIEW, chênh lệch −20.000; giao dịch vẫn \"Chờ đối soát\"",
+          "status": "Pass",
+          "actual": "Phiếu MISMATCH_PENDING_REVIEW, chênh lệch -20000; giao dịch PENDING_REMITTANCE",
+          "evidence": "E2E-04.S03_20261207_phieu-lech.png"
+        },
+        {
+          "id": "E2E-04.S04",
+          "actor": "Quản lý",
+          "web": "web-admin",
+          "action": "Kéo xuống bảng \"Lịch sử đối soát của chuyến\" ngay dưới form",
+          "expect": "Có phiếu của chuyến, nhãn \"Lệch – chờ xem xét\", ghi chú vừa nhập",
+          "status": "Pass",
+          "actual": "Lịch sử có phiếu \"Lệch – chờ xem xét\", kèm ghi chú",
+          "evidence": "E2E-04.S04_20261207_lich-su-doi-soat.png"
+        },
+        {
+          "id": "E2E-04.S05",
+          "actor": "Nhân viên quầy",
+          "web": "web-admin",
+          "action": "Đăng nhập nhân viên, xem menu; gọi thử GET /cod/transactions bằng token nhân viên",
+          "expect": "Menu không có Tiền thu hộ (COD), Sự cố; API trả 403",
+          "status": "Pass",
+          "actual": "Menu: Trang chủ, Vận hành, Quản lý đơn hàng, Chuyến xe; API 403 FORBIDDEN",
+          "evidence": "E2E-04.S05_20261207_nhan-vien-khong-co-cod.png"
+        },
+        {
+          "id": "E2E-04.S06",
+          "actor": "Khách hàng",
+          "web": "web-admin",
+          "action": "Đăng nhập web quản trị bằng tài khoản khách",
+          "expect": "Bị từ chối, vẫn ở trang đăng nhập",
+          "status": "Pass",
+          "actual": "Không vào được; thông báo \"Trang này dành cho nhân viên bến và quản lý. Khách hàng vui lòng dùng web đặt hàng.\"",
+          "evidence": "E2E-04.S06_20261207_khach-vao-quan-tri.png"
+        }
+      ]
+    }
+  ]
+}
