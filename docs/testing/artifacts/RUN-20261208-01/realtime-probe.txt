@@ -1,0 +1,19 @@
+Đơn HT20261208715010, chuyến PROBE-788479
+
+BUG-TRK-003 – vào room ngay khi kết nối
+PASS  Lần 1: room:join ngay trong sự kiện connect      {"ok":true}
+FAIL  Lần 2: room:join ngay trong sự kiện connect      {"ok":false,"error":{"code":"UNAUTHENTICATED","message":"Socket chưa được xác thực"}}
+FAIL  Lần 3: room:join ngay trong sự kiện connect      {"ok":false,"error":{"code":"UNAUTHENTICATED","message":"Socket chưa được xác thực"}}
+FAIL  Lần 4: room:join ngay trong sự kiện connect      {"ok":false,"error":{"code":"UNAUTHENTICATED","message":"Socket chưa được xác thực"}}
+FAIL  Lần 5: room:join ngay trong sự kiện connect      {"ok":false,"error":{"code":"UNAUTHENTICATED","message":"Socket chưa được xác thực"}}
+(đối chứng) room:join sau 1,5 giây: {"ok":true}
+
+BUG-TRK-002 – sự kiện order:status_changed theo từng thao tác
+PASS  Tiếp nhận tại quầy (đơn → RECEIVED)              sự kiện nhận: order:status_changed, notification:new
+FAIL  Thêm vào phiếu kê (đơn → WAITING_FOR_DISPATCH)   sự kiện nhận: không có
+PASS  Chuyến bắt đầu chạy (đơn → IN_TRANSIT)           sự kiện nhận: order:status_changed
+FAIL  Dỡ kiện xuống tại bến nhận (đơn → AT_DESTINATION) sự kiện nhận: manifest:item_scanned
+PASS  Bắt đầu trả hàng (đơn → OUT_FOR_DELIVERY)        sự kiện nhận: notification:new, order:status_changed
+PASS  Xác nhận đã trả hàng (đơn → DELIVERED)           sự kiện nhận: notification:new, delivery:completed, order:status_changed
+
+6 kiểm tra FAIL

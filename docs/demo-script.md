@@ -147,7 +147,7 @@ Cột **Lời nói** là gợi ý, nói tự nhiên, không cần đọc nguyên
 
 | Ai | Lời nói |
 |---|---|
-| Dẫn chuyện | "Đó là toàn bộ vòng đời một đơn hàng. Về kiểm thử: 105/105 case API đạt, 4/4 kịch bản đầu-cuối đạt, 61 unit test chạy trong CI; ma trận truy vết phủ 41/41 user story. Còn 3 lỗi mức thấp đang mở, chủ yếu là chữ hiển thị. Sản phẩm hiện chạy local, chưa đưa lên server. Nhóm xin cảm ơn và sẵn sàng nhận câu hỏi." |
+| Dẫn chuyện | "Đó là toàn bộ vòng đời một đơn hàng. Về kiểm thử: 105/105 case API đạt, 4/4 kịch bản đầu-cuối đạt, 61 unit test chạy trong CI; ma trận truy vết phủ 41/41 user story. Còn 5 lỗi đang mở: 3 lỗi mức thấp, chủ yếu là chữ hiển thị, và 2 lỗi realtime mức trung bình nhóm phát hiện khi diễn tập và đã ghi lại. Sản phẩm hiện chạy local, chưa đưa lên server. Nhóm xin cảm ơn và sẵn sàng nhận câu hỏi." |
 
 Số liệu lấy từ [test-execution-report.md](testing/test-execution-report.md), [traceability-matrix.md](testing/traceability-matrix.md) và [bug-log.md](testing/bug-log.md).
 
@@ -157,8 +157,8 @@ Số liệu lấy từ [test-execution-report.md](testing/test-execution-report.
 
 | Lưu ý | Vì sao | Cách làm |
 |---|---|---|
-| Mở trang chi tiết đơn **bằng cách bấm trong web** (Đơn của tôi → bấm đơn), đợi 2 giây rồi mới thao tác ở cửa sổ khác. **Không bấm F5** trên trang chi tiết đơn | Khi tải lại trang, web có thể xin vào kênh realtime của đơn trước lúc server xác thực xong kết nối và bị từ chối, sau đó không thử lại, nên trang không tự cập nhật nữa | Nếu trang không tự đổi: bấm **Đơn của tôi** rồi bấm lại vào đơn |
-| Không cho khách xem ngay sau bước thêm vào phiếu kê (2.1) và dỡ xuống (2.7) | Hai thao tác này không gửi sự kiện cập nhật trạng thái đơn cho khách, nên trang khách không tự đổi sang "Chờ xuất bến" / "Đã đến bến nhận" | Kịch bản đã sắp xếp để chỉ xem trang khách ở các bước có realtime |
+| Mở trang chi tiết đơn **bằng cách bấm trong web** (Đơn của tôi → bấm đơn), đợi 2 giây rồi mới thao tác ở cửa sổ khác. **Không bấm F5** trên trang chi tiết đơn | Khi tải lại trang, web có thể xin vào kênh realtime của đơn trước lúc server xác thực xong kết nối và bị từ chối, sau đó không thử lại, nên trang không tự cập nhật nữa | Nếu trang không tự đổi: bấm **Đơn của tôi** rồi bấm lại vào đơn. Lỗi đã ghi: [BUG-TRK-003](testing/bug-log.md#bug-trk-003) |
+| Không cho khách xem ngay sau bước thêm vào phiếu kê (2.1) và dỡ xuống (2.7) | Hai thao tác này không gửi sự kiện cập nhật trạng thái đơn cho khách, nên trang khách không tự đổi sang "Chờ xuất bến" / "Đã đến bến nhận" | Kịch bản đã sắp xếp để chỉ xem trang khách ở các bước có realtime. Lỗi đã ghi: [BUG-TRK-002](testing/bug-log.md#bug-trk-002) |
 | Nút mở phiếu kê ghi **Manifest** | Lỗi chữ hiển thị đã ghi nhận ([BUG-UI-001](testing/bug-log.md#bug-ui-001)) | Nói "nút Manifest, tức phiếu kê" |
 | Không thử bấm Xuất bến khi chưa xếp kiện | Thông báo lỗi còn lộ từ kỹ thuật ([BUG-TRP-001](testing/bug-log.md#bug-trp-001)) | Nếu được hỏi, mô tả bằng lời |
 | Đăng nhập nhân viên và quản lý ở hai trình duyệt khác nhau | Cùng địa chỉ thì dùng chung phiên đăng nhập | Xem [mục 2.2](#22-mở-sẵn-3-cửa-sổ) |
