@@ -1,6 +1,6 @@
 # Test case giao diện (UI)
 
-Màn hình theo [wireframe](../../ui/wireframes.md): web khách hàng KH-01 – 09, web quản trị QT-01 – 16. Phụ trách theo kế hoạch: Ninh. Người soạn và chạy lượt này: Mạnh.
+Màn hình theo [wireframe](../../ui/wireframes.md): web khách hàng KH-01 – 09, web quản trị QT-01 – 16. Người phụ trách (soạn và chạy) theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Ninh.
 
 Kết quả lượt **RUN-20261207-01** trên `develop` `9ee6169`: **24/25 Pass**, 1 Fail có lỗi đi kèm. Mỗi case có ảnh chụp, xem chi tiết ở [danh mục minh chứng](../evidence.md).
 

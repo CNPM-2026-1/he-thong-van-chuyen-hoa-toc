@@ -1,6 +1,6 @@
 # Minh chứng kiểm thử giao diện – RUN-20261207-01
 
-Ngày chụp: 07/12/2026. Bản chạy: `develop` `9ee6169` (sau PR #6, phạm vi Sprint 3: không OTP, 4 vai trò). Người chụp: Mạnh.
+Ngày chụp: 07/12/2026. Bản chạy: `develop` `9ee6169` (sau PR #6, phạm vi Sprint 3: không OTP, 4 vai trò). Người chụp: phụ trách từng module theo [kế hoạch kiểm thử](test-plan.md#31-trong-phạm-vi). Người tổng hợp minh chứng: Hùng, Vinh.
 
 Ảnh từng bước của 4 kịch bản E2E (45 ảnh, lượt RUN-20261207-02) nằm trong [e2e-scenarios.md](e2e-scenarios.md), cột Ảnh, file ở `artifacts/RUN-20261207-02/`.
 

@@ -1,6 +1,6 @@
 # Test case RCV – Tiếp nhận tại quầy bến gửi
 
-Phạm vi: US-18 – 20. Phụ trách module theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Thành. Người soạn và chạy lượt này: Mạnh.
+Phạm vi: US-18 – 20. Người phụ trách (soạn và chạy) theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Thành.
 
 Kết quả lượt **RUN-20261207-01** trên `develop` `9ee6169` (07/12/2026): **6/6 Pass**. Môi trường, cách chạy lại: [báo cáo chạy kiểm thử](../test-execution-report.md).
 

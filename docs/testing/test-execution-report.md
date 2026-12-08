@@ -1,6 +1,6 @@
 # Báo cáo chạy kiểm thử – RUN-20261207-01
 
-Lượt chạy ngày **07/12/2026** trên `develop` **`9ee6169`** (merge PR #6, phạm vi Sprint 3: bỏ OTP – PB-34, bỏ vai trò tài xế – PB-35). Người chạy: Mạnh.
+Lượt chạy ngày **07/12/2026** trên `develop` **`9ee6169`** (merge PR #6, phạm vi Sprint 3: bỏ OTP – PB-34, bỏ vai trò tài xế – PB-35). Người chạy: phụ trách từng module theo [kế hoạch kiểm thử](test-plan.md#31-trong-phạm-vi) (AUTH – Việt; CAT, RCV – Thành; ORD, E2E – Mạnh; TRP – Linh; DLV – Kiên; COD, INC – Vinh; TRK, UI – Ninh; STA – Hùng). Tổng hợp báo cáo: Kiên.
 
 ## Tóm tắt
 

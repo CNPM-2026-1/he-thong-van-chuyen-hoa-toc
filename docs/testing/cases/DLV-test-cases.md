@@ -1,6 +1,6 @@
 # Test case DLV – Trả hàng tại quầy bến nhận, hoàn hàng
 
-Phạm vi: US-27, 29 – 32. Phụ trách module theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Kiên. Người soạn và chạy lượt này: Mạnh.
+Phạm vi: US-27, 29 – 32. Người phụ trách (soạn và chạy) theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Kiên.
 
 Kết quả lượt **RUN-20261207-01** trên `develop` `9ee6169` (07/12/2026): **13/13 Pass**. Môi trường, cách chạy lại: [báo cáo chạy kiểm thử](../test-execution-report.md).
 

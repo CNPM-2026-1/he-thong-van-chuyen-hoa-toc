@@ -49,5 +49,5 @@ Chạy ngày 07/12/2026 trên `develop` `9ee6169`, CSDL tạo mới + seed, ch�
 
 | Lượt | Ngày | Build | Lý do chạy | Kết quả | Người chạy |
 |---|---|---|---|---|---|
-| RUN-20261207-02 | 07/12/2026 | `9ee6169` | Mốc ban đầu sau PR #6 (phạm vi Sprint 3) | 26/27 mục Pass; REG-TRP-05 Fail ([BUG-UI-001](bug-log.md#bug-ui-001)) | Mạnh |
+| RUN-20261207-02 | 07/12/2026 | `9ee6169` | Mốc ban đầu sau PR #6 (phạm vi Sprint 3) | 26/27 mục Pass; REG-TRP-05 Fail ([BUG-UI-001](bug-log.md#bug-ui-001)) | Phụ trách từng module |
 | | | | Sau khi sửa BUG-UI-001, BUG-TRP-001: chạy lại REG-TRP-03, REG-TRP-05, REG-AUTH-04 và E2E-01 | | |

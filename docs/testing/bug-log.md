@@ -8,12 +8,12 @@ Lỗi phát hiện ở lượt [RUN-20261207-01](test-execution-report.md) và [
 
 | Mã lỗi | Tiêu đề | Case | Mức độ | Ưu tiên | Trạng thái | Người báo | Người sửa | Ngày báo | SHA sửa | Kiểm thử lại |
 |---|---|---|---|---|---|---|---|---|---|---|
-| [BUG-UI-001](#bug-ui-001) | Nút mở phiếu kê ghi "Manifest" (tiếng Anh), wireframe ghi "Phiếu kê" | [UI-QT12-02](cases/UI-test-cases.md#ui-qt12-02) | Thấp | P3 | New | Mạnh | — | 07/12/2026 | — | — |
+| [BUG-UI-001](#bug-ui-001) | Nút mở phiếu kê ghi "Manifest" (tiếng Anh), wireframe ghi "Phiếu kê" | [UI-QT12-02](cases/UI-test-cases.md#ui-qt12-02) | Thấp | P3 | New | Ninh | — | 07/12/2026 | — | — |
 | [BUG-TRP-001](#bug-trp-001) | Thông báo lỗi khi xuất bến sớm lộ từ kỹ thuật "manifest", "LOADED" | [E2E-01.S10](e2e-scenarios.md#e2e-01s10) | Thấp | P3 | New | Mạnh | — | 07/12/2026 | — | — |
-| [BUG-CAT-001](#bug-cat-001) | Mã lỗi không thống nhất khi xe/tài xế không dùng được để lập chuyến | [CAT-10-04](cases/CAT-test-cases.md#cat-10-04), [CAT-09-02](cases/CAT-test-cases.md#cat-09-02) | Thấp | P3 | New | Mạnh | — | 07/12/2026 | — | — |
-| [BUG-TRK-001](#bug-trk-001) | Tài liệu OpenAPI không đọc được vì trùng anchor YAML `&id047` | — (kiểm tra tài liệu) | Trung bình | P2 | Closed | Mạnh | Mạnh | 05/12/2026 | `61f21cb` | Pass 07/12 |
-| [BUG-AUTH-001](#bug-auth-001) | Mẫu số điện thoại trong OpenAPI bị escape hai lần | — (kiểm tra tài liệu) | Thấp | P3 | Closed | Mạnh | Mạnh | 05/12/2026 | `61f21cb` | Pass 07/12 |
-| [BUG-INC-001](#bug-inc-001) | Cột "Trạng thái" trang Sự cố bị cột thao tác che | [UI-QT13-01](cases/UI-test-cases.md#ui-qt13-01) | Thấp | P3 | Closed | Mạnh | Mạnh | 05/12/2026 | `2dd0f96` | Pass 07/12 |
+| [BUG-CAT-001](#bug-cat-001) | Mã lỗi không thống nhất khi xe/tài xế không dùng được để lập chuyến | [CAT-10-04](cases/CAT-test-cases.md#cat-10-04), [CAT-09-02](cases/CAT-test-cases.md#cat-09-02) | Thấp | P3 | New | Thành | — | 07/12/2026 | — | — |
+| [BUG-TRK-001](#bug-trk-001) | Tài liệu OpenAPI không đọc được vì trùng anchor YAML `&id047` | — (kiểm tra tài liệu) | Trung bình | P2 | Closed | Ninh | Mạnh | 05/12/2026 | `61f21cb` | Pass 07/12 |
+| [BUG-AUTH-001](#bug-auth-001) | Mẫu số điện thoại trong OpenAPI bị escape hai lần | — (kiểm tra tài liệu) | Thấp | P3 | Closed | Việt | Mạnh | 05/12/2026 | `61f21cb` | Pass 07/12 |
+| [BUG-INC-001](#bug-inc-001) | Cột "Trạng thái" trang Sự cố bị cột thao tác che | [UI-QT13-01](cases/UI-test-cases.md#ui-qt13-01) | Thấp | P3 | Closed | Ninh | Mạnh | 05/12/2026 | `2dd0f96` | Pass 07/12 |
 
 Ghi chú: `npm install` ở web làm thay đổi `backend/package-lock.json` ngoài ý muốn – đã hoàn lại trước khi tạo PR #6, không phải lỗi sản phẩm nên không cấp mã.
 
@@ -29,7 +29,7 @@ Ghi chú: `npm install` ở web làm thay đổi `backend/package-lock.json` ngo
 | Môi trường | Local; backend :3000; web-admin :5173; Chromium (Playwright 1.63) |
 | Vai trò | STAFF, MANAGER |
 | Mức độ / Ưu tiên | Thấp – P3 (không ảnh hưởng chức năng, sai nhãn so với thiết kế) |
-| Người báo / Ngày | Mạnh, 07/12/2026 |
+| Người báo / Ngày | Ninh, 07/12/2026 |
 | Người sửa | — |
 | Trạng thái | New |
 
@@ -100,7 +100,7 @@ Ghi chú: `npm install` ở web làm thay đổi `backend/package-lock.json` ngo
 | Môi trường | Local; backend :3000 |
 | Vai trò | MANAGER |
 | Mức độ / Ưu tiên | Thấp – P3 (vẫn chặn đúng, chỉ khác mã lỗi) |
-| Người báo / Ngày | Mạnh, 07/12/2026 |
+| Người báo / Ngày | Thành, 07/12/2026 |
 | Người sửa | — |
 | Trạng thái | New |
 
@@ -137,7 +137,7 @@ Cả ba đều không tạo chuyến, nên case CAT-10-04 và CAT-09-02 vẫn Pa
 | Build | nhánh `sprint3/pham-vi-moi` trước `61f21cb` |
 | Vai trò | — |
 | Mức độ / Ưu tiên | Trung bình – P2 (Swagger/Postman không nạp được file) |
-| Người báo / Ngày | Mạnh, 05/12/2026 |
+| Người báo / Ngày | Ninh, 05/12/2026 |
 | Người sửa | Mạnh |
 | Trạng thái | Closed |
 
@@ -149,7 +149,7 @@ Cả ba đều không tạo chuyến, nên case CAT-10-04 và CAT-09-02 vẫn Pa
 
 **Ghi chú sửa lỗi:** đổi tên anchor thành `&codReconciliationRecordExample`. Sửa ở `61f21cb`.
 
-**Kiểm thử lại:** 07/12/2026, build `9ee6169`, file nạp được, Pass, Mạnh.
+**Kiểm thử lại:** 07/12/2026, build `9ee6169`, file nạp được, Pass, Ninh.
 
 ---
 
@@ -161,7 +161,7 @@ Cả ba đều không tạo chuyến, nên case CAT-10-04 và CAT-09-02 vẫn Pa
 | Case liên quan | Kiểm tra tài liệu hợp đồng API |
 | Build | nhánh `sprint3/pham-vi-moi` trước `61f21cb` |
 | Mức độ / Ưu tiên | Thấp – P3 |
-| Người báo / Ngày | Mạnh, 05/12/2026 |
+| Người báo / Ngày | Việt, 05/12/2026 |
 | Người sửa | Mạnh |
 | Trạng thái | Closed |
 
@@ -171,7 +171,7 @@ Cả ba đều không tạo chuyến, nên case CAT-10-04 và CAT-09-02 vẫn Pa
 
 **Ghi chú sửa lỗi:** bỏ escape thừa. Sửa ở `61f21cb`.
 
-**Kiểm thử lại:** 07/12/2026, build `9ee6169`, Pass, Mạnh.
+**Kiểm thử lại:** 07/12/2026, build `9ee6169`, Pass, Việt.
 
 ---
 
@@ -185,7 +185,7 @@ Cả ba đều không tạo chuyến, nên case CAT-10-04 và CAT-09-02 vẫn Pa
 | Môi trường | Local; web-admin :5173; Chromium khung 1366 px |
 | Vai trò | MANAGER |
 | Mức độ / Ưu tiên | Thấp – P3 |
-| Người báo / Ngày | Mạnh, 05/12/2026 |
+| Người báo / Ngày | Ninh, 05/12/2026 |
 | Người sửa | Mạnh |
 | Trạng thái | Closed |
 
@@ -197,4 +197,4 @@ Cả ba đều không tạo chuyến, nên case CAT-10-04 và CAT-09-02 vẫn Pa
 
 **Ghi chú sửa lỗi:** chỉnh độ rộng cột và cuộn ngang bảng. Sửa ở `2dd0f96`.
 
-**Kiểm thử lại:** 07/12/2026, build `9ee6169`, thấy đủ cột – [ảnh UI-QT13-01](artifacts/RUN-20261207-01/UI-QT13-01_20261207_su-co-moi.png), Pass, Mạnh.
+**Kiểm thử lại:** 07/12/2026, build `9ee6169`, thấy đủ cột – [ảnh UI-QT13-01](artifacts/RUN-20261207-01/UI-QT13-01_20261207_su-co-moi.png), Pass, Ninh.

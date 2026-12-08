@@ -1,6 +1,6 @@
 # Test case ORD – Tính cước, đặt đơn, hủy đơn
 
-Phạm vi: US-12 – 17. Phụ trách module theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Mạnh. Người soạn và chạy lượt này: Mạnh.
+Phạm vi: US-12 – 17. Người phụ trách (soạn và chạy) theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Mạnh.
 
 Kết quả lượt **RUN-20261207-01** trên `develop` `9ee6169` (07/12/2026): **15/15 Pass**. Môi trường, cách chạy lại: [báo cáo chạy kiểm thử](../test-execution-report.md).
 

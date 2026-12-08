@@ -1,6 +1,6 @@
 # Test case TRK – Tra cứu, theo dõi, thông báo
 
-Phạm vi: US-38 – 40. Phụ trách module theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Ninh. Người soạn và chạy lượt này: Mạnh.
+Phạm vi: US-38 – 40. Người phụ trách (soạn và chạy) theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Ninh.
 
 Kết quả lượt **RUN-20261207-01** trên `develop` `9ee6169` (07/12/2026): **5/5 Pass**. Môi trường, cách chạy lại: [báo cáo chạy kiểm thử](../test-execution-report.md).
 

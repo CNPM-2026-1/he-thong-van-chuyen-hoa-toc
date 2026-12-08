@@ -1,6 +1,6 @@
 # Test case STA – Thống kê
 
-Phạm vi: US-42, 43. Phụ trách module theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Hùng. Người soạn và chạy lượt này: Mạnh.
+Phạm vi: US-42, 43. Người phụ trách (soạn và chạy) theo [kế hoạch kiểm thử](../test-plan.md#31-trong-phạm-vi): Hùng.
 
 Kết quả lượt **RUN-20261207-01** trên `develop` `9ee6169` (07/12/2026): **4/4 Pass**. Môi trường, cách chạy lại: [báo cáo chạy kiểm thử](../test-execution-report.md).
 
