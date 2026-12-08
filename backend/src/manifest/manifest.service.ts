@@ -86,6 +86,8 @@ export class ManifestService {
   ) {
     this.assertManagerOrAdmin(user);
 
+    // Chỉ có giá trị khi thao tác chạy thật (không có khi trả lại kết quả idempotency đã lưu).
+    const pending: { orderEvent?: { orderId: string; trackingCode: string; version: number } } = {};
     const result = await this.idempotency.execute(
       user.id,
       `POST:/trips/${tripId}/manifest/items`,
@@ -166,10 +168,11 @@ export class ManifestService {
         });
 
         if (order.status === OrderStatus.RECEIVED) {
-          await tx.order.update({
+          const changedOrder = await tx.order.update({
             where: { id: order.id },
             data: { status: OrderStatus.WAITING_FOR_DISPATCH, version: { increment: 1 } },
           });
+          pending.orderEvent = { orderId: order.id, trackingCode: order.trackingCode, version: changedOrder.version };
           await tx.orderStatusHistory.create({
             data: {
               orderId: order.id,
@@ -225,6 +228,18 @@ export class ManifestService {
       },
       result.resourceVersion,
     );
+    // Trang Chi tiết đơn của khách chỉ nghe order:status_changed (BUG-TRK-002).
+    const { orderEvent } = pending;
+    if (orderEvent) {
+      this.realtime.emitToOrder(orderEvent.orderId, 'order:status_changed', {
+        orderId: orderEvent.orderId,
+        trackingCode: orderEvent.trackingCode,
+        fromStatus: OrderStatus.RECEIVED,
+        toStatus: OrderStatus.WAITING_FOR_DISPATCH,
+        actorId: user.id,
+        reason: 'Thêm kiện hàng vào manifest chuyến xe',
+      }, orderEvent.version);
+    }
     return result;
   }
 
@@ -299,6 +314,7 @@ export class ManifestService {
       let orderVersion = currentOrder.version;
 
       let orderStatusChanged = false;
+      let orderStatusChange: { fromStatus: OrderStatus; toStatus: OrderStatus; reason: string } | null = null;
       let createdIncident: Incident | null = null;
       if (dto.status === ManifestItemStatus.MISSING || dto.status === ManifestItemStatus.DAMAGED) {
         let previousOrderStatus = currentOrder.status;
@@ -327,6 +343,11 @@ export class ManifestService {
             },
           });
           orderStatusChanged = true;
+          orderStatusChange = {
+            fromStatus: currentOrder.status,
+            toStatus: OrderStatus.INCIDENT_HOLD,
+            reason: dto.note ?? `Kiện ${current.package.packageCode} ${dto.status}`,
+          };
         }
         createdIncident = await tx.incident.create({
           data: {
@@ -366,10 +387,22 @@ export class ManifestService {
             },
           });
           orderStatusChanged = true;
+          orderStatusChange = {
+            fromStatus: OrderStatus.IN_TRANSIT,
+            toStatus: OrderStatus.AT_DESTINATION,
+            reason: 'Toàn bộ kiện hàng đã được dỡ tại bến đích',
+          };
         }
       }
 
-      return { item, orderStatusChanged, incident: createdIncident, tripVersion: updatedTrip.version, orderVersion };
+      return {
+        item,
+        orderStatusChanged,
+        orderStatusChange,
+        incident: createdIncident,
+        tripVersion: updatedTrip.version,
+        orderVersion,
+      };
     });
 
     const eventData = {
@@ -385,6 +418,15 @@ export class ManifestService {
     };
     this.realtime.emitToTrip(trip.id, 'manifest:item_scanned', eventData, updated.tripVersion);
     this.realtime.emitToOrder(order.id, 'manifest:item_scanned', eventData, updated.orderVersion);
+    // Trang Chi tiết đơn của khách chỉ nghe order:status_changed (BUG-TRK-002).
+    if (updated.orderStatusChange) {
+      this.realtime.emitToOrder(order.id, 'order:status_changed', {
+        orderId: order.id,
+        trackingCode: order.trackingCode,
+        ...updated.orderStatusChange,
+        actorId: user.id,
+      }, updated.orderVersion);
+    }
 
     if (updated.incident) {
       const incidentEvent = {

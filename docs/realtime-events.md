@@ -13,8 +13,8 @@ const socket = io(API_BASE_URL, {
 });
 ```
 
-- Server xác thực JWT và trạng thái tài khoản trước khi cho kết nối. Không gửi refresh token qua Socket.IO.
-- Khi access token hết hạn, server ngắt kết nối với mã lỗi `TOKEN_EXPIRED`; client refresh bằng REST rồi kết nối lại.
+- Server xác thực JWT và trạng thái tài khoản trong middleware, trước khi cho kết nối: client chỉ nhận sự kiện `connect` khi socket đã gắn người dùng, nên có thể gửi `room:join` ngay trong `connect`. Không gửi refresh token qua Socket.IO.
+- Token thiếu, sai, hết hạn hoặc tài khoản không hoạt động: kết nối bị từ chối, client nhận `connect_error` với `message` là `UNAUTHENTICATED`; client refresh bằng REST rồi kết nối lại.
 
 ## 2. Quy tắc đặt tên và envelope
 
@@ -106,6 +106,7 @@ Client không phát `order:status_changed` hay `delivery:completed`; đây là e
 - `trip:status_changed`: phát sau khi trạng thái chuyến và lịch sử được commit.
 - `manifest:updated`: phát sau khi backend thêm tất cả Package thuộc một Order vào manifest.
 - `manifest:item_scanned`: phát sau khi trạng thái một kiện được cập nhật; `action` có thể là LOADED, UNLOADED, MISSING hoặc DAMAGED.
+- Khi thêm vào manifest (RECEIVED → WAITING_FOR_DISPATCH), dỡ kiện cuối cùng của đơn (→ AT_DESTINATION) hoặc ghi kiện thiếu/hỏng (→ INCIDENT_HOLD), backend phát thêm `order:status_changed` vào room `order:{orderId}`, vì trang Chi tiết đơn của khách chỉ nghe sự kiện này.
 - `delivery:completed`, `order:status_changed`: phát sau khi lần trả hàng, giao dịch COD và trạng thái đơn đã được lưu.
 - `incident:created`, `incident:updated`: phát khi sự cố được tạo hoặc cập nhật.
 - `cod:reconciled`: phát khi tạo phiếu đối soát COD.

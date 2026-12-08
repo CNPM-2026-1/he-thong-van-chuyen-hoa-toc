@@ -80,13 +80,15 @@ Chi tiết ở [danh sách lỗi](bug-log.md).
 | [BUG-UI-001](bug-log.md#bug-ui-001) | Thấp | Nút mở phiếu kê ghi "Manifest" thay vì "Phiếu kê" | [UI-QT12-02](cases/UI-test-cases.md#ui-qt12-02) | New |
 | [BUG-TRP-001](bug-log.md#bug-trp-001) | Thấp | Thông báo lỗi khi xuất bến sớm lộ chữ "manifest", "LOADED" (phát hiện ở RUN-20261207-02) | [E2E-01.S10](e2e-scenarios.md#e2e-01s10) | New |
 | [BUG-CAT-001](bug-log.md#bug-cat-001) | Thấp | Mã lỗi không thống nhất khi xe/tài xế không dùng được để lập chuyến | [CAT-10-04](cases/CAT-test-cases.md#cat-10-04), [CAT-09-02](cases/CAT-test-cases.md#cat-09-02) | New |
+| [BUG-TRK-002](bug-log.md#bug-trk-002) | Trung bình | Thêm vào phiếu kê, dỡ kiện không đẩy realtime cho trang Chi tiết đơn (phát hiện sau lượt chạy, khi diễn tập demo 08/12) | — (US-39) | New |
+| [BUG-TRK-003](bug-log.md#bug-trk-003) | Trung bình | Trang Chi tiết đơn có thể mất realtime sau khi tải lại (phát hiện khi diễn tập demo 08/12) | — (US-39) | New |
 
 Ngoài ra danh sách lỗi ghi 3 lỗi đã sửa trong quá trình làm PB-34/35 (trước lượt chạy này).
 
 ## Chưa kiểm trong lượt này
 
 - API Media (tải ảnh minh chứng lên MinIO) – cần bật MinIO; unit test `media.service.spec.ts` vẫn đạt.
-- Cập nhật realtime qua Socket.IO trên giao diện (trạng thái tự đổi không tải lại trang) – mới kiểm gián tiếp qua thông báo ([INC-37-01](cases/INC-test-cases.md#inc-37-01), [TRK-40-01](cases/TRK-test-cases.md#trk-40-01)).
+- Cập nhật realtime qua Socket.IO trên giao diện (trạng thái tự đổi không tải lại trang) – lượt này mới kiểm gián tiếp qua thông báo ([INC-37-01](cases/INC-test-cases.md#inc-37-01), [TRK-40-01](cases/TRK-test-cases.md#trk-40-01)). Đã kiểm sau đó (08/12) khi diễn tập demo và bằng [realtime-probe.mjs](scripts/realtime-probe.mjs): tiếp nhận, bắt đầu chạy, trả hàng, sự cố tự cập nhật đúng; phát hiện [BUG-TRK-002](bug-log.md#bug-trk-002), [BUG-TRK-003](bug-log.md#bug-trk-003).
 - Bộ Postman/Newman của Linh (nhánh `feature/linh-integration-tests-us21-26`) – còn viết theo phạm vi cũ, chờ cập nhật.
 - Màn hình thông báo trên web quản trị: chưa có, thông báo sự cố cho quản lý chỉ kiểm qua API ([E2E-03.S02](e2e-scenarios.md#e2e-03s02)).
 

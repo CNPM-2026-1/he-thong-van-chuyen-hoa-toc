@@ -2,7 +2,7 @@
 
 Theo [mẫu báo cáo lỗi](templates/bug-report-template.md). Mức độ, vòng đời lỗi: [kế hoạch kiểm thử](test-plan.md#7-quản-lý-lỗi).
 
-Lỗi phát hiện ở lượt [RUN-20261207-01](test-execution-report.md) và [RUN-20261207-02](e2e-scenarios.md) (`develop` `9ee6169`), và các lỗi phát hiện, đã sửa trong lúc làm phạm vi Sprint 3 (PB-34, PB-35, PR #6).
+Lỗi phát hiện ở lượt [RUN-20261207-01](test-execution-report.md) và [RUN-20261207-02](e2e-scenarios.md) (`develop` `9ee6169`), các lỗi phát hiện, đã sửa trong lúc làm phạm vi Sprint 3 (PB-34, PB-35, PR #6), và 2 lỗi realtime phát hiện khi diễn tập [kịch bản demo](../demo-script.md) ngày 08/12/2026 (minh chứng ở [RUN-20261208-01](artifacts/RUN-20261208-01/)).
 
 ## Bảng tổng hợp
 
@@ -11,6 +11,8 @@ Lỗi phát hiện ở lượt [RUN-20261207-01](test-execution-report.md) và [
 | [BUG-UI-001](#bug-ui-001) | Nút mở phiếu kê ghi "Manifest" (tiếng Anh), wireframe ghi "Phiếu kê" | [UI-QT12-02](cases/UI-test-cases.md#ui-qt12-02) | Thấp | P3 | New | Ninh | — | 07/12/2026 | — | — |
 | [BUG-TRP-001](#bug-trp-001) | Thông báo lỗi khi xuất bến sớm lộ từ kỹ thuật "manifest", "LOADED" | [E2E-01.S10](e2e-scenarios.md#e2e-01s10) | Thấp | P3 | New | Mạnh | — | 07/12/2026 | — | — |
 | [BUG-CAT-001](#bug-cat-001) | Mã lỗi không thống nhất khi xe/tài xế không dùng được để lập chuyến | [CAT-10-04](cases/CAT-test-cases.md#cat-10-04), [CAT-09-02](cases/CAT-test-cases.md#cat-09-02) | Thấp | P3 | New | Thành | — | 07/12/2026 | — | — |
+| [BUG-TRK-002](#bug-trk-002) | Thêm đơn vào phiếu kê và dỡ kiện không đẩy cập nhật realtime cho trang Chi tiết đơn của khách | — (diễn tập demo, US-39) | Trung bình | P2 | New | Ninh | — | 08/12/2026 | — | — |
+| [BUG-TRK-003](#bug-trk-003) | Trang Chi tiết đơn có thể mất realtime sau khi tải lại: xin vào room trước khi server xác thực xong socket | — (diễn tập demo, US-39) | Trung bình | P3 | New | Ninh | — | 08/12/2026 | — | — |
 | [BUG-TRK-001](#bug-trk-001) | Tài liệu OpenAPI không đọc được vì trùng anchor YAML `&id047` | — (kiểm tra tài liệu) | Trung bình | P2 | Closed | Ninh | Mạnh | 05/12/2026 | `61f21cb` | Pass 07/12 |
 | [BUG-AUTH-001](#bug-auth-001) | Mẫu số điện thoại trong OpenAPI bị escape hai lần | — (kiểm tra tài liệu) | Thấp | P3 | Closed | Việt | Mạnh | 05/12/2026 | `61f21cb` | Pass 07/12 |
 | [BUG-INC-001](#bug-inc-001) | Cột "Trạng thái" trang Sự cố bị cột thao tác che | [UI-QT13-01](cases/UI-test-cases.md#ui-qt13-01) | Thấp | P3 | Closed | Ninh | Mạnh | 05/12/2026 | `2dd0f96` | Pass 07/12 |
@@ -123,6 +125,84 @@ Cả ba đều không tạo chuyến, nên case CAT-10-04 và CAT-09-02 vẫn Pa
 **Minh chứng:** kết quả thực tế ghi trong [CAT-test-cases.md](cases/CAT-test-cases.md#cat-10-04) và `artifacts/RUN-20261207-01/api-results.json`.
 
 **Ghi chú sửa lỗi:** cần nhóm thống nhất bảng mã lỗi trong hợp đồng API trước khi sửa `backend/src/trips/trips.service.ts`.
+
+**Kiểm thử lại:** —
+
+---
+
+<a id="bug-trk-002"></a>
+### BUG-TRK-002 – Thêm đơn vào phiếu kê và dỡ kiện không đẩy cập nhật realtime cho trang Chi tiết đơn của khách
+
+| Mục | Nội dung |
+|---|---|
+| Case liên quan | Phát hiện khi diễn tập [kịch bản demo](../demo-script.md) (US-39); tái hiện bằng [realtime-probe.mjs](scripts/realtime-probe.mjs) |
+| Build | `9ee6169` |
+| Môi trường | Local; backend :3000; web-admin :5173; web-customer :5174; Chromium (Playwright 1.63) |
+| Vai trò | CUSTOMER (xem đơn), MANAGER/STAFF (thao tác) |
+| Mức độ / Ưu tiên | Trung bình – P2 (khách không thấy 2 trong 5 chặng tự cập nhật, trái tiêu chí US-39 "trạng thái tự đổi không cần tải lại trang"; tải lại trang thì thấy đúng) |
+| Người báo / Ngày | Ninh, 08/12/2026 |
+| Người sửa | — |
+| Trạng thái | New |
+
+**Điều kiện trước:** đơn của `customer@example.com` đã được tiếp nhận; có chuyến cùng tuyến ở trạng thái "Đã lên kế hoạch".
+
+**Các bước tái hiện:**
+1. Khách đăng nhập web khách hàng, vào **Đơn của tôi** → bấm vào đơn, để trang mở.
+2. Quản lý mở phiếu kê của chuyến, thêm đơn đó vào.
+3. Quan sát trang của khách trong 10 giây, không tải lại.
+4. (Tương tự) khi chuyến đã đến bến, nhân viên bấm **Dỡ xuống** kiện của đơn.
+
+**Kết quả mong đợi:** trang khách hiện "Trạng thái đơn vừa được cập nhật" và nhãn đổi sang "Chờ xuất bến" (bước 2), "Đã đến bến nhận" (bước 4), giống các bước tiếp nhận, bắt đầu chạy, trả hàng.
+
+**Kết quả thực tế:** trên server đơn đã là `WAITING_FOR_DISPATCH`, nhưng trang khách vẫn ghi "Bến gửi đã nhận hàng" sau 10 giây; tải lại trang mới thấy "Chờ xuất bến". Ở mức Socket.IO, room của đơn không nhận `order:status_changed` ở 2 thao tác này:
+
+| Thao tác | Trạng thái đơn | Sự kiện vào room của đơn | Kết quả |
+|---|---|---|---|
+| Tiếp nhận tại quầy | RECEIVED | `order:status_changed` | Đúng |
+| Thêm vào phiếu kê | WAITING_FOR_DISPATCH | không có | **Sai** |
+| Chuyến bắt đầu chạy | IN_TRANSIT | `order:status_changed` | Đúng |
+| Dỡ kiện tại bến nhận | AT_DESTINATION | chỉ `manifest:item_scanned` | **Sai** |
+| Bắt đầu trả hàng | OUT_FOR_DELIVERY | `order:status_changed` | Đúng |
+| Xác nhận đã trả hàng | DELIVERED | `delivery:completed`, `order:status_changed` | Đúng |
+
+**Minh chứng:** [quản lý thêm đơn vào phiếu kê](artifacts/RUN-20261208-01/BUG-TRK-002_20261208_quan-ly-them-phieu-ke.png), [trang khách sau 10 giây vẫn "Bến gửi đã nhận hàng"](artifacts/RUN-20261208-01/BUG-TRK-002_20261208_khach-khong-cap-nhat.png), [kết quả realtime-probe.mjs](artifacts/RUN-20261208-01/realtime-probe.txt).
+
+**Ghi chú sửa lỗi:** trong `backend/src/manifest/manifest.service.ts`, `addOrderToManifest` chỉ gửi `manifest:updated` vào room chuyến; `updateItem` gửi `manifest:item_scanned` vào room đơn, trong khi trang `web-customer/src/pages/OrderDetail.jsx` chỉ nghe `order:status_changed`. Cách sửa: gửi thêm `order:status_changed` vào room của từng đơn khi trạng thái đơn đổi ở 2 chỗ này (`updateItem` đã có cờ `orderStatusChanged`). Theo code, nhánh ghi kiện thiếu/hỏng trong `updateItem` (đơn sang `INCIDENT_HOLD`) cũng chỉ gửi `incident:created`, cần kiểm tra cùng lúc. Sau khi sửa chạy lại `realtime-probe.mjs` và [REG-TRK-02](regression-checklist.md#reg-trk-02).
+
+**Kiểm thử lại:** —
+
+---
+
+<a id="bug-trk-003"></a>
+### BUG-TRK-003 – Trang Chi tiết đơn có thể mất realtime sau khi tải lại: xin vào room trước khi server xác thực xong socket
+
+| Mục | Nội dung |
+|---|---|
+| Case liên quan | Phát hiện khi diễn tập [kịch bản demo](../demo-script.md) (US-39); tái hiện bằng [realtime-probe.mjs](scripts/realtime-probe.mjs) |
+| Build | `9ee6169` |
+| Môi trường | Local; backend :3000; web-customer :5174; Node 22 + socket.io-client; Chromium (Playwright 1.63) |
+| Vai trò | CUSTOMER |
+| Mức độ / Ưu tiên | Trung bình – P3 (khi gặp thì trang mất realtime đến lúc rời trang; hiếm gặp trên trình duyệt, mở lại đơn từ menu là hết) |
+| Người báo / Ngày | Ninh, 08/12/2026 |
+| Người sửa | — |
+| Trạng thái | New |
+
+**Điều kiện trước:** khách đã đăng nhập web khách hàng.
+
+**Các bước tái hiện:**
+1. Mở trang chi tiết một đơn rồi bấm F5 (hoặc mở thẳng đường dẫn `#/don-hang/<id>`).
+2. Ở cửa sổ khác, nhân viên làm một thao tác đổi trạng thái đơn (ví dụ tiếp nhận).
+3. Quan sát trang của khách, không tải lại.
+
+Tái hiện chắc chắn hơn ở mức Socket.IO: chạy `node docs/testing/scripts/realtime-probe.mjs`, phần "BUG-TRK-003" kết nối socket và gửi `room:join` ngay trong sự kiện `connect` 5 lần.
+
+**Kết quả mong đợi:** `room:join` luôn thành công (hoặc web tự thử lại khi bị từ chối), trang luôn tự cập nhật.
+
+**Kết quả thực tế:** 4/5 lần `room:join` gửi ngay khi kết nối bị trả `{"ok":false,"error":{"code":"UNAUTHENTICATED","message":"Socket chưa được xác thực"}}`; gửi sau 1,5 giây thì `{"ok":true}`. Web không đọc kết quả và không thử lại, nên khi gặp, trang không nhận sự kiện nào nữa. Trên trình duyệt: gặp 1 lần khi diễn tập demo 08/12 (sau khi tải lại trang, bước "Bắt đầu chạy" không tự cập nhật); thử lại 5 lần sau đó bằng trình duyệt tự động thì không gặp – lỗi phụ thuộc thời điểm.
+
+**Minh chứng:** [kết quả realtime-probe.mjs](artifacts/RUN-20261208-01/realtime-probe.txt).
+
+**Ghi chú sửa lỗi:** `handleConnection` trong `backend/src/realtime/realtime.gateway.ts` xác thực JWT và đọc người dùng từ CSDL bất đồng bộ, còn client nhận `connect` trước khi việc đó xong. `web-customer/src/pages/OrderDetail.jsx` gửi `room:join` ngay khi `connect` mà không xử lý kết quả. Cách sửa (chọn một): phía web, nếu ack trả `UNAUTHENTICATED` thì thử lại sau 300 – 500 ms; hoặc phía backend, xác thực trong middleware `server.use(...)` để socket chỉ `connect` khi đã có `client.data.user`. Sau khi sửa: `realtime-probe.mjs` phải PASS cả 5 lần.
 
 **Kiểm thử lại:** —
 
