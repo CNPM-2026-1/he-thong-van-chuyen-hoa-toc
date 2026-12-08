@@ -15,9 +15,7 @@ export default function Login({ onLogin }) {
 
       const result = await loginApi(values.identifier.trim(), values.password);
 
-      if (!["ADMIN", "MANAGER", "STAFF"].includes(result.user?.role)) {
-        throw new Error("Trang này dành cho nhân viên bến và quản lý. Khách hàng vui lòng dùng web đặt hàng.");
-      }
+     
 
       localStorage.setItem("accessToken", result.accessToken);
       localStorage.setItem("refreshToken", result.refreshToken);
