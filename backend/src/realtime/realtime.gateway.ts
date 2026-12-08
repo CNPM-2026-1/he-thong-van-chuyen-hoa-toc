@@ -6,6 +6,7 @@ import {
   MessageBody,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
@@ -25,7 +26,7 @@ type Ack = { ok: true } | { ok: false; error: { code: string; message: string } 
   transports: ['websocket', 'polling'],
 })
 @Injectable()
-export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
@@ -37,32 +38,40 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     private readonly prisma: PrismaService,
   ) {}
 
-  async handleConnection(client: Socket) {
-    try {
-      const token = client.handshake.auth?.token;
-      if (typeof token !== 'string' || !token.trim()) {
-        client.disconnect(true);
-        return;
-      }
+  // Xác thực trong middleware để client chỉ nhận sự kiện `connect` khi socket đã có user.
+  // Trước đây xác thực nằm trong handleConnection (chạy sau `connect`), nên room:join gửi ngay
+  // khi vừa kết nối có thể bị UNAUTHENTICATED (BUG-TRK-003).
+  afterInit(server: Server) {
+    server.use((client, next) => {
+      void this.authenticate(client.handshake.auth?.token).then((user) => {
+        if (!user) return next(new Error('UNAUTHENTICATED'));
+        client.data.user = user;
+        next();
+      });
+    });
+  }
 
+  async handleConnection(client: Socket) {
+    const user = client.data.user as User | undefined;
+    if (!user) {
+      client.disconnect(true);
+      return;
+    }
+    await client.join(this.userRoom(user.id));
+  }
+
+  async authenticate(token: unknown): Promise<User | null> {
+    if (typeof token !== 'string' || !token.trim()) return null;
+    try {
       const payload = await this.jwt.verifyAsync<{ sub: string; type?: string }>(token, {
         secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
       });
-      if (payload.type !== 'access' || !payload.sub) {
-        client.disconnect(true);
-        return;
-      }
-
+      if (payload.type !== 'access' || !payload.sub) return null;
       const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
-      if (!user || user.deletedAt || user.status !== 'ACTIVE') {
-        client.disconnect(true);
-        return;
-      }
-
-      client.data.user = user;
-      await client.join(this.userRoom(user.id));
+      if (!user || user.deletedAt || user.status !== 'ACTIVE') return null;
+      return user;
     } catch {
-      client.disconnect(true);
+      return null;
     }
   }
 
