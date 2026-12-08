@@ -1,0 +1,17 @@
+
+> hoatoc-backend@0.1.0 db:seed
+> prisma db seed
+
+Environment variables loaded from .env
+Running seed command `ts-node --transpile-only prisma/seed.ts` ...
+Seed xong: tài khoản, danh mục, 1 đơn mẫu và kiện mẫu (mật khẩu: Password123!):
+┌─────────┬────────────┬────────────────────────┬──────────────┐
+│ (index) │ role       │ email                  │ phone        │
+├─────────┼────────────┼────────────────────────┼──────────────┤
+│ 0       │ 'CUSTOMER' │ 'customer@example.com' │ '0900000001' │
+│ 1       │ 'STAFF'    │ 'staff@example.com'    │ '0900000002' │
+│ 2       │ 'MANAGER'  │ 'manager@example.com'  │ '0900000004' │
+│ 3       │ 'ADMIN'    │ 'admin@example.com'    │ '0900000005' │
+└─────────┴────────────┴────────────────────────┴──────────────┘
+
+🌱  The seed command has been executed.
