@@ -3,9 +3,7 @@ import Login from "./Login";
 import Dashboard from "./Dashboard";
 import { logoutApi } from "./api";
 
-// STAFF dùng web-admin để tiếp nhận hàng, quét phiếu kê và trả hàng tại quầy
-const ALLOWED_ROLES = ["ADMIN", "MANAGER", "STAFF"];
-
+const ALLOWED_ROLES = ["ADMIN", "MANAGER", "STAFF", "CUSTOMER"];
 export default function App() {
   const [user, setUser] = useState(() => {
     try {
