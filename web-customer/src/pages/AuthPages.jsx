@@ -42,7 +42,7 @@ export function LoginPage() {
           </Form.Item>
           <Button type="primary" htmlType="submit" size="large" block loading={busy}>Đăng nhập</Button>
         </Form>
-        <p style={{ marginBottom: 0, marginTop: 16 }}>Chưa có tài khoản? <a href={`#/dang-ky?next=${encodeURIComponent(nextPath())}`}>Đăng ký</a></p>
+        <p className="auth-switch" style={{ marginBottom: 0, marginTop: 16 }}>Chưa có tài khoản? <a href={`#/dang-ky?next=${encodeURIComponent(nextPath())}`}>Đăng ký</a></p>
         <p style={{ fontSize: 13, color: "var(--muted)", marginBottom: 0 }}>Tài khoản chạy thử: customer@example.com / Password123!</p>
       </div>
     </div>
@@ -90,7 +90,7 @@ export function RegisterPage() {
           </Form.Item>
           <Button type="primary" htmlType="submit" size="large" block loading={busy}>Đăng ký</Button>
         </Form>
-        <p style={{ marginBottom: 0, marginTop: 16 }}>Đã có tài khoản? <a href={`#/dang-nhap?next=${encodeURIComponent(nextPath())}`}>Đăng nhập</a></p>
+        <p className="auth-switch" style={{ marginBottom: 0, marginTop: 16 }}>Đã có tài khoản? <a href={`#/dang-nhap?next=${encodeURIComponent(nextPath())}`}>Đăng nhập</a></p>
       </div>
     </div>
   );

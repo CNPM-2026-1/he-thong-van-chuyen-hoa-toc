@@ -106,7 +106,7 @@ export default function CreateOrder() {
           <div className="grid2">
             <div className="card">
               <Divider orientation="left" style={{ marginTop: 0 }}>Tuyến gửi</Divider>
-              <div className="grid3" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
+              <div className="grid-2col">
                 <Form.Item name="originStationId" label="Bến gửi" rules={[{ required: true, message: "Chọn bến gửi" }]}>
                   <Select showSearch optionFilterProp="label" placeholder="Chọn bến" options={originStations(routes, stations).map((s) => ({ value: s.id, label: stationLabel(s) }))} />
                 </Form.Item>
@@ -116,14 +116,14 @@ export default function CreateOrder() {
               </div>
 
               <Divider orientation="left">Người gửi</Divider>
-              <div className="grid3" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
+              <div className="grid-2col">
                 <Form.Item name="senderName" label="Họ tên" rules={[{ required: true, whitespace: true, message: "Nhập họ tên" }]}><Input maxLength={120} /></Form.Item>
                 <Form.Item name="senderPhone" label="Số điện thoại" rules={[{ required: true, message: "Nhập SĐT" }, PHONE]}><Input inputMode="tel" /></Form.Item>
               </div>
               <Form.Item name="senderAddress" label="Địa chỉ"><Input maxLength={255} /></Form.Item>
 
               <Divider orientation="left">Người nhận</Divider>
-              <div className="grid3" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))" }}>
+              <div className="grid-2col">
                 <Form.Item name="recipientName" label="Họ tên" rules={[{ required: true, whitespace: true, message: "Nhập họ tên người nhận" }]}><Input maxLength={120} /></Form.Item>
                 <Form.Item name="recipientPhone" label="Số điện thoại" extra="Nhân viên bến nhận liên hệ số này khi hàng tới" rules={[{ required: true, message: "Nhập SĐT người nhận" }, PHONE]}><Input inputMode="tel" /></Form.Item>
               </div>
