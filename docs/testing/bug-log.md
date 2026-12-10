@@ -9,7 +9,7 @@ Lỗi phát hiện ở lượt [RUN-20261207-01](test-execution-report.md) và [
 | Mã lỗi | Tiêu đề | Case | Mức độ | Ưu tiên | Trạng thái | Người báo | Người sửa | Ngày báo | SHA sửa | Kiểm thử lại |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [BUG-UI-001](#bug-ui-001) | Nút mở phiếu kê ghi "Manifest" (tiếng Anh), wireframe ghi "Phiếu kê" | [UI-QT12-02](cases/UI-test-cases.md#ui-qt12-02) | Thấp | P3 | Fixed | Ninh | Ninh | 07/12/2026 | `6f88f83` (chờ merge) | Pass 09/12 |
-| [BUG-UI-002](#bug-ui-002) | Tài khoản khách hàng đăng nhập được vào web quản trị (hồi quy US-06) | [UI-QT01-01](cases/UI-test-cases.md#ui-qt01-01-0912) | Cao | P1 | Fixed | Ninh | Mạnh | 09/12/2026 | `8dafea3` (PR #11) | Chờ chạy lại |
+| [BUG-UI-002](#bug-ui-002) | Tài khoản khách hàng đăng nhập được vào web quản trị (hồi quy US-06) | [UI-QT01-01](cases/UI-test-cases.md#ui-qt01-01-0912) | Cao | P1 | Closed | Ninh | Mạnh | 09/12/2026 | `8dafea3` (PR #11) | Pass 10/12 |
 | [BUG-TRP-001](#bug-trp-001) | Thông báo lỗi khi xuất bến sớm lộ từ kỹ thuật "manifest", "LOADED" | [E2E-01.S10](e2e-scenarios.md#e2e-01s10) | Thấp | P3 | New | Mạnh | — | 07/12/2026 | — | — |
 | [BUG-CAT-001](#bug-cat-001) | Mã lỗi không thống nhất khi xe/tài xế không dùng được để lập chuyến | [CAT-10-04](cases/CAT-test-cases.md#cat-10-04), [CAT-09-02](cases/CAT-test-cases.md#cat-09-02) | Thấp | P3 | New | Thành | — | 07/12/2026 | — | — |
 | [BUG-TRK-002](#bug-trk-002) | Thêm đơn vào phiếu kê và dỡ kiện không đẩy cập nhật realtime cho trang Chi tiết đơn của khách | — (diễn tập demo, US-39) | Trung bình | P2 | Closed | Ninh | Mạnh | 08/12/2026 | `dff085a` (PR #8) | Pass 09/12 |
@@ -295,8 +295,8 @@ Tái hiện chắc chắn hơn ở mức Socket.IO: chạy `node docs/testing/sc
 | Vai trò | CUSTOMER |
 | Mức độ / Ưu tiên | Cao – P1 (sai tiêu chí US-06 "phân quyền theo vai trò"; khách thấy menu Vận hành, Quản lý đơn hàng, Chuyến xe của nhân viên. Backend vẫn chặn API theo vai trò nên khách không đọc/sửa được dữ liệu, nhưng giao diện quản trị lộ ra và sẽ báo lỗi khi bấm) |
 | Người báo / Ngày | Ninh, 09/12/2026 |
-| Người sửa | — |
-| Trạng thái | New |
+| Người sửa | Mạnh |
+| Trạng thái | Closed |
 
 **Điều kiện trước:** có tài khoản khách hàng mẫu.
 
@@ -312,6 +312,6 @@ Tái hiện chắc chắn hơn ở mức Socket.IO: chạy `node docs/testing/sc
 
 **Nguyên nhân:** 2 commit ngày 08/12/2026 trên `develop`: `a22b547` bỏ kiểm tra vai trò trong `web-admin/src/Login.jsx`; `4ff725e` thêm `CUSTOMER` vào `ALLOWED_ROLES` trong `web-admin/src/App.jsx`.
 
-**Ghi chú sửa lỗi:** ngày 10/12/2026, PR #11 đưa `develop` về bản `599a52b`, gỡ luôn 2 commit gây lỗi (`a22b547`, `4ff725e`). Cần chạy lại UI-QT01-01 và [E2E-04](e2e-scenarios.md#e2e-04) trên `develop` mới để đóng lỗi.
+**Ghi chú sửa lỗi:** ngày 10/12/2026, PR #11 (`8dafea3`) đưa `develop` về bản `599a52b`, gỡ 2 commit gây lỗi (`a22b547`, `4ff725e`). Web quản trị chỉ cho `ADMIN`, `MANAGER`, `STAFF` ở cả bước đăng nhập (`Login.jsx`) và khôi phục phiên (`App.jsx`, `ALLOWED_ROLES`).
 
-**Kiểm thử lại:** —
+**Kiểm thử lại:** 10/12/2026, `develop` `ae89154`: tài khoản khách hàng bị từ chối khi đăng nhập web quản trị, phiên khách cũ bị loại khi tải lại. Pass, Ninh. Đóng lỗi.
