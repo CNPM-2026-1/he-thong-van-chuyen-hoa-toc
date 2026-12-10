@@ -1,0 +1,26 @@
+[
+  {
+    "id": "UI-QT01-R1",
+    "bug": "BUG-AUTH-003",
+    "title": "Mở trang đăng nhập web quản trị",
+    "expected": "Không hiện email và mật khẩu của tài khoản ADMIN/MANAGER/STAFF",
+    "actual": "Trang hiện: \"ADMIN: admin@example.com / Password123!\"; bản build production (vite build) cũng chứa mật khẩu: có",
+    "result": "Fail"
+  },
+  {
+    "id": "UI-QT10-R1",
+    "bug": "BUG-CAT-002",
+    "title": "STAFF đăng xuất, MANAGER đăng nhập trên cùng tab rồi mở Chuyến xe",
+    "expected": "Cột Xe hiện biển số 51C-342.50",
+    "actual": "Dòng chuyến: \"RV-HN-HCM-34252 HN-HCM — — 11:38:55 10/12/2026 17:38:55 11/12/2026 Đã lên kế hoạch Phiếu kê Bắt đầu xếp hàng Hủy\"",
+    "result": "Fail"
+  },
+  {
+    "id": "UI-QT10-R2",
+    "bug": "BUG-CAT-002",
+    "title": "MANAGER mở Chuyến xe khi danh mục có hơn 100 xe",
+    "expected": "Cột Xe hiện biển số 99Z-342.53",
+    "actual": "Dòng chuyến: \"RV-HN-HCM-34256 HN-HCM — Tai Xe Do 34254 11:38:59 10/12/2026 17:38:59 11/12/2026 Đã lên kế hoạch Phiếu kê Bắt đầu xếp hàng Hủy\" (danh mục 105 xe)",
+    "result": "Fail"
+  }
+]
