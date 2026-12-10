@@ -104,11 +104,37 @@ Cùng build `9ee6169`, CSDL tạo mới + seed. Chạy lại toàn bộ API và 
 | Checklist hồi quy | 26/27 mục Pass | [regression-checklist.md](regression-checklist.md) |
 | Ma trận truy vết | 41/41 story có case; 40/41 story mọi case Pass (US-22 vướng BUG-UI-001) | [traceability-matrix.md](traceability-matrix.md) |
 
+## Vòng 3 – RUN-20261209-01/02 (TRK, giao diện, điện thoại)
+
+Người chạy: Ninh, 09/12/2026. Mục đích: kiểm thử lại 2 lỗi realtime đã sửa ở PR #8 và BUG-UI-001, bổ sung case TRK còn thiếu (realtime, phân quyền, số chưa đọc), kiểm tra web khách trên điện thoại.
+
+| Mục | Giá trị |
+|---|---|
+| Build | RUN-01: `develop` `4ff725e` (+ sửa BUG-UI-001). RUN-02: nhánh `test/trk-ui-ninh` `6f88f83` = `4ff725e` + sửa giao diện BUG-UI-001, 003, 004, 005 (không đổi backend) |
+| Môi trường | Ubuntu, Node 22, PostgreSQL 16 (CSDL tạo mới, 8 migration + seed), backend `node dist/main.js`, 2 web `vite`; Playwright 1.63 + Chromium |
+| Script | [`trk-ui-cases.mjs`](scripts/trk-ui-cases.mjs) (mới), [`api-cases.mjs`](scripts/api-cases.mjs), [`realtime-probe.mjs`](scripts/realtime-probe.mjs) |
+
+| Loại | RUN-01 (trước sửa) | RUN-02 (sau sửa) | Tài liệu |
+|---|---|---|---|
+| TRK API + Socket.IO (case mới) | 13/13 Pass | 13/13 Pass | [TRK-test-cases.md](cases/TRK-test-cases.md), [trk-ui-results.json](artifacts/RUN-20261209-02/trk-ui-results.json) |
+| TRK API (5 case cũ, chạy lại) | — | 5/5 Pass | [api-trk-results.json](artifacts/RUN-20261209-02/api-trk-results.json) |
+| `realtime-probe.mjs` | — | 11/11 PASS (BUG-TRK-002, 003 đã hết) | [realtime-probe.txt](artifacts/RUN-20261209-02/realtime-probe.txt) |
+| Giao diện chức năng, hồi quy | 6/7 Pass | 6/7 Pass, UI-QT01-01 Fail ([BUG-UI-002](bug-log.md#bug-ui-002)) | [UI-test-cases.md](cases/UI-test-cases.md#lượt-run-20261209-0102--bổ-sung-của-ninh-09122026) |
+| Điện thoại (8 màn hình × 3 khổ) | 1/8 Pass | 8/8 Pass | [mobile-ui-checklist.md](mobile-ui-checklist.md) |
+| Unit test backend (Jest) | — | 76/76 Pass (11 file) | `cd backend && npx jest` |
+| Build 2 web (`vite build`) | — | Thành công | |
+| **Tổng case lượt RUN-02** (trừ unit test) | 20/28 | **27/28** + 5 case cũ Pass | |
+
+Lỗi: đóng [BUG-TRK-002](bug-log.md#bug-trk-002), [BUG-TRK-003](bug-log.md#bug-trk-003); sửa [BUG-UI-001](bug-log.md#bug-ui-001), [BUG-UI-003](bug-log.md#bug-ui-003), [BUG-UI-004](bug-log.md#bug-ui-004), [BUG-UI-005](bug-log.md#bug-ui-005) (đóng khi PR được merge); mở mới [BUG-UI-002](bug-log.md#bug-ui-002) mức Cao (khách vào được web quản trị, do 2 commit ngày 08/12 trên `develop`).
+
+Ghi chú: khi chạy lại `api-cases.mjs` trên máy này, ORD-15-01 báo lỗi vì script gọi `psql` cổng 5433 mặc định trong khi CSDL ở cổng 5432 (môi trường, không phải lỗi sản phẩm); các case khác 104/104 Pass. Chưa chạy lại 4 kịch bản E2E.
+
 ## Chạy lại
 
 1. Trong `backend`: tạo CSDL mới, `npx prisma migrate deploy`, `npm run db:seed`, `npm run build`, `node dist/main.js`.
 2. Chạy `web-admin` và `web-customer` bằng `npm run dev`.
 3. Cần `psql` trong PATH (case quét mã QR đọc `qr_code` từ CSDL). Tại gốc repo: `node docs/testing/scripts/api-cases.mjs docs/testing/artifacts/<RUN>` rồi `node docs/testing/scripts/ui-cases.mjs docs/testing/artifacts/<RUN>`, `node docs/testing/scripts/e2e-cases.mjs docs/testing/artifacts/<RUN>`. Kết quả ghi ra `api-results.json`, `ui-results.json`, `e2e-results.json` và thư mục ảnh `evidence/`.
 4. Unit test: `cd backend && npm test`.
+5. Case TRK bổ sung, giao diện, điện thoại (cần gói `playwright`): `node docs/testing/scripts/trk-ui-cases.mjs docs/testing/artifacts/<RUN>`; realtime: `node docs/testing/scripts/realtime-probe.mjs`.
 
 Script tạo dữ liệu mới mỗi lần chạy nên chạy lại trên cùng CSDL vẫn được; số liệu thống kê (STA) sẽ tăng theo số lần chạy.

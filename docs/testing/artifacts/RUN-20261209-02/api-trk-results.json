@@ -1,0 +1,67 @@
+[
+  {
+    "id": "TRK-38-01",
+    "us": "US-38",
+    "role": "Không đăng nhập",
+    "name": "Tra cứu công khai theo mã vận đơn",
+    "pre": "Đơn đã tiếp nhận",
+    "steps": "GET /public/tracking/:code",
+    "input": "trackingCode",
+    "expect": "HTTP 200; có trạng thái, dòng thời gian; tên người nhận bị che; không có SĐT, địa chỉ",
+    "mod": "TRK",
+    "status": "Pass",
+    "actual": "HTTP 200; RECEIVED (\"Bến gửi đã tiếp nhận\"); người nhận \"N**** N*** Thu\"; không lộ SĐT"
+  },
+  {
+    "id": "TRK-38-02",
+    "us": "US-38",
+    "role": "Không đăng nhập",
+    "name": "Tra cứu mã vận đơn không tồn tại",
+    "pre": "—",
+    "steps": "GET /public/tracking/HT000000000000",
+    "input": "Mã không có",
+    "expect": "HTTP 404",
+    "mod": "TRK",
+    "status": "Pass",
+    "actual": "HTTP 404 / NOT_FOUND"
+  },
+  {
+    "id": "TRK-39-01",
+    "us": "US-39",
+    "role": "CUSTOMER",
+    "name": "Khách xem dòng thời gian đơn của mình",
+    "pre": "Đơn đã qua tiếp nhận và xếp chuyến",
+    "steps": "GET /orders/:id/tracking",
+    "input": "—",
+    "expect": "HTTP 200; dòng thời gian theo thứ tự: PENDING_RECEIPT → RECEIVED → WAITING_FOR_DISPATCH",
+    "mod": "TRK",
+    "status": "Pass",
+    "actual": "HTTP 200; PENDING_RECEIPT → RECEIVED → WAITING_FOR_DISPATCH"
+  },
+  {
+    "id": "TRK-40-01",
+    "us": "US-40",
+    "role": "CUSTOMER",
+    "name": "Khách nhận thông báo khi bến gửi nhận hàng",
+    "pre": "Khách mới có đơn PENDING_RECEIPT",
+    "steps": "1. Nhân viên tiếp nhận\n2. Khách GET /notifications",
+    "input": "—",
+    "expect": "Có thông báo chứa mã vận đơn",
+    "mod": "TRK",
+    "status": "Pass",
+    "actual": "HTTP 200; 1 thông báo; \"Bến gửi đã tiếp nhận hàng\""
+  },
+  {
+    "id": "TRK-40-02",
+    "us": "US-40",
+    "role": "CUSTOMER",
+    "name": "Đánh dấu thông báo đã đọc",
+    "pre": "Khách có thông báo chưa đọc",
+    "steps": "PATCH /notifications/:id/read",
+    "input": "—",
+    "expect": "HTTP 200; readAt có giá trị",
+    "mod": "TRK",
+    "status": "Pass",
+    "actual": "HTTP 200; readAt 2026-12-09T20:24:25.999Z"
+  }
+]
