@@ -9,7 +9,7 @@ Lỗi phát hiện ở lượt [RUN-20261207-01](test-execution-report.md) và [
 | Mã lỗi | Tiêu đề | Case | Mức độ | Ưu tiên | Trạng thái | Người báo | Người sửa | Ngày báo | SHA sửa | Kiểm thử lại |
 |---|---|---|---|---|---|---|---|---|---|---|
 | [BUG-UI-001](#bug-ui-001) | Nút mở phiếu kê ghi "Manifest" (tiếng Anh), wireframe ghi "Phiếu kê" | [UI-QT12-02](cases/UI-test-cases.md#ui-qt12-02) | Thấp | P3 | Fixed | Ninh | Ninh | 07/12/2026 | `6f88f83` (chờ merge) | Pass 09/12 |
-| [BUG-UI-002](#bug-ui-002) | Tài khoản khách hàng đăng nhập được vào web quản trị (hồi quy US-06) | [UI-QT01-01](cases/UI-test-cases.md#ui-qt01-01-0912) | Cao | P1 | New | Ninh | — | 09/12/2026 | — | — |
+| [BUG-UI-002](#bug-ui-002) | Tài khoản khách hàng đăng nhập được vào web quản trị (hồi quy US-06) | [UI-QT01-01](cases/UI-test-cases.md#ui-qt01-01-0912) | Cao | P1 | Fixed | Ninh | Duy | 09/12/2026 | `4f427e3` | Static pass; build blocked bởi thiếu dependencies |
 | [BUG-UI-003](#bug-ui-003) | Ô nhập web khách cỡ chữ 15 px, iPhone tự phóng to trang khi chạm vào ô | [UI-KH00-02](cases/UI-test-cases.md#ui-kh00-02), 06, 07 | Thấp | P3 | Fixed | Ninh | Ninh | 09/12/2026 | `6f88f83` (chờ merge) | Pass 09/12 |
 | [BUG-UI-004](#bug-ui-004) | Mã vận đơn bị ngắt giữa dòng ở màn hình 360 px; ô chọn bến ở form Gửi hàng bị cắt chữ | [UI-KH00-03](cases/UI-test-cases.md#ui-kh00-03), 06, 08 | Thấp | P3 | Fixed | Ninh | Ninh | 09/12/2026 | `6f88f83` (chờ merge) | Pass 09/12 |
 | [BUG-UI-005](#bug-ui-005) | Liên kết "Đăng ký"/"Đăng nhập" cao 19 px, khó bấm trên điện thoại | [UI-KH00-04](cases/UI-test-cases.md#ui-kh00-04), 05 | Thấp | P3 | Fixed | Ninh | Ninh | 09/12/2026 | `6f88f83` (chờ merge) | Pass 09/12 |
@@ -77,8 +77,8 @@ Ghi chú: `npm install` ở web làm thay đổi `backend/package-lock.json` ngo
 | Vai trò | MANAGER |
 | Mức độ / Ưu tiên | Thấp – P3 (chặn đúng, chỉ khó hiểu với người dùng) |
 | Người báo / Ngày | Mạnh, 07/12/2026 |
-| Người sửa | — |
-| Trạng thái | New |
+| Người sửa | Duy |
+| Trạng thái | Fixed |
 
 **Điều kiện trước:** chuyến "Đang xếp hàng" có kiện chưa xếp lên xe.
 
@@ -315,9 +315,9 @@ Tái hiện chắc chắn hơn ở mức Socket.IO: chạy `node docs/testing/sc
 
 **Nguyên nhân:** 2 commit ngày 08/12/2026 trên `develop`: `a22b547` bỏ kiểm tra vai trò trong `web-admin/src/Login.jsx`; `4ff725e` thêm `CUSTOMER` vào `ALLOWED_ROLES` trong `web-admin/src/App.jsx`.
 
-**Ghi chú sửa lỗi:** chưa sửa trong PR của Ninh vì là thay đổi có chủ ý của thành viên khác, cần nhóm xác nhận lý do. Nếu không có lý do giữ: hoàn lại 2 commit trên (`git revert 4ff725e a22b547`), rồi chạy lại UI-QT01-01 và [E2E-04](e2e-scenarios.md#e2e-04).
+**Ghi chú sửa lỗi:** khôi phục allowlist `ADMIN`, `MANAGER`, `STAFF` ở cả bước đăng nhập và khôi phục session trong commit `4f427e3`.
 
-**Kiểm thử lại:** —
+**Kiểm thử lại:** đã kiểm tra tĩnh: CUSTOMER bị từ chối trước khi lưu token/session; session CUSTOMER cũ bị loại khi tải lại ứng dụng. `npm.cmd run build` chưa chạy được trong môi trường hiện tại vì thư mục `web-admin/node_modules` chưa được cài đặt.
 
 ---
 
