@@ -1,0 +1,10 @@
+[
+  {
+    "id": "TRK-40-R1",
+    "bug": "BUG-TRK-004",
+    "title": "Web khách mất kết nối socket sau khi access token hết hạn",
+    "expected": "Socket tự kết nối lại với token mới và tiếp tục nhận thông báo",
+    "actual": "Sự kiện: connect, connect_error:UNAUTHENTICATED; sau 8 giây: connected=false, còn thử lại=false",
+    "result": "Fail"
+  }
+]

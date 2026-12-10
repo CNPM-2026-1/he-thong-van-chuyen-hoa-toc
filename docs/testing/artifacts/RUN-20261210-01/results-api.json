@@ -1,0 +1,98 @@
+[
+  {
+    "id": "TRP-00-R1",
+    "bug": "BUG-TRP-002",
+    "title": "MANAGER cho xuất bến khi 1 đơn có kiện MISSING lúc xếp hàng, đơn còn lại đã LOADED",
+    "expected": "Có cách đi tiếp: gỡ đơn có kiện thiếu khỏi phiếu kê, hoặc xuất bến với các đơn còn lại (2xx)",
+    "actual": "Xuất bến 409/MANIFEST_NOT_READY; gỡ kiện DELETE 404; sau khi đóng sự cố (RESUME), quét lại LOADED 409/INVALID_MANIFEST_ITEM_TRANSITION, xuất bến lần 2 409/MANIFEST_NOT_READY. Chỉ còn cách hủy chuyến",
+    "result": "Fail"
+  },
+  {
+    "id": "INC-37-R1",
+    "bug": "BUG-INC-002",
+    "title": "MANAGER đóng sự cố (RESUME) cho đơn mà mọi kiện đã dỡ ở bến nhận trong lúc tạm giữ",
+    "expected": "Đơn về AT_DESTINATION; STAFF bắt đầu trả hàng được (200)",
+    "actual": "Lúc dỡ: INCIDENT_HOLD; đóng sự cố 200; sau RESUME: IN_TRANSIT; bắt đầu trả hàng 409/ORDER_NOT_AT_DESTINATION",
+    "result": "Fail"
+  },
+  {
+    "id": "INC-37-R2",
+    "bug": "BUG-INC-002",
+    "title": "MANAGER đóng sự cố kiện thiếu (RESUME) sau khi tìm thấy kiện ở bến nhận",
+    "expected": "Có đường đi tiếp tới trả hàng (ghi nhận lại kiện, đơn về AT_DESTINATION), hoặc hệ thống chặn RESUME và yêu cầu RETURN",
+    "actual": "Đóng sự cố 200; sau RESUME: IN_TRANSIT; dỡ lại kiện thiếu 409/INVALID_MANIFEST_ITEM_TRANSITION; bắt đầu trả hàng 409/ORDER_NOT_AT_DESTINATION",
+    "result": "Fail"
+  },
+  {
+    "id": "AUTH-02-R1",
+    "bug": "BUG-AUTH-002",
+    "title": "Gửi 30 lần đăng nhập sai liên tiếp cho cùng tài khoản rồi đăng nhập đúng",
+    "expected": "Sau vài lần sai bị chặn tạm (429) hoặc khóa tạm",
+    "actual": "30 lần đều 401; lần đăng nhập đúng ngay sau đó 200",
+    "result": "Fail"
+  },
+  {
+    "id": "TRK-38-R1",
+    "bug": "BUG-AUTH-002",
+    "title": "Tra cứu công khai 30 mã vận đơn liên tiếp (dò mã)",
+    "expected": "Bị giới hạn tốc độ (429)",
+    "actual": "30 lần đều 404",
+    "result": "Fail"
+  },
+  {
+    "id": "AUTH-00-R1",
+    "bug": "BUG-AUTH-004",
+    "title": "Origin lạ gọi REST và Socket.IO khi CORS_ORIGINS chỉ có 2 web của nhóm",
+    "expected": "Cả REST và Socket.IO đều không trả Access-Control-Allow-Origin cho origin lạ",
+    "actual": "REST: (không có); Socket.IO: http://evil.example (HTTP 200)",
+    "result": "Fail"
+  },
+  {
+    "id": "AUTH-00-R2",
+    "bug": "BUG-AUTH-004",
+    "title": "Mở /api/docs (Swagger) khi chạy bản build (node dist/main)",
+    "expected": "Tắt Swagger khi NODE_ENV=production",
+    "actual": "HTTP 200 (không có cờ nào để tắt)",
+    "result": "Fail"
+  },
+  {
+    "id": "STA-42-R1",
+    "bug": "BUG-STA-001",
+    "title": "MANAGER xem thống kê ngày 05/12 có 1 đơn tạo lúc 01:00 sáng 05/12 giờ Việt Nam",
+    "expected": "Tổng đơn ngày 05/12 = 1",
+    "actual": "Ngày 05/12: 0 đơn; ngày 04/12: 1 đơn (đơn bị tính sang ngày hôm trước)",
+    "result": "Fail"
+  },
+  {
+    "id": "INC-37-R3",
+    "bug": "BUG-INC-003",
+    "title": "MANAGER và ADMIN cùng lúc đóng 2 sự cố của một đơn (8 lần)",
+    "expected": "Đơn luôn được trả về trạng thái trước sự cố (RECEIVED)",
+    "actual": "8/8 lần đơn kẹt ở INCIDENT_HOLD dù không còn sự cố mở (200/200→INCIDENT_HOLD, 200/200→INCIDENT_HOLD, 200/200→INCIDENT_HOLD, 200/200→INCIDENT_HOLD, 200/200→INCIDENT_HOLD, 200/200→INCIDENT_HOLD, 200/200→INCIDENT_HOLD, 200/200→INCIDENT_HOLD)",
+    "result": "Fail"
+  },
+  {
+    "id": "TRP-22-R1",
+    "bug": "BUG-TRP-003",
+    "title": "MANAGER bấm \"Bắt đầu xếp hàng\" 4 lần cùng lúc cho một chuyến",
+    "expected": "Một lần 200, các lần còn lại 409 (INVALID_TRIP_STATUS_TRANSITION hoặc CONCURRENT_MODIFICATION)",
+    "actual": "15 phản hồi 500 \"Lỗi hệ thống\" (200/500/500/500, 500/500/200/500, 200/500/500/500, 200/500/500/500, 500/200/500/500)",
+    "result": "Fail"
+  },
+  {
+    "id": "RCV-18-R1",
+    "bug": "BUG-RCV-001",
+    "title": "ADMIN tiếp nhận đơn tại quầy (ADMIN làm được trả hàng tại quầy, điều phối chuyến)",
+    "expected": "Thống nhất quyền với các thao tác quầy khác: 200",
+    "actual": "HTTP 403/FORBIDDEN; cùng ADMIN đổi trạng thái chuyến: 200",
+    "result": "Fail"
+  },
+  {
+    "id": "AUTH-01-R1",
+    "bug": "BUG-AUTH-005",
+    "title": "Khách đăng ký bằng số điện thoại của một tài khoản đã bị xóa",
+    "expected": "Đăng ký được (201), hoặc SRS ghi rõ số đã dùng thì không dùng lại",
+    "actual": "Xóa tài khoản 200; đăng ký 409/DUPLICATE \"Số điện thoại đã được sử dụng\"",
+    "result": "Fail"
+  }
+]
