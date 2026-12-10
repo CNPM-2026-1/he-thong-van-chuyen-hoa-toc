@@ -1,0 +1,8 @@
+PASS src/statistics/statistics.service.spec.ts
+PASS src/drivers/drivers.service.spec.ts
+
+Test Suites: 9 passed, 9 total
+Tests:       61 passed, 61 total
+Snapshots:   0 total
+Time:        4.613 s
+Ran all test suites.

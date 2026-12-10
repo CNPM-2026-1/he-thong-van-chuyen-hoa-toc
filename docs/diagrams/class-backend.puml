@@ -1,0 +1,188 @@
+@startuml
+title Class Diagram – Các lớp chính của backend NestJS (luồng đơn hàng bến → bến)
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+hide empty members
+
+package "common" {
+  class JwtAuthGuard <<guard>> {
+    +canActivate(ctx): boolean
+  }
+  class RolesGuard <<guard>> {
+    +canActivate(ctx): boolean
+  }
+  class AllExceptionsFilter <<filter>> {
+    +catch(err, host): void
+  }
+  class IdempotencyService <<service>> {
+    +execute(actor, operation, key, body, fn)
+    +executeWithMeta(...): {data, replayed}
+  }
+  class ApiException {
+    +code: String
+    +status: Int
+    {static} +notFound(msg)
+    {static} +conflict(code, msg)
+  }
+}
+
+class PrismaService <<service>> {
+  +$transaction(fn)
+}
+
+package "auth" {
+  class AuthController <<controller>> {
+    +register(dto)
+    +login(dto)
+    +refresh(dto)
+    +logout(user)
+    +me(user)
+  }
+  class AuthService <<service>> {
+    +register(dto)
+    +login(dto)
+    +refresh(token)
+    +logout(token)
+    +revokeAll(userId)
+  }
+}
+
+package "pricing" {
+  class PricingController <<controller>> {
+    +quote(dto)
+  }
+  class PricingService <<service>> {
+    +quote(dto)
+    +findRouteBetween(originId, destId)
+    +findEffectiveRule(routeId, at)
+    +calculate(rule, weightGrams, level, cod): Quote
+  }
+}
+
+package "orders" {
+  class OrdersController <<controller>> {
+    +list(user, query)
+    +create(user, dto, key)
+    +findOne(user, id)
+    +tracking(user, id)
+    +receive(user, id, dto, key)
+    +cancel(user, id, dto, key)
+  }
+  class PublicTrackingController <<controller>> {
+    +track(trackingCode)
+  }
+  class OrdersService <<service>> {
+    +create(user, dto, key)
+    +list(user, query)
+    +findOne(user, id)
+    +tracking(user, id)
+    +publicTracking(code)
+    +receive(user, id, dto, key)
+    +cancel(user, id, dto, key)
+  }
+}
+
+package "trips & manifest" {
+  class TripsController <<controller>>
+  class TripsService <<service>> {
+    +list(user, query)
+    +get(user, id)
+    +create(user, dto, key)
+    +updateStatus(user, id, dto, key)
+  }
+  class ManifestController <<controller>>
+  class ManifestService <<service>> {
+    +getManifest(user, tripId)
+    +addOrderToManifest(user, tripId, dto, key)
+    +updateItem(user, itemId, dto, key)
+  }
+}
+
+package "delivery" {
+  class DeliveryController <<controller>>
+  class DeliveryService <<service>> {
+    +startDelivery(user, orderId, key)
+    +confirmDelivery(user, orderId, dto, key)
+    +recordDeliveryFailure(user, orderId, dto, key)
+    +retryDelivery(user, orderId, dto, key)
+    +startReturn(user, orderId, dto, key)
+    +completeReturn(user, orderId, dto, key)
+  }
+}
+
+package "cod, incidents, statistics" {
+  class CodService <<service>> {
+    +listTransactions(user, query)
+    +createReconciliation(user, dto, key)
+  }
+  class IncidentsService <<service>> {
+    +create(user, dto, key)
+    +update(user, id, dto, key)
+  }
+  class StatisticsService <<service>> {
+    +overview(user, range)
+    +orders(user, range)
+    +cod(user, range)
+  }
+}
+
+package "notifications & realtime" {
+  class NotificationsService <<service>> {
+    +createForUser(userId, data)
+    +notifyManagers(data)
+    +list(user, query)
+    +markRead(user, id)
+  }
+  class RealtimeGateway <<gateway>> {
+    +handleConnection(socket)
+    +joinRoom(socket, payload)
+    +leaveRoom(socket, payload)
+    +emitToUser(userId, event, data)
+    +emitToOrder(orderId, event, data)
+    +emitToTrip(tripId, event, data)
+  }
+}
+
+AuthController --> AuthService
+PricingController --> PricingService
+OrdersController --> OrdersService
+PublicTrackingController --> OrdersService
+TripsController --> TripsService
+ManifestController --> ManifestService
+DeliveryController --> DeliveryService
+
+OrdersService --> PricingService : tính cước
+OrdersService --> IdempotencyService
+OrdersService --> RealtimeGateway
+TripsService --> IdempotencyService
+TripsService --> RealtimeGateway
+ManifestService --> NotificationsService : báo kiện thiếu/hỏng
+ManifestService --> RealtimeGateway
+DeliveryService --> IdempotencyService
+DeliveryService --> NotificationsService
+DeliveryService --> RealtimeGateway
+IncidentsService --> NotificationsService
+IncidentsService --> IdempotencyService
+IncidentsService --> RealtimeGateway
+CodService --> IdempotencyService
+NotificationsService --> RealtimeGateway : đẩy thông báo
+
+AuthService --> PrismaService
+PricingService --> PrismaService
+OrdersService --> PrismaService
+TripsService --> PrismaService
+ManifestService --> PrismaService
+DeliveryService --> PrismaService
+CodService --> PrismaService
+IncidentsService --> PrismaService
+StatisticsService --> PrismaService
+NotificationsService --> PrismaService
+IdempotencyService --> PrismaService
+
+OrdersService ..> ApiException : <<throws>>
+DeliveryService ..> ApiException : <<throws>>
+
+note "JwtAuthGuard và RolesGuard đăng ký toàn cục (APP_GUARD):\nmọi controller đều đi qua; route có @Public() được bỏ qua xác thực." as N1
+JwtAuthGuard .. N1
+RolesGuard .. N1
+@enduml

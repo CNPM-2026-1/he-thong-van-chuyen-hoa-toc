@@ -1,0 +1,63 @@
+@startuml
+title Use case tổng quát – Hệ thống quản lý đơn hàng vận chuyển hỏa tốc
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Người dùng\n(không cần đăng nhập)" as GUEST
+actor "Khách hàng\n(CUSTOMER)" as CUSTOMER
+actor "Nhân viên quầy\n(STAFF)" as STAFF
+actor "Quản lý nhà xe\n(MANAGER)" as MANAGER
+actor "Quản trị hệ thống\n(ADMIN)" as ADMIN
+
+CUSTOMER -up-|> GUEST
+STAFF -up-|> GUEST
+MANAGER -up-|> GUEST
+ADMIN -up-|> MANAGER
+
+rectangle "Hệ thống quản lý đơn hàng vận chuyển hỏa tốc" {
+  usecase "Xem bến, tuyến" as UCCatalogRead
+  usecase "Tính cước" as UCQuote
+  usecase "Tra cứu đơn theo mã vận đơn" as UCTrack
+  usecase "Đăng ký tài khoản" as UCRegister
+  usecase "Đăng nhập / đăng xuất" as UCLogin
+  usecase "Tạo, xem, hủy đơn" as UCOrder
+  usecase "Theo dõi đơn, nhận thông báo" as UCNotify
+  usecase "Tiếp nhận hàng tại quầy" as UCReceive
+  usecase "Xếp / dỡ kiện theo phiếu kê" as UCLoad
+  usecase "Trả hàng tại quầy, thu COD" as UCDelivery
+  usecase "Lập chuyến và phiếu kê" as UCTrip
+  usecase "Xác nhận trạng thái chuyến" as UCTripStatus
+  usecase "Xử lý trả không thành, hoàn hàng" as UCFollow
+  usecase "Báo và xử lý sự cố" as UCIncident
+  usecase "Đối soát COD, xem thống kê" as UCCod
+  usecase "Quản lý danh mục" as UCCatalog
+  usecase "Quản lý tài khoản" as UCAccount
+}
+
+GUEST --> UCCatalogRead
+GUEST --> UCQuote
+GUEST --> UCTrack
+GUEST --> UCRegister
+CUSTOMER --> UCLogin
+CUSTOMER --> UCOrder
+CUSTOMER --> UCNotify
+STAFF --> UCLogin
+STAFF --> UCReceive
+STAFF --> UCLoad
+STAFF --> UCDelivery
+MANAGER --> UCLogin
+MANAGER --> UCTrip
+MANAGER --> UCTripStatus
+MANAGER --> UCFollow
+MANAGER --> UCIncident
+MANAGER --> UCCod
+MANAGER --> UCCatalog
+MANAGER --> UCAccount
+
+note bottom of ADMIN
+  ADMIN có mọi chức năng của MANAGER,
+  thêm quyền tạo/khóa tài khoản mọi vai trò.
+end note
+note "Tài xế là dữ liệu danh mục do quản lý khai báo,\nkhông trực tiếp sử dụng hệ thống." as N1
+@enduml

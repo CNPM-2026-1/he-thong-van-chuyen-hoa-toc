@@ -1,0 +1,238 @@
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [NestFactory] Starting Nest application...
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] JwtModule dependencies initialized +15ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] JwtModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] ConfigHostModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] PrismaModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] PricingModule dependencies initialized +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] StatisticsModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] ConfigModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] RealtimeModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] AppModule dependencies initialized +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] StationsModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] VehiclesModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] MediaModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] AuthModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] RoutesModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] DriversModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] CodModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] PriceRulesModule dependencies initialized +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] UsersModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] TripsModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] NotificationsModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] OrdersModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] ManifestModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] DeliveryModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [InstanceLoader] IncidentsModule dependencies initialized +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [WebSocketsController] RealtimeGateway subscribed to the "room:join" message +50ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [WebSocketsController] RealtimeGateway subscribed to the "room:leave" message +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [WebSocketsController] RealtimeGateway subscribed to the "ping:client" message +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] AuthController {/api/v1/auth}: +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/auth/register, POST} route +2ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/auth/login, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/auth/refresh, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/auth/logout, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/auth/me, GET} route +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] UsersController {/api/v1/users}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/users, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/users, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/users/:userId, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/users/:userId, PATCH} route +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/users/:userId/status, PATCH} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/users/:userId, DELETE} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] StationsController {/api/v1/stations}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/stations, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/stations/:stationId, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/stations, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/stations/:stationId, PATCH} route +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/stations/:stationId, DELETE} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] RoutesController {/api/v1/routes}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/routes, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/routes/:routeId, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/routes, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/routes/:routeId, PATCH} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/routes/:routeId, DELETE} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] VehiclesController {/api/v1/vehicles}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/vehicles, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/vehicles/:vehicleId, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/vehicles, POST} route +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/vehicles/:vehicleId, PATCH} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/vehicles/:vehicleId, DELETE} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] DriversController {/api/v1/drivers}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/drivers, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/drivers/:driverId, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/drivers, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/drivers/:driverId, PATCH} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/drivers/:driverId, DELETE} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] PriceRulesController {/api/v1/price-rules}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/price-rules, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/price-rules/:priceRuleId, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/price-rules, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/price-rules/:priceRuleId, PATCH} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/price-rules/:priceRuleId, DELETE} route +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] PricingController {/api/v1/pricing}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/pricing/quotes, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] OrdersController {/api/v1/orders}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/tracking, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/receipt, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/cancel, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] PublicTrackingController {/api/v1/public/tracking}: +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/public/tracking/:trackingCode, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] TripsController {/api/v1/trips}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/trips, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/trips, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/trips/:tripId, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/trips/:tripId/status, PATCH} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] ManifestController {/api/v1}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/trips/:tripId/manifest, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/trips/:tripId/manifest/items, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/manifest/items/:itemId, PATCH} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] NotificationsController {/api/v1/notifications}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/notifications, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/notifications/:notificationId/read, PATCH} route +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] DeliveryController {/api/v1/orders/:orderId}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/delivery/start, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/delivery/confirm, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/delivery/failed, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/delivery/retry, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/return, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/return/complete, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] CodController {/api/v1/cod}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/cod/transactions, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/cod/reconciliations, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/cod/reconciliations, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] IncidentsController {/api/v1/incidents}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/incidents, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/incidents, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/incidents/:incidentId, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/incidents/:incidentId, PATCH} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] StatisticsController {/api/v1/statistics}: +1ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/statistics/overview, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/statistics/orders, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/statistics/cod, GET} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RoutesResolver] MediaController {/api/v1/media}: +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [RouterExplorer] Mapped {/api/v1/media/presigned-uploads, POST} route +0ms
+[Nest] 1055  - 12/08/2026, 6:48:45 AM     LOG [NestApplication] Nest application successfully started +38ms
+API:     http://localhost:3000/api/v1
+Swagger: http://localhost:3000/api/docs
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [NestFactory] Starting Nest application...
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] JwtModule dependencies initialized +17ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] JwtModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] ConfigHostModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] PrismaModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] PricingModule dependencies initialized +1ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] StatisticsModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] ConfigModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] RealtimeModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] AppModule dependencies initialized +1ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] StationsModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] VehiclesModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] MediaModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] AuthModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] RoutesModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] DriversModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] CodModule dependencies initialized +1ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] PriceRulesModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] UsersModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] TripsModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] NotificationsModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] OrdersModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] ManifestModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] DeliveryModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [InstanceLoader] IncidentsModule dependencies initialized +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [WebSocketsController] RealtimeGateway subscribed to the "room:join" message +39ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [WebSocketsController] RealtimeGateway subscribed to the "room:leave" message +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [WebSocketsController] RealtimeGateway subscribed to the "ping:client" message +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] AuthController {/api/v1/auth}: +1ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/auth/register, POST} route +1ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/auth/login, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/auth/refresh, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/auth/logout, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/auth/me, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] UsersController {/api/v1/users}: +1ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/users, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/users, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/users/:userId, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/users/:userId, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/users/:userId/status, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/users/:userId, DELETE} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] StationsController {/api/v1/stations}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/stations, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/stations/:stationId, GET} route +1ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/stations, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/stations/:stationId, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/stations/:stationId, DELETE} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] RoutesController {/api/v1/routes}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/routes, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/routes/:routeId, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/routes, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/routes/:routeId, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/routes/:routeId, DELETE} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] VehiclesController {/api/v1/vehicles}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/vehicles, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/vehicles/:vehicleId, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/vehicles, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/vehicles/:vehicleId, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/vehicles/:vehicleId, DELETE} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] DriversController {/api/v1/drivers}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/drivers, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/drivers/:driverId, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/drivers, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/drivers/:driverId, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/drivers/:driverId, DELETE} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] PriceRulesController {/api/v1/price-rules}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/price-rules, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/price-rules/:priceRuleId, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/price-rules, POST} route +1ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/price-rules/:priceRuleId, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/price-rules/:priceRuleId, DELETE} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] PricingController {/api/v1/pricing}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/pricing/quotes, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] OrdersController {/api/v1/orders}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/tracking, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/receipt, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/cancel, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] PublicTrackingController {/api/v1/public/tracking}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/public/tracking/:trackingCode, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] TripsController {/api/v1/trips}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/trips, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/trips, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/trips/:tripId, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/trips/:tripId/status, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] ManifestController {/api/v1}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/trips/:tripId/manifest, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/trips/:tripId/manifest/items, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/manifest/items/:itemId, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] NotificationsController {/api/v1/notifications}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/notifications, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/notifications/:notificationId/read, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] DeliveryController {/api/v1/orders/:orderId}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/delivery/start, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/delivery/confirm, POST} route +1ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/delivery/failed, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/delivery/retry, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/return, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/orders/:orderId/return/complete, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] CodController {/api/v1/cod}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/cod/transactions, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/cod/reconciliations, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/cod/reconciliations, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] IncidentsController {/api/v1/incidents}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/incidents, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/incidents, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/incidents/:incidentId, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/incidents/:incidentId, PATCH} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] StatisticsController {/api/v1/statistics}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/statistics/overview, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/statistics/orders, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/statistics/cod, GET} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RoutesResolver] MediaController {/api/v1/media}: +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [RouterExplorer] Mapped {/api/v1/media/presigned-uploads, POST} route +0ms
+[Nest] 1091  - 12/08/2026, 6:48:59 AM     LOG [NestApplication] Nest application successfully started +35ms
+API:     http://localhost:3000/api/v1
+Swagger: http://localhost:3000/api/docs

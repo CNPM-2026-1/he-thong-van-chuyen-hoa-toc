@@ -1,0 +1,24 @@
+@startuml
+title Use case – Quản trị hệ thống (ADMIN)
+left to right direction
+skinparam shadowing false
+actor "Quản lý nhà xe\n(MANAGER)" as MANAGER
+actor "Quản trị hệ thống\n(ADMIN)" as ADMIN
+ADMIN -up-|> MANAGER
+rectangle "Web quản trị – quản trị hệ thống" {
+  usecase "Tạo tài khoản mọi vai trò\n(STAFF, MANAGER, ADMIN)" as B
+  usecase "Gán vai trò cho tài khoản" as C
+  usecase "Khóa / mở khóa tài khoản" as D
+  usecase "Quản lý toàn bộ danh mục" as E
+}
+ADMIN --> B
+ADMIN --> D
+ADMIN --> E
+B .> C : <<include>>
+note right of MANAGER
+  ADMIN kế thừa mọi chức năng của MANAGER
+  (xem use-cases-manager.puml).
+  Quản lý chỉ quản lý được tài khoản
+  STAFF và CUSTOMER.
+end note
+@enduml

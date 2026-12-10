@@ -1,0 +1,117 @@
+@startuml erd-accounts-catalog
+title ERD – Tài khoản và danh mục
+skinparam shadowing false
+skinparam linetype polyline
+skinparam class {
+  BackgroundColor<<ref>> #F2F2F2
+  BorderColor<<ref>> #AAAAAA
+}
+hide circle
+hide methods
+left to right direction
+
+entity "users\n<size:10><i>Tài khoản</i></size>" as users {
+  <b>id</b> : uuid <<PK>>
+  --
+  full_name <color:#B00>*</color> : varchar
+  email : varchar <<UK>>
+  phone <color:#B00>*</color> : varchar <<UK>>
+  password_hash <color:#B00>*</color> : varchar
+  role <color:#B00>*</color> : Role
+  status <color:#B00>*</color> : UserStatus
+  created_at <color:#B00>*</color> : timestamptz
+  updated_at <color:#B00>*</color> : timestamptz
+  deleted_at : timestamptz
+}
+entity "refresh_tokens\n<size:10><i>Phiên đăng nhập</i></size>" as refresh_tokens {
+  <b>id</b> : uuid <<PK>>
+  --
+  user_id <color:#B00>*</color> : uuid <<FK>>
+  token_hash <color:#B00>*</color> : varchar
+  expires_at <color:#B00>*</color> : timestamptz
+  revoked_at : timestamptz
+  created_at <color:#B00>*</color> : timestamptz
+}
+entity "stations\n<size:10><i>Bến xe</i></size>" as stations {
+  <b>id</b> : uuid <<PK>>
+  --
+  code <color:#B00>*</color> : varchar <<UK>>
+  name <color:#B00>*</color> : varchar
+  type <color:#B00>*</color> : StationType
+  address <color:#B00>*</color> : varchar
+  province <color:#B00>*</color> : varchar
+  latitude : float8
+  longitude : float8
+  phone : varchar
+  is_active <color:#B00>*</color> : bool
+  created_at <color:#B00>*</color> : timestamptz
+  updated_at <color:#B00>*</color> : timestamptz
+  deleted_at : timestamptz
+}
+entity "routes\n<size:10><i>Tuyến đường</i></size>" as routes {
+  <b>id</b> : uuid <<PK>>
+  --
+  code <color:#B00>*</color> : varchar <<UK>>
+  name <color:#B00>*</color> : varchar
+  origin_station_id <color:#B00>*</color> : uuid <<FK>>
+  destination_station_id <color:#B00>*</color> : uuid <<FK>>
+  distance_km <color:#B00>*</color> : float8
+  estimated_duration_minutes <color:#B00>*</color> : int
+  is_active <color:#B00>*</color> : bool
+  created_at <color:#B00>*</color> : timestamptz
+  updated_at <color:#B00>*</color> : timestamptz
+  deleted_at : timestamptz
+}
+entity "vehicles\n<size:10><i>Xe</i></size>" as vehicles {
+  <b>id</b> : uuid <<PK>>
+  --
+  plate_number <color:#B00>*</color> : varchar <<UK>>
+  vehicle_type <color:#B00>*</color> : VehicleType
+  capacity_kg <color:#B00>*</color> : float8
+  capacity_volume_m3 : float8
+  status <color:#B00>*</color> : VehicleStatus
+  is_active <color:#B00>*</color> : bool
+  created_at <color:#B00>*</color> : timestamptz
+  updated_at <color:#B00>*</color> : timestamptz
+  deleted_at : timestamptz
+}
+entity "drivers\n<size:10><i>Tài xế (danh mục)</i></size>" as drivers {
+  <b>id</b> : uuid <<PK>>
+  --
+  full_name <color:#B00>*</color> : varchar
+  phone <color:#B00>*</color> : varchar <<UK>>
+  license_number <color:#B00>*</color> : varchar <<UK>>
+  license_class : varchar
+  default_vehicle_id : uuid <<FK>>
+  is_active <color:#B00>*</color> : bool
+  created_at <color:#B00>*</color> : timestamptz
+  updated_at <color:#B00>*</color> : timestamptz
+  deleted_at : timestamptz
+}
+entity "price_rules\n<size:10><i>Bảng giá</i></size>" as price_rules {
+  <b>id</b> : uuid <<PK>>
+  --
+  route_id <color:#B00>*</color> : uuid <<FK>>
+  base_fee_vnd <color:#B00>*</color> : int
+  price_per_kg_vnd <color:#B00>*</color> : int
+  express_multiplier <color:#B00>*</color> : float8
+  cod_fee_vnd <color:#B00>*</color> : int
+  effective_from <color:#B00>*</color> : timestamptz
+  effective_to : timestamptz
+  is_active <color:#B00>*</color> : bool
+  created_at <color:#B00>*</color> : timestamptz
+  updated_at <color:#B00>*</color> : timestamptz
+  deleted_at : timestamptz
+}
+
+users ||----o{ refresh_tokens : phiên
+stations ||----o{ routes : bến đi
+stations ||----o{ routes : bến đến
+vehicles |o----o{ drivers : xe mặc định
+routes ||----o{ price_rules : giá của
+
+legend right
+  <b>PK</b> khóa chính, FK khóa ngoại, UK duy nhất;
+  <color:#B00>*</color> bắt buộc (NOT NULL). Bảng màu xám thuộc nhóm khác, chỉ hiện khóa chính.
+endlegend
+@enduml

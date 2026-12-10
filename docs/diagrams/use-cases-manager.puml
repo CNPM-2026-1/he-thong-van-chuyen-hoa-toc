@@ -1,0 +1,35 @@
+@startuml
+title Use case – Quản lý nhà xe (MANAGER)
+left to right direction
+skinparam shadowing false
+actor "Quản lý nhà xe\n(MANAGER)" as MANAGER
+rectangle "Web quản trị – quản lý nhà xe" {
+  usecase "Đăng nhập" as A
+  usecase "Quản lý bến / tuyến / xe / tài xế / bảng giá" as B
+  usecase "Quản lý tài khoản nhân viên quầy" as C
+  usecase "Tạo chuyến, phân công xe và tài xế" as D
+  usecase "Gán đơn vào phiếu kê" as E
+  usecase "Xác nhận trạng thái chuyến\n(xếp hàng, xuất bến, chạy, đến bến, hoàn thành)" as F
+  usecase "Cho trả lại / hoàn hàng" as J
+  usecase "Hủy đơn chưa lên phiếu kê" as K
+  usecase "Báo và xử lý sự cố" as G
+  usecase "Đối soát COD theo chuyến" as H
+  usecase "Xem dashboard, thống kê" as I
+}
+MANAGER --> A
+MANAGER --> B
+MANAGER --> C
+MANAGER --> D
+MANAGER --> E
+MANAGER --> F
+MANAGER --> J
+MANAGER --> K
+MANAGER --> G
+MANAGER --> H
+MANAGER --> I
+note bottom of D
+  Tài xế chọn từ danh mục tài xế,
+  không cần tài khoản đăng nhập.
+  Xe và tài xế không được trùng lịch.
+end note
+@enduml

@@ -1,0 +1,48 @@
+@startuml
+title Activity – Khách đặt đơn trên web
+skinparam shadowing false
+|Khách hàng|
+start
+:Mở web khách hàng;
+:Chọn bến gửi, bến nhận,
+nhập cân nặng, mức dịch vụ, COD;
+|Hệ thống|
+:Tìm tuyến giữa hai bến;
+if (Có tuyến đang hoạt động?) then (không)
+  :Báo "Chưa có tuyến giữa hai bến";
+  |Khách hàng|
+  :Chọn lại bến;
+  stop
+else (có)
+  |Hệ thống|
+  if (Có bảng giá đang hiệu lực?) then (không)
+    :Báo "Tuyến chưa có bảng giá";
+    stop
+  else (có)
+    :Tính cước = phí cơ bản + phí cân nặng
+    + phụ phí hỏa tốc + phí COD;
+  endif
+endif
+|Khách hàng|
+:Xem bảng cước chi tiết;
+if (Đã đăng nhập?) then (chưa)
+  :Đăng nhập / đăng ký;
+  |Hệ thống|
+  :Xác thực, cấp token;
+  |Khách hàng|
+else (rồi)
+endif
+:Nhập người nhận, số kiện, mô tả hàng;
+:Bấm "Tạo đơn";
+|Hệ thống|
+:Kiểm tra dữ liệu và Idempotency-Key;
+:Tính lại cước theo bảng giá hiện hành;
+:Sinh mã vận đơn và mã kiện cho từng kiện;
+:Lưu đơn ở trạng thái PENDING_RECEIPT
+và ghi lịch sử trạng thái;
+|Khách hàng|
+:Nhận mã vận đơn,
+gửi cho người nhận;
+:Mang hàng ra bến gửi;
+stop
+@enduml

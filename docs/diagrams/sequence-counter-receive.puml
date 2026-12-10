@@ -1,0 +1,21 @@
+@startuml
+title Sequence – Tiếp nhận hàng tại quầy bến gửi
+actor "Nhân viên quầy" as STAFF
+participant "Web quản trị" as App
+participant "NestJS API" as API
+database "PostgreSQL" as DB
+participant "Socket.IO" as Socket
+
+STAFF -> App : Nhập mã vận đơn / SĐT, lọc "Chờ gửi tại bến"
+App -> API : GET /api/v1/orders?search={trackingCode}&status=PENDING_RECEIPT
+API -> DB : Tìm đơn, kiểm tra quyền STAFF
+DB --> API : Order + current status
+API --> App : Danh sách đơn
+STAFF -> App : Bấm "Tiếp nhận", nhập khối lượng thực tế
+App -> API : POST /api/v1/orders/{orderId}/receipt (Idempotency-Key)
+API -> API : Kiểm tra status=PENDING_RECEIPT, đúng bến gửi (sai bến 422)
+API -> DB : Transaction: khối lượng thực tế, tính lại cước, status=RECEIVED, history, thông báo khách
+DB --> API : Updated Order
+API -> Socket : Emit order:status_changed
+API --> App : 200 Order RECEIVED
+@enduml

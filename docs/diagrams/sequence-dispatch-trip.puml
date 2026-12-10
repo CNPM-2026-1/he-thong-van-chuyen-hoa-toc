@@ -1,0 +1,44 @@
+@startuml
+title Sequence – Lập chuyến, phiếu kê và xuất bến
+actor "Quản lý" as MANAGER
+actor "Nhân viên quầy" as STAFF
+participant "Web quản trị" as Client
+participant "NestJS API" as API
+database "PostgreSQL" as DB
+participant "Socket.IO" as Socket
+
+MANAGER -> Client : Tạo chuyến, chọn tuyến, xe, tài xế (danh mục)
+Client -> API : POST /api/v1/trips
+API -> DB : Kiểm tra trùng lịch xe/tài xế; tạo Trip PLANNED
+DB --> API : Trip
+API --> Client : 201 Trip
+MANAGER -> Client : Gán đơn vào phiếu kê
+Client -> API : POST /api/v1/trips/{tripId}/manifest/items
+API -> DB : Kiểm tra đơn RECEIVED cùng tuyến; tạo Manifest nếu chưa có; thêm ManifestItem PENDING_LOAD; Order WAITING_FOR_DISPATCH
+DB --> API : ManifestItem + updated Order
+API --> Client : 201 ManifestItem
+MANAGER -> Client : Bắt đầu xếp hàng
+Client -> API : PATCH /api/v1/trips/{tripId}/status (BOARDING)
+API --> Client : 200 Trip BOARDING
+loop Mỗi kiện
+  STAFF -> Client : Bấm "Xếp lên xe"
+  Client -> API : PATCH /api/v1/manifest/items/{itemId} (LOADED)
+  API -> DB : Cập nhật item LOADED, loadedAt
+  API --> Client : 200 Item LOADED
+end
+MANAGER -> Client : Xuất bến
+Client -> API : PATCH /api/v1/trips/{tripId}/status (DISPATCHED)
+API -> DB : Kiểm tra mọi kiện LOADED
+alt Còn kiện chưa xếp
+  API --> Client : 409
+else Đủ kiện
+  API -> DB : Trip DISPATCHED + history
+  API --> Client : 200 Trip DISPATCHED
+end
+MANAGER -> Client : Bắt đầu chạy
+Client -> API : PATCH /api/v1/trips/{tripId}/status (IN_TRANSIT)
+API -> DB : Transaction: Trip IN_TRANSIT + Order IN_TRANSIT + history
+DB --> API : Updated trip/orders
+API -> Socket : Emit order:status_changed + trip events
+API --> Client : 200 Trip IN_TRANSIT
+@enduml

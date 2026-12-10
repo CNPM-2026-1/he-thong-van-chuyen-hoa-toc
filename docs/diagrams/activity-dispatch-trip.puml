@@ -1,0 +1,68 @@
+@startuml
+title Activity – Lập chuyến, xếp phiếu kê và vận chuyển
+skinparam shadowing false
+|Quản lý|
+start
+:Tạo chuyến: tuyến, xe, tài xế (chọn từ danh mục), giờ xuất bến;
+|Hệ thống|
+if (Xe bảo dưỡng hoặc xe/tài xế trùng lịch?) then (có)
+  :Từ chối (409);
+  stop
+endif
+:Lưu chuyến PLANNED;
+|Quản lý|
+repeat
+  :Chọn đơn đã tiếp nhận để gán vào phiếu kê;
+  |Hệ thống|
+  if (Đơn cùng tuyến và RECEIVED / WAITING_FOR_DISPATCH?) then (có)
+    :Tạo phiếu kê nếu chưa có;
+    :Thêm mỗi kiện thành một dòng PENDING_LOAD (Chờ xếp);
+    :Đơn RECEIVED chuyển sang WAITING_FOR_DISPATCH (Chờ xuất bến);
+  else (không)
+    :Từ chối, báo lý do;
+  endif
+  |Quản lý|
+repeat while (Còn đơn cần gán?) is (có) not (không)
+:Bấm "Bắt đầu xếp hàng" (BOARDING);
+|Nhân viên quầy|
+repeat
+  :Đưa kiện lên xe;
+  if (Tìm thấy kiện, kiện nguyên vẹn?) then (có)
+    :Bấm "Xếp lên xe" (LOADED);
+  else (thiếu / hỏng)
+    :Bấm "Thất lạc" / "Hư hỏng" (MISSING / DAMAGED);
+    |Hệ thống|
+    :Tạo sự cố, đơn sang INCIDENT_HOLD,
+    báo quản lý;
+    |Nhân viên quầy|
+  endif
+repeat while (Còn kiện chưa xếp?) is (có) not (không)
+|Quản lý|
+:Bấm "Xuất bến" (DISPATCHED);
+|Hệ thống|
+if (Còn kiện chưa LOADED?) then (có)
+  :Từ chối xuất bến (409);
+  stop
+endif
+|Quản lý|
+:Bấm "Bắt đầu chạy" (IN_TRANSIT);
+|Hệ thống|
+:Mọi đơn trên xe chuyển sang IN_TRANSIT,
+phát sự kiện realtime tới trang chi tiết đơn;
+|Quản lý|
+:Xe tới bến nhận: bấm "Xác nhận đến bến" (ARRIVED);
+|Nhân viên quầy|
+repeat
+  :Dỡ kiện, đối chiếu phiếu kê;
+  :Bấm "Dỡ xuống" (UNLOADED);
+  |Hệ thống|
+  if (Đã dỡ đủ kiện của đơn?) then (có)
+    :Đơn chuyển sang AT_DESTINATION,
+    phát sự kiện realtime;
+  endif
+  |Nhân viên quầy|
+repeat while (Còn kiện trên xe?) is (có) not (không)
+|Quản lý|
+:Bấm "Hoàn thành chuyến" (COMPLETED);
+stop
+@enduml

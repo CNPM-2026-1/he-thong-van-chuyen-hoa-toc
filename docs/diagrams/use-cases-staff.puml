@@ -1,0 +1,37 @@
+@startuml
+title Use case – Nhân viên quầy (STAFF)
+left to right direction
+skinparam shadowing false
+actor "Nhân viên quầy\n(STAFF)" as STAFF
+actor "Người nhận" as RECIPIENT
+rectangle "Web quản trị – nhân viên quầy bến" {
+  usecase "Đăng nhập" as A
+  usecase "Tìm đơn theo mã vận đơn / SĐT" as B
+  usecase "Cân lại, tính lại cước" as D
+  usecase "Xác nhận tiếp nhận hàng" as E
+  usecase "Xem phiếu kê chuyến" as G
+  usecase "Xác nhận xếp / dỡ từng kiện" as H
+  usecase "Báo kiện thiếu / hư hỏng" as N
+  usecase "Trả hàng tại quầy" as K
+  usecase "Thu tiền COD" as L
+  usecase "Ghi nhận trả hàng không thành" as M
+}
+STAFF --> A
+STAFF --> E
+STAFF --> H
+STAFF --> K
+STAFF --> M
+K -- RECIPIENT
+E .> B : <<include>>
+E .> D : <<include>>
+H .> G : <<include>>
+H <. N : <<extend>>
+K .> B : <<include>>
+K <. L : <<extend>>\n(đơn có COD)
+note bottom of K
+  Nhân viên bấm "Bắt đầu trả hàng", rồi xác nhận
+  đã giao và nhập số tiền COD đã thu.
+  Người nhận là tác nhân phụ: đến quầy nhận hàng,
+  không thao tác trên hệ thống.
+end note
+@enduml

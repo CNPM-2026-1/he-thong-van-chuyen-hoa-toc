@@ -1,0 +1,40 @@
+
+> hoatoc-backend@0.1.0 db:deploy
+> prisma migrate deploy
+
+Environment variables loaded from .env
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "hoatoc_fresh", schema "public" at "localhost:5433"
+
+8 migrations found in prisma/migrations
+
+Applying migration `20261113053943_init_accounts_catalog`
+Applying migration `20261127070000_add_trips_tracking`
+Applying migration `20261127080000_add_idempotency_records`
+Applying migration `20261127100000_add_sprint2_operations`
+Applying migration `20261130090000_align_order_with_erd`
+Applying migration `20261130100000_remove_gps_tracking`
+Applying migration `20261130100000_remove_trip_gps_tracking`
+Applying migration `20261208090000_remove_otp_and_driver_role`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 20261113053943_init_accounts_catalog/
+    └─ migration.sql
+  └─ 20261127070000_add_trips_tracking/
+    └─ migration.sql
+  └─ 20261127080000_add_idempotency_records/
+    └─ migration.sql
+  └─ 20261127100000_add_sprint2_operations/
+    └─ migration.sql
+  └─ 20261130090000_align_order_with_erd/
+    └─ migration.sql
+  └─ 20261130100000_remove_gps_tracking/
+    └─ migration.sql
+  └─ 20261130100000_remove_trip_gps_tracking/
+    └─ migration.sql
+  └─ 20261208090000_remove_otp_and_driver_role/
+    └─ migration.sql
+      
+All migrations have been successfully applied.

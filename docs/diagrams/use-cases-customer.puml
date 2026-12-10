@@ -1,0 +1,31 @@
+@startuml
+title Use case – Khách hàng (CUSTOMER)
+left to right direction
+skinparam shadowing false
+actor "Người dùng\n(không cần đăng nhập)" as GUEST
+actor "Khách hàng\n(CUSTOMER)" as CUSTOMER
+CUSTOMER -up-|> GUEST
+rectangle "Web khách hàng" {
+  usecase "Đăng nhập / đăng xuất" as A
+  usecase "Nhập thông tin người nhận, kiện hàng" as C
+  usecase "Xem cước dự kiến" as D
+  usecase "Tạo đơn vận chuyển" as E
+  usecase "Xem danh sách / chi tiết đơn" as F
+  usecase "Theo dõi trạng thái đơn (realtime)" as G
+  usecase "Nhận và đọc thông báo" as H
+  usecase "Hủy đơn khi chưa mang hàng ra bến" as I
+}
+CUSTOMER --> A
+CUSTOMER --> E
+CUSTOMER --> F
+CUSTOMER --> H
+CUSTOMER --> I
+E .> C : <<include>>
+E .> D : <<include>>
+F <. G : <<extend>>
+note right of GUEST
+  Kế thừa chức năng công khai:
+  xem bến/tuyến, tính cước, tra cứu, đăng ký
+  (xem use-cases-public.puml).
+end note
+@enduml
