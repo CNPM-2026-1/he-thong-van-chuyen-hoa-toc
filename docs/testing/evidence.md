@@ -55,3 +55,19 @@ Ngày chụp: 07/12/2026. Bản chạy: `develop` `9ee6169` (sau PR #6, phạm v
 | `UI-QT06-01…hop-thoai-tra-hang` | Dòng "Phải đúng 400.000 đ" dưới ô COD | Là gợi ý cố định của ô nhập, không phải thông báo lỗi. Lỗi thật khi nhập sai xem ảnh `UI-QT06-02` |
 | `UI-QT12-02…nhan-manifest` | Nút ghi "Manifest" | Lỗi giao diện đã ghi nhận: [BUG-UI-001](bug-log.md#bug-ui-001) |
 | `UI-KH09-01…thong-bao` | Có nhiều thông báo của các đơn khác | Khách kiểm thử có nhiều đơn do script tạo cho các case khác trong cùng lượt |
+
+---
+
+# Minh chứng lượt RUN-20261209-01/02 (Ninh, 09/12/2026)
+
+| Thư mục | Build | Nội dung |
+|---|---|---|
+| [`artifacts/RUN-20261209-01/`](artifacts/RUN-20261209-01/) | `develop` `4ff725e` (+ sửa BUG-UI-001) | 8 ảnh, `trk-ui-results.json`. Dùng làm minh chứng cho BUG-UI-002 |
+| [`artifacts/RUN-20261209-02/`](artifacts/RUN-20261209-02/) | `test/trk-ui-ninh` `6f88f83` | 8 ảnh, `trk-ui-results.json`, `api-trk-results.json` (5 case TRK cũ), `realtime-probe.txt` |
+
+- Cách chụp: Playwright ([`scripts/trk-ui-cases.mjs`](scripts/trk-ui-cases.mjs)), không chỉnh sửa nội dung ảnh. Ảnh được thu nhỏ về tỉ lệ 1× và giảm bảng màu để nhẹ repo.
+- Tên file theo quy ước `<MÃ>_<YYYYMMDD>_<mo-ta>.png`. - Danh sách ảnh và kết quả từng case: bảng lượt 09/12 trong [UI-test-cases.md](cases/UI-test-cases.md#lượt-run-20261209-0102--bổ-sung-của-ninh-09122026).
+
+| Ảnh | Hiện tượng | Giải thích |
+|---|---|---|
+| `UI-QT01-01_20261209_khach-vao-quan-tri` | Khách hàng thấy menu quản trị | Lỗi thật: [BUG-UI-002](bug-log.md#bug-ui-002) |
