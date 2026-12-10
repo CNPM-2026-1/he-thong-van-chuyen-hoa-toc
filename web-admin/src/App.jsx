@@ -3,7 +3,8 @@ import Login from "./Login";
 import Dashboard from "./Dashboard";
 import { logoutApi } from "./api";
 
-const ALLOWED_ROLES = ["ADMIN", "MANAGER", "STAFF", "CUSTOMER"];
+// CUSTOMER dùng web-customer, không được truy cập web-admin.
+const ALLOWED_ROLES = ["ADMIN", "MANAGER", "STAFF"];
 export default function App() {
   const [user, setUser] = useState(() => {
     try {
