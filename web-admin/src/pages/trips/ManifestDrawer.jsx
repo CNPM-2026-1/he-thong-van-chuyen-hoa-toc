@@ -61,7 +61,7 @@ export default function ManifestDrawer({ trip, user, onClose, onChanged }) {
     setBusy(true);
     try {
       await tripsApi.addOrder(trip.id, orderId);
-      message.success('Đã thêm đơn vào phiếu kê');
+      message.success('Đã thêm đơn vào manifest');
       setOrderId(undefined);
       await refreshAll();
     } catch (e) {
@@ -151,7 +151,7 @@ export default function ManifestDrawer({ trip, user, onClose, onChanged }) {
 
 
           <Typography.Title level={5} style={{ marginTop: 24 }}>
-            Phiếu kê {manifest?.code ? `(${manifest.code})` : ''}
+            Manifest {manifest?.code ? `(${manifest.code})` : ''}
           </Typography.Title>
           {manifest && total > 0 && (
             <Space size="large" style={{ marginBottom: 12 }}>
@@ -176,7 +176,7 @@ export default function ManifestDrawer({ trip, user, onClose, onChanged }) {
                 }))}
               />
               <Button type="primary" icon={<PlusOutlined />} disabled={!orderId} loading={busy} onClick={addOrder}>
-                Thêm vào phiếu kê
+                Thêm vào manifest
               </Button>
             </Space>
           )}
@@ -194,7 +194,7 @@ export default function ManifestDrawer({ trip, user, onClose, onChanged }) {
             dataSource={manifest?.items ?? []}
             pagination={false}
             scroll={{ x: 'max-content' }}
-            locale={{ emptyText: 'Phiếu kê chưa có kiện nào' }}
+            locale={{ emptyText: 'Manifest chưa có kiện nào' }}
           />
         </>
       )}
