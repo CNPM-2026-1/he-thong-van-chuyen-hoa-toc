@@ -1,0 +1,94 @@
+# Sprint 2 – Hùng: API báo giá, đơn hàng, bộ chuyển trạng thái
+
+**Bộ 1 (Mạnh + Hùng):** Hợp nhất nền tảng & Backend đơn hàng
+**Người phụ trách:** Hùng
+**Nhánh làm việc:** `feature/hung-don-hang-api` (tạo từ `develop`, PR về `develop`)
+
+## 1. Phạm vi
+
+- API báo giá và đơn hàng: tạo, xem, tiếp nhận tại quầy, hủy, tra cứu theo mã vận đơn
+- Bộ kiểm tra chuyển trạng thái đơn dùng chung cho cả nhóm
+- Sửa API danh mục để trả kèm tên bến / xe / tuyến
+
+## 2. Phụ thuộc
+
+| Cần từ | Nội dung |
+|---|---|
+| Mạnh | Schema Prisma có các cột mới của `DonHang`: `MaNguoiTiepNhan`, `ThoiGianTiepNhan`, `LyDoHuy`, `ThoiGianHuy` (xem `Sprint2_BoSung_CSDL.sql`) |
+| Mạnh | Cấu trúc thư mục `backend/`, cách chạy Docker, dữ liệu mẫu |
+| Linh | Đưa các endpoint dưới đây vào đặc tả OpenAPI (`docs/api-contract.md`) |
+| Kiên, Thành | Dùng `changeStatus` của bộ chuyển trạng thái, không tự cập nhật `DonHang.TrangThai` |
+
+## 3. Bảng chuyển trạng thái đơn (đề xuất, cần cả nhóm chốt)
+
+| Từ | Sang | Vai trò được phép |
+|---|---|---|
+| `CHO_TIEP_NHAN` | `DA_TIEP_NHAN` | STAFF, MANAGER |
+| `CHO_TIEP_NHAN` | `DA_HUY` | CUSTOMER (đơn của mình), STAFF, MANAGER |
+| `DA_TIEP_NHAN` | `DA_XEP_XE` | STAFF, MANAGER |
+| `DA_TIEP_NHAN` | `DA_HUY` | STAFF, MANAGER |
+| `DA_XEP_XE` | `DANG_VAN_CHUYEN` | Hệ thống (chuyến khởi hành) |
+| `DANG_VAN_CHUYEN` | `DA_DEN_BEN` | STAFF |
+| `DA_DEN_BEN` | `DANG_GIAO` | DRIVER |
+| `DANG_GIAO` | `DA_GIAO` | DRIVER |
+| `DANG_GIAO` | `GIAO_THAT_BAI` | DRIVER |
+| `GIAO_THAT_BAI` | `DANG_GIAO` | DRIVER, MANAGER |
+| `GIAO_THAT_BAI` | `DANG_HOAN` | MANAGER |
+| `DANG_HOAN` | `DA_HOAN` | DRIVER, STAFF |
+
+Quy tắc:
+- Chỉ được hủy khi đơn đang ở `CHO_TIEP_NHAN` hoặc `DA_TIEP_NHAN`; bắt buộc có `LyDoHuy`.
+- Mỗi lần đổi trạng thái ghi 1 dòng vào `LichSuTrangThai` trong cùng transaction.
+- Khách chỉ thao tác trên đơn của chính mình.
+
+## 4. Báo giá
+
+Công thức đề xuất:
+
+```
+cuoc = (PhiCoBan + DonGiaMoiKg * tongKhoiLuong) * HeSoHoaToc + (coCOD ? PhiCOD : 0)
+```
+
+- Chọn `BangGia` của tuyến có `NgayApDungTu <= hôm nay` và (`NgayApDungDen` là null hoặc `>= hôm nay`).
+- Ví dụ: tuyến Hà Nội – Đà Nẵng, 4 kg, có COD: (30.000 + 4.000 × 4) × 1,5 + 10.000 = **79.000 đ**.
+
+## 5. Danh sách endpoint
+
+| Method | Đường dẫn | Mô tả | Quyền |
+|---|---|---|---|
+| POST | `/api/v1/quotes` | Báo giá theo tuyến, khối lượng, có COD | Công khai / đã đăng nhập |
+| POST | `/api/v1/orders` | Tạo đơn + kiện hàng, sinh `MaDon`, trạng thái `CHO_TIEP_NHAN` | CUSTOMER, STAFF |
+| GET | `/api/v1/orders` | Danh sách đơn, lọc theo trạng thái / ngày / từ khóa | Theo vai trò |
+| GET | `/api/v1/orders/:id` | Chi tiết đơn + kiện + lịch sử trạng thái | Theo vai trò |
+| POST | `/api/v1/orders/:id/receive` | Tiếp nhận tại quầy | STAFF, MANAGER |
+| POST | `/api/v1/orders/:id/cancel` | Hủy đơn, body `{ lyDoHuy }` | CUSTOMER, STAFF, MANAGER |
+| GET | `/api/v1/tracking/:maDon` | Tra cứu theo mã vận đơn | Công khai (chỉ trả thông tin cần thiết) |
+
+Sửa API danh mục:
+
+| Endpoint | Trả thêm |
+|---|---|
+| `GET /api/v1/routes` | `tenBenDi`, `tenBenDen` |
+| `GET /api/v1/trips` | `bienSoXe`, `tenTaiXe`, `tenTuyen` |
+| `GET /api/v1/drivers` | `bienSoXeMacDinh` |
+
+## 6. Module dùng chung
+
+`backend/src/shared/order-status.ts`:
+- `TRANSITIONS`: map trạng thái → danh sách trạng thái kế tiếp + vai trò được phép
+- `canTransition(tu, den, vaiTro)`: trả `true/false`
+- `changeStatus(maDonHang, den, nguoiCapNhat, vaiTro, ghiChu?)`: kiểm tra, cập nhật `DonHang`, ghi `LichSuTrangThai` (một transaction), ném lỗi 409 nếu chuyển không hợp lệ
+
+## 7. Checklist
+
+- [ ] Thống nhất bảng trạng thái với nhóm
+- [ ] Xác nhận công thức tính cước
+- [ ] Mạnh cập nhật schema Prisma với cột mới
+- [ ] Viết `order-status.ts` + test các chuyển hợp lệ / không hợp lệ
+- [ ] `POST /quotes`
+- [ ] `POST /orders`, `GET /orders`, `GET /orders/:id`
+- [ ] `POST /orders/:id/receive`, `POST /orders/:id/cancel`
+- [ ] `GET /tracking/:maDon`
+- [ ] Sửa 3 API danh mục trả kèm tên
+- [ ] Gửi Linh danh sách endpoint để đưa vào OpenAPI
+- [ ] Mở PR về `develop`, nhờ Mạnh review
