@@ -1,0 +1,181 @@
+/*
+    SPRINT 2 - BO SUNG CSDL (chay SAU HeThongGiaoHangHoaToc_SQLServer.sql)
+    Co the chay lai nhieu lan (idempotent).
+    Luu y: chua chay thu tren SQL Server that - hay chay trong SSMS va bao loi neu co.
+*/
+USE HeThongGiaoHangHoaToc;
+GO
+
+/* ============ 1. TaiKhoan: nhan vien thuoc ben nao + ngay cap nhat ============ */
+IF COL_LENGTH('TaiKhoan','MaBenXe') IS NULL
+    ALTER TABLE TaiKhoan ADD MaBenXe UNIQUEIDENTIFIER NULL;      -- chi dung cho STAFF/MANAGER
+IF COL_LENGTH('TaiKhoan','NgayCapNhat') IS NULL
+    ALTER TABLE TaiKhoan ADD NgayCapNhat DATETIME2 NULL;
+GO
+IF OBJECT_ID('FK_TaiKhoan_BenXe') IS NULL
+    ALTER TABLE TaiKhoan ADD CONSTRAINT FK_TaiKhoan_BenXe FOREIGN KEY (MaBenXe) REFERENCES BenXe(MaBenXe);
+GO
+
+/* ============ 2. RefreshToken (Web Admin "tu lam moi phien") ============ */
+IF OBJECT_ID('RefreshToken') IS NULL
+CREATE TABLE RefreshToken (
+    MaRefreshToken UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_RefreshToken_Ma DEFAULT NEWID(),
+    MaTaiKhoan     UNIQUEIDENTIFIER NOT NULL,
+    TokenHash      VARCHAR(255)     NOT NULL,
+    HetHanLuc      DATETIME2        NOT NULL,
+    ThuHoiLuc      DATETIME2        NULL,
+    ThietBi        NVARCHAR(255)    NULL,
+    NgayTao        DATETIME2        NOT NULL CONSTRAINT DF_RefreshToken_NgayTao DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_RefreshToken PRIMARY KEY (MaRefreshToken),
+    CONSTRAINT UQ_RefreshToken_Hash UNIQUE (TokenHash),
+    CONSTRAINT FK_RefreshToken_TaiKhoan FOREIGN KEY (MaTaiKhoan) REFERENCES TaiKhoan(MaTaiKhoan)
+);
+GO
+
+/* ============ 3. OtpGiaoHang (OTP khi giao hang) ============ */
+IF OBJECT_ID('OtpGiaoHang') IS NULL
+CREATE TABLE OtpGiaoHang (
+    MaOtp          UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_OtpGiaoHang_Ma DEFAULT NEWID(),
+    MaDonHang      UNIQUEIDENTIFIER NOT NULL,
+    MaOtpHash      VARCHAR(255)     NOT NULL,                    -- luu hash, khong luu OTP goc
+    HetHanLuc      DATETIME2        NOT NULL,
+    SoLanNhapSai   INT              NOT NULL CONSTRAINT DF_OtpGiaoHang_Sai DEFAULT 0,
+    DaSuDung       BIT              NOT NULL CONSTRAINT DF_OtpGiaoHang_DaDung DEFAULT 0,
+    NgayTao        DATETIME2        NOT NULL CONSTRAINT DF_OtpGiaoHang_NgayTao DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_OtpGiaoHang PRIMARY KEY (MaOtp),
+    CONSTRAINT FK_OtpGiaoHang_DonHang FOREIGN KEY (MaDonHang) REFERENCES DonHang(MaDonHang)
+);
+GO
+
+/* ============ 4. GiaoHang: giao that bai / hoan hang ============ */
+IF COL_LENGTH('GiaoHang','LanGiao') IS NULL
+    ALTER TABLE GiaoHang ADD LanGiao INT NOT NULL CONSTRAINT DF_GiaoHang_LanGiao DEFAULT 1;
+IF COL_LENGTH('GiaoHang','LoaiGiao') IS NULL
+    ALTER TABLE GiaoHang ADD LoaiGiao VARCHAR(20) NOT NULL CONSTRAINT DF_GiaoHang_LoaiGiao DEFAULT 'GIAO'; -- GIAO | HOAN
+IF COL_LENGTH('GiaoHang','LyDoThatBai') IS NULL
+    ALTER TABLE GiaoHang ADD LyDoThatBai NVARCHAR(255) NULL;
+GO
+
+/* ============ 5. DonHang: tiep nhan tai quay + huy don ============ */
+IF COL_LENGTH('DonHang','MaNguoiTiepNhan') IS NULL
+    ALTER TABLE DonHang ADD MaNguoiTiepNhan UNIQUEIDENTIFIER NULL;
+IF COL_LENGTH('DonHang','ThoiGianTiepNhan') IS NULL
+    ALTER TABLE DonHang ADD ThoiGianTiepNhan DATETIME2 NULL;
+IF COL_LENGTH('DonHang','LyDoHuy') IS NULL
+    ALTER TABLE DonHang ADD LyDoHuy NVARCHAR(255) NULL;
+IF COL_LENGTH('DonHang','ThoiGianHuy') IS NULL
+    ALTER TABLE DonHang ADD ThoiGianHuy DATETIME2 NULL;
+GO
+IF OBJECT_ID('FK_DonHang_NguoiTiepNhan') IS NULL
+    ALTER TABLE DonHang ADD CONSTRAINT FK_DonHang_NguoiTiepNhan FOREIGN KEY (MaNguoiTiepNhan) REFERENCES TaiKhoan(MaTaiKhoan);
+GO
+
+/* ============ 6. DoiSoatCOD (doi soat COD) ============ */
+IF OBJECT_ID('DoiSoatCOD') IS NULL
+CREATE TABLE DoiSoatCOD (
+    MaDoiSoat       UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_DoiSoatCOD_Ma DEFAULT NEWID(),
+    MaPhieuDoiSoat  VARCHAR(30)      NOT NULL,
+    MaTaiXe         UNIQUEIDENTIFIER NULL,                       -- doi soat theo tai xe (neu co)
+    NguoiThucHien   UNIQUEIDENTIFIER NOT NULL,
+    TuNgay          DATE             NULL,
+    DenNgay         DATE             NULL,
+    TongTienThu     DECIMAL(18,2)    NOT NULL CONSTRAINT DF_DoiSoatCOD_Thu DEFAULT 0,
+    TongTienNop     DECIMAL(18,2)    NOT NULL CONSTRAINT DF_DoiSoatCOD_Nop DEFAULT 0,
+    TrangThai       VARCHAR(30)      NOT NULL CONSTRAINT DF_DoiSoatCOD_TT DEFAULT 'CHO_DOI_SOAT',
+    GhiChu          NVARCHAR(255)    NULL,
+    NgayTao         DATETIME2        NOT NULL CONSTRAINT DF_DoiSoatCOD_NgayTao DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_DoiSoatCOD PRIMARY KEY (MaDoiSoat),
+    CONSTRAINT UQ_DoiSoatCOD_Ma UNIQUE (MaPhieuDoiSoat),
+    CONSTRAINT FK_DoiSoatCOD_TaiXe FOREIGN KEY (MaTaiXe) REFERENCES TaiXe(MaTaiXe),
+    CONSTRAINT FK_DoiSoatCOD_NguoiThucHien FOREIGN KEY (NguoiThucHien) REFERENCES TaiKhoan(MaTaiKhoan)
+);
+GO
+IF COL_LENGTH('GiaoDichCOD','MaDoiSoat') IS NULL
+    ALTER TABLE GiaoDichCOD ADD MaDoiSoat UNIQUEIDENTIFIER NULL;
+GO
+IF OBJECT_ID('FK_GiaoDichCOD_DoiSoat') IS NULL
+    ALTER TABLE GiaoDichCOD ADD CONSTRAINT FK_GiaoDichCOD_DoiSoat FOREIGN KEY (MaDoiSoat) REFERENCES DoiSoatCOD(MaDoiSoat);
+GO
+
+/* ============ 7. SuCo: xu ly su co ============ */
+IF COL_LENGTH('SuCo','MucDo') IS NULL
+    ALTER TABLE SuCo ADD MucDo VARCHAR(20) NULL;                 -- THAP | TRUNG_BINH | CAO
+IF COL_LENGTH('SuCo','NguoiXuLy') IS NULL
+    ALTER TABLE SuCo ADD NguoiXuLy UNIQUEIDENTIFIER NULL;
+IF COL_LENGTH('SuCo','KetQuaXuLy') IS NULL
+    ALTER TABLE SuCo ADD KetQuaXuLy NVARCHAR(MAX) NULL;
+GO
+IF OBJECT_ID('FK_SuCo_NguoiXuLy') IS NULL
+    ALTER TABLE SuCo ADD CONSTRAINT FK_SuCo_NguoiXuLy FOREIGN KEY (NguoiXuLy) REFERENCES TaiKhoan(MaTaiKhoan);
+GO
+
+/* ============ 8. ThongBao: phan loai thong bao ============ */
+IF COL_LENGTH('ThongBao','LoaiThongBao') IS NULL
+    ALTER TABLE ThongBao ADD LoaiThongBao VARCHAR(30) NULL;      -- DON_HANG | OTP | SU_CO | COD | HE_THONG
+GO
+
+/* ============ 9. DEFAULT cho khoa chinh va ngay tao (ORM/INSERT khoi tu sinh GUID, ngay) ============ */
+DECLARE @sql NVARCHAR(MAX) = N'';
+-- 9a. DEFAULT NEWID() cho cac khoa chinh UNIQUEIDENTIFIER cua 17 bang goc
+SELECT @sql += N'ALTER TABLE ' + t.tbl + N' ADD CONSTRAINT DF_' + t.tbl + N'_' + t.col + N' DEFAULT NEWID() FOR ' + t.col + N';' + CHAR(10)
+FROM (VALUES
+ ('BenXe','MaBenXe'),('Xe','MaXe'),('TaiKhoan','MaTaiKhoan'),('TaiXe','MaTaiXe'),
+ ('TuyenDuong','MaTuyenDuong'),('BangGia','MaBangGia'),('DonHang','MaDonHang'),
+ ('ChuyenXe','MaChuyenXe'),('PhieuKeHang','MaPhieuKe'),('KienHang','MaKienHang'),
+ ('ChiTietPhieuKe','MaChiTiet'),('LichSuTrangThai','MaLichSu'),('ViTriXe','MaViTri'),
+ ('GiaoHang','MaGiaoHang'),('GiaoDichCOD','MaGiaoDich'),('SuCo','MaSuCo'),('ThongBao','MaThongBao')
+) AS t(tbl, col)
+WHERE NOT EXISTS (
+    SELECT 1 FROM sys.default_constraints dc
+    WHERE dc.parent_object_id = OBJECT_ID(t.tbl)
+      AND dc.parent_column_id = COLUMNPROPERTY(OBJECT_ID(t.tbl), t.col, 'ColumnId'));
+-- 9b. DEFAULT SYSUTCDATETIME() cho cac cot ngay tao / thoi gian
+SELECT @sql += N'ALTER TABLE ' + t.tbl + N' ADD CONSTRAINT DF_' + t.tbl + N'_' + t.col + N' DEFAULT SYSUTCDATETIME() FOR ' + t.col + N';' + CHAR(10)
+FROM (VALUES
+ ('TaiKhoan','NgayTao'),('DonHang','NgayTao'),('PhieuKeHang','NgayTao'),
+ ('LichSuTrangThai','ThoiGianCapNhat'),('ThongBao','NgayTao'),('SuCo','ThoiGianBaoCao'),
+ ('GiaoDichCOD','ThoiGianGiaoDich')
+) AS t(tbl, col)
+WHERE NOT EXISTS (
+    SELECT 1 FROM sys.default_constraints dc
+    WHERE dc.parent_object_id = OBJECT_ID(t.tbl)
+      AND dc.parent_column_id = COLUMNPROPERTY(OBJECT_ID(t.tbl), t.col, 'ColumnId'));
+-- 9c. DEFAULT 0 cho DaDoc, DEFAULT 1 cho TrangThaiHoatDong
+SELECT @sql += N'ALTER TABLE ' + t.tbl + N' ADD CONSTRAINT DF_' + t.tbl + N'_' + t.col + N' DEFAULT ' + t.val + N' FOR ' + t.col + N';' + CHAR(10)
+FROM (VALUES
+ ('ThongBao','DaDoc','0'),('BenXe','TrangThaiHoatDong','1'),
+ ('TuyenDuong','TrangThaiHoatDong','1'),('TaiKhoan','TrangThaiHoatDong','1')
+) AS t(tbl, col, val)
+WHERE NOT EXISTS (
+    SELECT 1 FROM sys.default_constraints dc
+    WHERE dc.parent_object_id = OBJECT_ID(t.tbl)
+      AND dc.parent_column_id = COLUMNPROPERTY(OBJECT_ID(t.tbl), t.col, 'ColumnId'));
+EXEC sp_executesql @sql;
+GO
+
+/* ============ 10. CHECK vai tro (khop Sprint 1) ============ */
+IF OBJECT_ID('CK_TaiKhoan_VaiTro') IS NULL
+    ALTER TABLE TaiKhoan ADD CONSTRAINT CK_TaiKhoan_VaiTro
+        CHECK (VaiTro IN ('CUSTOMER','STAFF','DRIVER','MANAGER','ADMIN'));
+GO
+
+/* ============ 11. Index phuc vu tra cuu / dashboard ============ */
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_GiaoDichCOD_MaDonHang')
+    CREATE INDEX IX_GiaoDichCOD_MaDonHang ON GiaoDichCOD(MaDonHang);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_GiaoHang_MaDonHang')
+    CREATE INDEX IX_GiaoHang_MaDonHang ON GiaoHang(MaDonHang);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_SuCo_TrangThai')
+    CREATE INDEX IX_SuCo_TrangThai ON SuCo(TrangThai);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_ThongBao_TaiKhoan_DaDoc')
+    CREATE INDEX IX_ThongBao_TaiKhoan_DaDoc ON ThongBao(MaTaiKhoan, DaDoc);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_OtpGiaoHang_MaDonHang')
+    CREATE INDEX IX_OtpGiaoHang_MaDonHang ON OtpGiaoHang(MaDonHang);
+GO
+
+/*
+  CHECK cho TrangThai cac bang: CHUA them vi can ca nhom thong nhat bang trang thai
+  (Hung dang viet bo kiem tra chuyen trang thai don). Khi chot, them dang:
+    ALTER TABLE DonHang ADD CONSTRAINT CK_DonHang_TrangThai CHECK (TrangThai IN (...));
+*/
+PRINT N'Sprint 2 - bo sung CSDL: xong.';
+GO
