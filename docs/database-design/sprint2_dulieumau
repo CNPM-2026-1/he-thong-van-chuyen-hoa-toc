@@ -1,0 +1,91 @@
+/*
+    SPRINT 2 - DU LIEU MAU (chay SAU Sprint2_BoSung_CSDL.sql)
+    Mat khau tat ca tai khoan mau: 123456 (bcrypt)
+    Gia tri TrangThai la goi y - can thong nhat voi bang trang thai chung cua nhom.
+    Chua chay thu tren SQL Server that.
+*/
+USE HeThongGiaoHangHoaToc;
+GO
+SET NOCOUNT ON;
+
+DECLARE @pw NVARCHAR(255) = N'$2b$10$2n6IUbdkZBueeMCHgCPRt.mrSkMPuWxeRT2NEwTwKo6MClXbeHeG2';
+
+-- Ben xe
+DECLARE @benHN UNIQUEIDENTIFIER = NEWID(), @benDN UNIQUEIDENTIFIER = NEWID(), @benHCM UNIQUEIDENTIFIER = NEWID();
+INSERT INTO BenXe (MaBenXe, TenBenXe, DiaChi, TinhThanh, SoDienThoai, TrangThaiHoatDong) VALUES
+ (@benHN,  N'Bến xe Mỹ Đình',  N'20 Phạm Hùng, Nam Từ Liêm', N'Hà Nội',  '02437685549', 1),
+ (@benDN,  N'Bến xe Trung tâm Đà Nẵng', N'Tôn Đức Thắng, Liên Chiểu', N'Đà Nẵng', '02363842291', 1),
+ (@benHCM, N'Bến xe Miền Đông mới', N'501 Hoàng Hữu Nam, TP Thủ Đức', N'TP Hồ Chí Minh', '02838992333', 1);
+
+-- Xe
+DECLARE @xe1 UNIQUEIDENTIFIER = NEWID(), @xe2 UNIQUEIDENTIFIER = NEWID();
+INSERT INTO Xe (MaXe, BienSoXe, LoaiXe, TaiTrong, TrangThai) VALUES
+ (@xe1, '29B-123.45', N'Xe tải 2.5 tấn', 2500, 'SAN_SANG'),
+ (@xe2, '43C-678.90', N'Xe tải 5 tấn',   5000, 'SAN_SANG');
+
+-- Tai khoan (5 vai tro)
+DECLARE @admin UNIQUEIDENTIFIER = NEWID(), @manager UNIQUEIDENTIFIER = NEWID(), @staff UNIQUEIDENTIFIER = NEWID(),
+        @driverTK UNIQUEIDENTIFIER = NEWID(), @cust UNIQUEIDENTIFIER = NEWID();
+INSERT INTO TaiKhoan (MaTaiKhoan, HoTen, Email, SoDienThoai, MatKhau, VaiTro, TrangThaiHoatDong, MaBenXe) VALUES
+ (@admin,    N'Quản trị viên',   'admin@hoatoc.vn',    '0900000001', @pw, 'ADMIN',    1, NULL),
+ (@manager,  N'Quản lý bến Hà Nội', 'manager@hoatoc.vn', '0900000002', @pw, 'MANAGER',  1, @benHN),
+ (@staff,    N'Nhân viên quầy HN',  'staff@hoatoc.vn',   '0900000003', @pw, 'STAFF',    1, @benHN),
+ (@driverTK, N'Nguyễn Văn Tài',  'driver@hoatoc.vn',   '0900000004', @pw, 'DRIVER',   1, NULL),
+ (@cust,     N'Trần Thị Khách',  'customer@hoatoc.vn', '0900000005', @pw, 'CUSTOMER', 1, NULL);
+
+-- Tai xe
+DECLARE @taixe UNIQUEIDENTIFIER = NEWID();
+INSERT INTO TaiXe (MaTaiXe, MaTaiKhoan, SoGiayPhepLaiXe, HangBang, TrangThai, MaXeMacDinh)
+VALUES (@taixe, @driverTK, '012345678901', 'C', 'SAN_SANG', @xe1);
+
+-- Tuyen duong + bang gia
+DECLARE @tuyenHNDN UNIQUEIDENTIFIER = NEWID(), @tuyenDNHCM UNIQUEIDENTIFIER = NEWID();
+INSERT INTO TuyenDuong (MaTuyenDuong, MaBenDi, MaBenDen, ThoiGianDuKien, KhoangCach, TrangThaiHoatDong) VALUES
+ (@tuyenHNDN,  @benHN, @benDN,  840,  770.00, 1),   -- phut
+ (@tuyenDNHCM, @benDN, @benHCM, 1020, 960.00, 1);
+
+DECLARE @bg1 UNIQUEIDENTIFIER = NEWID(), @bg2 UNIQUEIDENTIFIER = NEWID();
+INSERT INTO BangGia (MaBangGia, MaTuyenDuong, PhiCoBan, DonGiaMoiKg, HeSoHoaToc, PhiCOD, NgayApDungTu, NgayApDungDen) VALUES
+ (@bg1, @tuyenHNDN,  30000, 4000, 1.50, 10000, '2026-01-01', NULL),
+ (@bg2, @tuyenDNHCM, 35000, 4500, 1.50, 10000, '2026-01-01', NULL);
+
+-- Chuyen xe
+DECLARE @chuyen UNIQUEIDENTIFIER = NEWID();
+INSERT INTO ChuyenXe (MaChuyenXe, MaTuyenDuong, MaXe, MaTaiXe, ThoiGianKhoiHanh, ThoiGianDenDuKien, TrangThai)
+VALUES (@chuyen, @tuyenHNDN, @xe1, @taixe, DATEADD(HOUR, 2, SYSUTCDATETIME()), DATEADD(HOUR, 16, SYSUTCDATETIME()), 'CHUA_KHOI_HANH');
+
+-- Don hang + kien hang
+DECLARE @don UNIQUEIDENTIFIER = NEWID(), @kien UNIQUEIDENTIFIER = NEWID();
+INSERT INTO DonHang (MaDonHang, MaDon, MaKhachHang, MaTuyenDuong, MaBangGia, TenNguoiGui, SDTNguoiGui, DiaChiNguoiGui,
+                     TenNguoiNhan, SDTNguoiNhan, DiaChiNguoiNhan, LoaiDichVu, TongCuoc, TienCOD, TrangThai,
+                     MaNguoiTiepNhan, ThoiGianTiepNhan)
+VALUES (@don, 'HT260001', @cust, @tuyenHNDN, @bg1, N'Trần Thị Khách', '0900000005', N'12 Láng Hạ, Hà Nội',
+        N'Lê Văn Nhận', '0911222333', N'45 Hàng Hải, Đà Nẵng', 'HOA_TOC', 79000, 500000, 'DA_TIEP_NHAN',
+        @staff, SYSUTCDATETIME());
+
+INSERT INTO KienHang (MaKienHang, MaDonHang, MaKien, MoTa, KhoiLuong, ChieuDai, ChieuRong, ChieuCao, MaQR)
+VALUES (@kien, @don, 'HT260001-01', N'Thùng quần áo', 4.00, 40, 30, 30, 'QR-HT260001-01');
+
+INSERT INTO LichSuTrangThai (MaLichSu, MaDonHang, NguoiCapNhat, TrangThaiCu, TrangThaiMoi, GhiChu)
+VALUES (NEWID(), @don, @cust,  NULL,       'CHO_TIEP_NHAN', N'Khách tạo đơn'),
+       (NEWID(), @don, @staff, 'CHO_TIEP_NHAN', 'DA_TIEP_NHAN', N'Tiếp nhận tại quầy');
+
+-- Phieu ke + xep kien
+DECLARE @phieu UNIQUEIDENTIFIER = NEWID();
+INSERT INTO PhieuKeHang (MaPhieuKe, MaChuyenXe, MaPhieu, NguoiTao, TrangThai)
+VALUES (@phieu, @chuyen, 'PK260001', @staff, 'DANG_XEP');
+INSERT INTO ChiTietPhieuKe (MaChiTiet, MaPhieuKe, MaKienHang, ThoiGianXep)
+VALUES (NEWID(), @phieu, @kien, SYSUTCDATETIME());
+
+-- Vi tri xe, thong bao, su co
+INSERT INTO ViTriXe (MaViTri, MaXe, MaChuyenXe, ViDo, KinhDo, ThoiGianGhiNhan)
+VALUES (NEWID(), @xe1, @chuyen, 21.0285000, 105.8048000, SYSUTCDATETIME());
+
+INSERT INTO ThongBao (MaThongBao, MaTaiKhoan, MaDonHang, TieuDe, NoiDung, LoaiThongBao)
+VALUES (NEWID(), @cust, @don, N'Đơn HT260001 đã được tiếp nhận', N'Đơn hàng của bạn đã được tiếp nhận tại quầy.', 'DON_HANG');
+
+INSERT INTO SuCo (MaSuCo, MaDonHang, MaChuyenXe, NguoiBaoCao, LoaiSuCo, MoTa, TrangThai, MucDo)
+VALUES (NEWID(), @don, @chuyen, @driverTK, 'HU_HONG_HANG', N'Thùng bị móp góc (dữ liệu mẫu)', 'MOI', 'THAP');
+
+PRINT N'Đã nạp dữ liệu mẫu.';
+GO
