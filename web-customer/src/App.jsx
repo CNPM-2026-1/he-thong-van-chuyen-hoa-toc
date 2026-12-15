@@ -11,6 +11,7 @@ import CreateOrder from "./pages/CreateOrder";
 import MyOrders from "./pages/MyOrders";
 import OrderDetail from "./pages/OrderDetail";
 import Notifications from "./pages/Notifications";
+import SupportContact, { SupportFooterLine } from "./components/SupportContact";
 
 export default function App() {
   const path = useRoute();
@@ -50,7 +51,8 @@ export default function App() {
   return (
     <Layout path={path} unread={unread}>
       {page}
-      <footer className="wrap footer">Hỏa Tốc – gửi hàng nhanh giữa các bến xe. Đồ án môn Công nghệ phần mềm.</footer>
+      <footer className="wrap footer">Hỏa Tốc – gửi hàng nhanh giữa các bến xe. Đồ án môn Công nghệ phần mềm.<SupportFooterLine /></footer>
+      <SupportContact />
     </Layout>
   );
 }
