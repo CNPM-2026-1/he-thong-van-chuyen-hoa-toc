@@ -3,6 +3,7 @@ import { Badge, Button, Dropdown } from "antd";
 import { BellOutlined, FileTextOutlined, HomeOutlined, LogoutOutlined, PlusCircleOutlined, UserOutlined } from "@ant-design/icons";
 import { useAuth } from "../auth";
 import { navigate } from "../router";
+import { ThemeToggle } from "../theme";
 
 const NAV = [
   { to: "/", label: "Trang chủ", icon: <HomeOutlined /> },
@@ -30,6 +31,7 @@ export default function Layout({ path, unread, children }) {
             ))}
           </nav>
           <div className="top-actions">
+            <ThemeToggle className="theme-toggle" />
             {user ? (
               <Dropdown
                 menu={{

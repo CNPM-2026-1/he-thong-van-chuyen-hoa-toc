@@ -121,7 +121,7 @@ export default function DeliverModal({ order, onClose, onDone }) {
       </Form>
 
       {!failing && step > 0 && (
-        <div style={{ marginTop: 20, borderTop: '1px solid #f0f0f0', paddingTop: 12 }}>
+        <div style={{ marginTop: 20, borderTop: '1px solid var(--admin-line)', paddingTop: 12 }}>
           <Button type="link" danger style={{ padding: 0 }} onClick={() => setFailing(true)}>Người nhận không nhận được hàng?</Button>
         </div>
       )}

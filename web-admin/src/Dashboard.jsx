@@ -9,6 +9,7 @@ import AccountsPage, { ROLES } from "./pages/accounts/AccountsPage";
 import IncidentsPage from "./pages/incidents/IncidentsPage";
 import CodPage from "./pages/cod/CodPage";
 import DashboardHome from "./pages/DashboardHome";
+import { ThemeToggle } from "./theme";
 
 const { Header, Sider, Content } = Layout;
 const { Title, Text } = Typography;
@@ -67,6 +68,7 @@ export default function Dashboard({ user, onLogout }) {
           <Space>
             <Text>{user.fullName}</Text>
             <Text type="secondary">({ROLES[user.role]?.label ?? user.role})</Text>
+            <ThemeToggle />
             <Button icon={<LogoutOutlined />} onClick={onLogout}>Đăng xuất</Button>
           </Space>
         </Header>
