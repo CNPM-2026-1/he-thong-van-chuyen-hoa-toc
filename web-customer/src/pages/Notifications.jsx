@@ -41,7 +41,7 @@ export default function Notifications({ onRead, onReadAll }) {
           <List
             dataSource={state.items}
             renderItem={(n) => (
-              <List.Item style={{ padding: "14px 20px", cursor: "pointer", background: n.readAt ? undefined : "#fff4ee" }} onClick={() => open(n)}>
+              <List.Item style={{ padding: "14px 20px", cursor: "pointer", background: n.readAt ? undefined : "var(--unread-bg)" }} onClick={() => open(n)}>
                 <List.Item.Meta title={<>{!n.readAt && <Badge color="#d9381e" style={{ marginRight: 8 }} />}{n.title}</>} description={<>{n.body}<div style={{ fontSize: 12, marginTop: 4 }}>{dt(n.createdAt)}</div></>} />
               </List.Item>
             )}

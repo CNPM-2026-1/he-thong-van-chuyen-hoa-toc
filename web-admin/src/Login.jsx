@@ -3,6 +3,7 @@ import React from "react";
 import { Button, Card, Form, Input, Typography, message } from "antd";
 import { UserOutlined, LockOutlined } from "@ant-design/icons";
 import { loginApi } from "./api";
+import { ThemeToggle } from "./theme";
 
 const { Title, Text } = Typography;
 
@@ -33,6 +34,7 @@ export default function Login({ onLogin }) {
 
   return (
     <div className="login-page">
+      <ThemeToggle className="login-theme-toggle" />
       <Card className="login-card">
         <div className="login-heading">
           <Title level={3}>WEB ADMIN</Title>

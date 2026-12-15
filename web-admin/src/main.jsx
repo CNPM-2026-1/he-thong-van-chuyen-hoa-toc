@@ -1,21 +1,19 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { ConfigProvider } from "antd";
 import App from "./App";
+import { ThemeProvider } from "./theme";
 import "./style.css";
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <ConfigProvider
-      theme={{
-        token: {
-          colorPrimary: "#1677ff",
-          borderRadius: 8,
-          fontFamily: "Arial, sans-serif"
-        }
+    <ThemeProvider
+      token={{
+        colorPrimary: "#1677ff",
+        borderRadius: 8,
+        fontFamily: "Arial, sans-serif"
       }}
     >
       <App />
-    </ConfigProvider>
+    </ThemeProvider>
   </React.StrictMode>
 );
