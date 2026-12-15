@@ -2,17 +2,18 @@
 
 Theo [mẫu báo cáo lỗi](templates/bug-report-template.md). Mức độ, vòng đời lỗi: [kế hoạch kiểm thử](test-plan.md#7-quản-lý-lỗi).
 
-Lỗi phát hiện ở lượt [RUN-20261207-01](test-execution-report.md) và [RUN-20261207-02](e2e-scenarios.md) (`develop` `9ee6169`), các lỗi phát hiện, đã sửa trong lúc làm phạm vi Sprint 3 (PB-34, PB-35, PR #6), và 2 lỗi realtime phát hiện khi diễn tập [kịch bản demo](../demo-script.md) ngày 08/12/2026 (minh chứng ở [RUN-20261208-01](artifacts/RUN-20261208-01/)).
+Lỗi phát hiện ở lượt [RUN-20261207-01](test-execution-report.md) và [RUN-20261207-02](e2e-scenarios.md) (`develop` `9ee6169`), các lỗi phát hiện, đã sửa trong lúc làm phạm vi Sprint 3 (PB-34, PB-35, PR #6), 2 lỗi realtime phát hiện khi diễn tập [kịch bản demo](../demo-script.md) ngày 08/12/2026 (minh chứng ở [RUN-20261208-01](artifacts/RUN-20261208-01/)), và các lỗi giao diện tìm thấy ở lượt [RUN-20261209-01](cases/UI-test-cases.md#lượt-run-20261209-0102--bổ-sung-của-ninh-09122026) (09/12/2026).
 
 ## Bảng tổng hợp
 
 | Mã lỗi | Tiêu đề | Case | Mức độ | Ưu tiên | Trạng thái | Người báo | Người sửa | Ngày báo | SHA sửa | Kiểm thử lại |
 |---|---|---|---|---|---|---|---|---|---|---|
-| [BUG-UI-001](#bug-ui-001) | Nút mở phiếu kê ghi "Manifest" (tiếng Anh), wireframe ghi "Phiếu kê" | [UI-QT12-02](cases/UI-test-cases.md#ui-qt12-02) | Thấp | P3 | New | Ninh | — | 07/12/2026 | — | — |
+| [BUG-UI-001](#bug-ui-001) | Nút mở phiếu kê ghi "Manifest" (tiếng Anh), wireframe ghi "Phiếu kê" | [UI-QT12-02](cases/UI-test-cases.md#ui-qt12-02) | Thấp | P3 | Fixed | Ninh | Ninh | 07/12/2026 | `6f88f83` (chờ merge) | Pass 09/12 |
+| [BUG-UI-002](#bug-ui-002) | Tài khoản khách hàng đăng nhập được vào web quản trị (hồi quy US-06) | [UI-QT01-01](cases/UI-test-cases.md#ui-qt01-01-0912) | Cao | P1 | Closed | Ninh | Mạnh | 09/12/2026 | `8dafea3` (PR #11) | Pass 10/12 |
 | [BUG-TRP-001](#bug-trp-001) | Thông báo lỗi khi xuất bến sớm lộ từ kỹ thuật "manifest", "LOADED" | [E2E-01.S10](e2e-scenarios.md#e2e-01s10) | Thấp | P3 | New | Mạnh | — | 07/12/2026 | — | — |
 | [BUG-CAT-001](#bug-cat-001) | Mã lỗi không thống nhất khi xe/tài xế không dùng được để lập chuyến | [CAT-10-04](cases/CAT-test-cases.md#cat-10-04), [CAT-09-02](cases/CAT-test-cases.md#cat-09-02) | Thấp | P3 | New | Thành | — | 07/12/2026 | — | — |
-| [BUG-TRK-002](#bug-trk-002) | Thêm đơn vào phiếu kê và dỡ kiện không đẩy cập nhật realtime cho trang Chi tiết đơn của khách | — (diễn tập demo, US-39) | Trung bình | P2 | New | Ninh | — | 08/12/2026 | — | — |
-| [BUG-TRK-003](#bug-trk-003) | Trang Chi tiết đơn có thể mất realtime sau khi tải lại: xin vào room trước khi server xác thực xong socket | — (diễn tập demo, US-39) | Trung bình | P3 | New | Ninh | — | 08/12/2026 | — | — |
+| [BUG-TRK-002](#bug-trk-002) | Thêm đơn vào phiếu kê và dỡ kiện không đẩy cập nhật realtime cho trang Chi tiết đơn của khách | — (diễn tập demo, US-39) | Trung bình | P2 | Closed | Ninh | Mạnh | 08/12/2026 | `dff085a` (PR #8) | Pass 09/12 |
+| [BUG-TRK-003](#bug-trk-003) | Trang Chi tiết đơn có thể mất realtime sau khi tải lại: xin vào room trước khi server xác thực xong socket | — (diễn tập demo, US-39) | Trung bình | P3 | Closed | Ninh | Mạnh | 08/12/2026 | `dff085a` (PR #8) | Pass 09/12 |
 | [BUG-TRK-001](#bug-trk-001) | Tài liệu OpenAPI không đọc được vì trùng anchor YAML `&id047` | — (kiểm tra tài liệu) | Trung bình | P2 | Closed | Ninh | Mạnh | 05/12/2026 | `61f21cb` | Pass 07/12 |
 | [BUG-AUTH-001](#bug-auth-001) | Mẫu số điện thoại trong OpenAPI bị escape hai lần | — (kiểm tra tài liệu) | Thấp | P3 | Closed | Việt | Mạnh | 05/12/2026 | `61f21cb` | Pass 07/12 |
 | [BUG-INC-001](#bug-inc-001) | Cột "Trạng thái" trang Sự cố bị cột thao tác che | [UI-QT13-01](cases/UI-test-cases.md#ui-qt13-01) | Thấp | P3 | Closed | Ninh | Mạnh | 05/12/2026 | `2dd0f96` | Pass 07/12 |
@@ -32,8 +33,8 @@ Ghi chú: `npm install` ở web làm thay đổi `backend/package-lock.json` ngo
 | Vai trò | STAFF, MANAGER |
 | Mức độ / Ưu tiên | Thấp – P3 (không ảnh hưởng chức năng, sai nhãn so với thiết kế) |
 | Người báo / Ngày | Ninh, 07/12/2026 |
-| Người sửa | — |
-| Trạng thái | New |
+| Người sửa | Ninh, 09/12/2026 |
+| Trạng thái | Fixed (đóng khi PR vào `develop` được merge) |
 
 **Điều kiện trước:** có ít nhất một chuyến xe.
 
@@ -56,7 +57,9 @@ Ghi chú: `npm install` ở web làm thay đổi `backend/package-lock.json` ngo
 
 **Ghi chú sửa lỗi:** đổi các chữ trên thành "Phiếu kê" trong `web-admin/src/pages/trips/TripsPage.jsx`, `ManifestDrawer.jsx` và `DashboardHome.jsx`. Sau khi sửa chạy lại [REG-TRP-05](regression-checklist.md#reg-trp-05).
 
-**Kiểm thử lại:** —
+**Đã sửa (`6f88f83`):** đổi 7 chỗ: nút "Phiếu kê" (`TripsPage.jsx`); tiêu đề "Phiếu kê (MAN-…)", nút "Thêm vào phiếu kê", thông báo "Đã thêm đơn vào phiếu kê", bảng trống "Phiếu kê chưa có kiện nào" (`ManifestDrawer.jsx`); 2 dòng hướng dẫn trang chủ nhân viên (`DashboardHome.jsx`). Tên biến, tên component, đường dẫn API giữ nguyên.
+
+**Kiểm thử lại:** 09/12/2026, nhánh `test/trk-ui-ninh` `6f88f83`, [UI-QT12-02](cases/UI-test-cases.md#ui-qt12-02-0912): có nút "Phiếu kê", mở ngăn phiếu kê không còn chữ "Manifest" – [ảnh](artifacts/RUN-20261209-02/UI-QT12-02_20261209_nhan-phieu-ke.png). Pass, Ninh.
 
 ---
 
@@ -141,8 +144,8 @@ Cả ba đều không tạo chuyến, nên case CAT-10-04 và CAT-09-02 vẫn Pa
 | Vai trò | CUSTOMER (xem đơn), MANAGER/STAFF (thao tác) |
 | Mức độ / Ưu tiên | Trung bình – P2 (khách không thấy 2 trong 5 chặng tự cập nhật, trái tiêu chí US-39 "trạng thái tự đổi không cần tải lại trang"; tải lại trang thì thấy đúng) |
 | Người báo / Ngày | Ninh, 08/12/2026 |
-| Người sửa | — |
-| Trạng thái | New |
+| Người sửa | Mạnh (`dff085a`, PR #8) |
+| Trạng thái | Closed |
 
 **Điều kiện trước:** đơn của `customer@example.com` đã được tiếp nhận; có chuyến cùng tuyến ở trạng thái "Đã lên kế hoạch".
 
@@ -169,7 +172,7 @@ Cả ba đều không tạo chuyến, nên case CAT-10-04 và CAT-09-02 vẫn Pa
 
 **Ghi chú sửa lỗi:** trong `backend/src/manifest/manifest.service.ts`, `addOrderToManifest` chỉ gửi `manifest:updated` vào room chuyến; `updateItem` gửi `manifest:item_scanned` vào room đơn, trong khi trang `web-customer/src/pages/OrderDetail.jsx` chỉ nghe `order:status_changed`. Cách sửa: gửi thêm `order:status_changed` vào room của từng đơn khi trạng thái đơn đổi ở 2 chỗ này (`updateItem` đã có cờ `orderStatusChanged`). Theo code, nhánh ghi kiện thiếu/hỏng trong `updateItem` (đơn sang `INCIDENT_HOLD`) cũng chỉ gửi `incident:created`, cần kiểm tra cùng lúc. Sau khi sửa chạy lại `realtime-probe.mjs` và [REG-TRK-02](regression-checklist.md#reg-trk-02).
 
-**Kiểm thử lại:** —
+**Kiểm thử lại:** 09/12/2026, `develop` `4ff725e` (đã có `dff085a`). `realtime-probe.mjs`: cả 6 chặng (tiếp nhận, thêm phiếu kê, bắt đầu chạy, dỡ kiện, bắt đầu trả hàng, đã trả hàng) đều nhận `order:status_changed` – [realtime-probe.txt](artifacts/RUN-20261209-02/realtime-probe.txt). Trên trình duyệt: [TRK-39-04](cases/TRK-test-cases.md#trk-39-04) Pass, [UI-KH08-03](cases/UI-test-cases.md#ui-kh08-03) trang khách tự đổi "Chờ xuất bến" không cần tải lại ([ảnh](artifacts/RUN-20261209-02/UI-KH08-03_20261209_realtime-cho-xuat-ben.png)), [UI-KH08-04](cases/UI-test-cases.md#ui-kh08-04) dỡ kiện tự đổi "Đã đến bến nhận". Pass, Ninh. Chưa kiểm nhánh ghi kiện thiếu/hỏng (`INCIDENT_HOLD`), để lượt sau.
 
 ---
 
@@ -184,8 +187,8 @@ Cả ba đều không tạo chuyến, nên case CAT-10-04 và CAT-09-02 vẫn Pa
 | Vai trò | CUSTOMER |
 | Mức độ / Ưu tiên | Trung bình – P3 (khi gặp thì trang mất realtime đến lúc rời trang; hiếm gặp trên trình duyệt, mở lại đơn từ menu là hết) |
 | Người báo / Ngày | Ninh, 08/12/2026 |
-| Người sửa | — |
-| Trạng thái | New |
+| Người sửa | Mạnh (`dff085a`, PR #8) |
+| Trạng thái | Closed |
 
 **Điều kiện trước:** khách đã đăng nhập web khách hàng.
 
@@ -204,7 +207,7 @@ Tái hiện chắc chắn hơn ở mức Socket.IO: chạy `node docs/testing/sc
 
 **Ghi chú sửa lỗi:** `handleConnection` trong `backend/src/realtime/realtime.gateway.ts` xác thực JWT và đọc người dùng từ CSDL bất đồng bộ, còn client nhận `connect` trước khi việc đó xong. `web-customer/src/pages/OrderDetail.jsx` gửi `room:join` ngay khi `connect` mà không xử lý kết quả. Cách sửa (chọn một): phía web, nếu ack trả `UNAUTHENTICATED` thì thử lại sau 300 – 500 ms; hoặc phía backend, xác thực trong middleware `server.use(...)` để socket chỉ `connect` khi đã có `client.data.user`. Sau khi sửa: `realtime-probe.mjs` phải PASS cả 5 lần.
 
-**Kiểm thử lại:** —
+**Kiểm thử lại:** 09/12/2026, `develop` `4ff725e` (bản sửa `dff085a` xác thực socket trong middleware trước khi `connect`). `realtime-probe.mjs` phần BUG-TRK-003: 5/5 lần `room:join` ngay khi kết nối trả `{"ok":true}` – [realtime-probe.txt](artifacts/RUN-20261209-02/realtime-probe.txt). [TRK-39-05](cases/TRK-test-cases.md#trk-39-05) 5/5; trên trình duyệt [UI-KH08-04](cases/UI-test-cases.md#ui-kh08-04): sau F5 trang vẫn tự cập nhật. Pass, Ninh.
 
 ---
 
@@ -278,3 +281,37 @@ Tái hiện chắc chắn hơn ở mức Socket.IO: chạy `node docs/testing/sc
 **Ghi chú sửa lỗi:** chỉnh độ rộng cột và cuộn ngang bảng. Sửa ở `2dd0f96`.
 
 **Kiểm thử lại:** 07/12/2026, build `9ee6169`, thấy đủ cột – [ảnh UI-QT13-01](artifacts/RUN-20261207-01/UI-QT13-01_20261207_su-co-moi.png), Pass, Ninh.
+
+---
+
+<a id="bug-ui-002"></a>
+### BUG-UI-002 – Tài khoản khách hàng đăng nhập được vào web quản trị (hồi quy US-06)
+
+| Mục | Nội dung |
+|---|---|
+| Case liên quan | [UI-QT01-01](cases/UI-test-cases.md#ui-qt01-01-0912) (07/12 Pass, 09/12 Fail); [E2E-04.S06](e2e-scenarios.md) "khách vào quản trị" |
+| Build | `develop` `4ff725e` |
+| Môi trường | Local; backend :3000; web-admin :5173; Chromium (Playwright 1.63) |
+| Vai trò | CUSTOMER |
+| Mức độ / Ưu tiên | Cao – P1 (sai tiêu chí US-06 "phân quyền theo vai trò"; khách thấy menu Vận hành, Quản lý đơn hàng, Chuyến xe của nhân viên. Backend vẫn chặn API theo vai trò nên khách không đọc/sửa được dữ liệu, nhưng giao diện quản trị lộ ra và sẽ báo lỗi khi bấm) |
+| Người báo / Ngày | Ninh, 09/12/2026 |
+| Người sửa | Mạnh |
+| Trạng thái | Closed |
+
+**Điều kiện trước:** có tài khoản khách hàng mẫu.
+
+**Các bước tái hiện:**
+1. Mở web quản trị http://localhost:5173.
+2. Đăng nhập bằng tài khoản khách hàng mẫu.
+
+**Kết quả mong đợi:** báo "Trang này dành cho nhân viên bến và quản lý. Khách hàng vui lòng dùng web đặt hàng."; vẫn ở trang đăng nhập (như lượt 07/12).
+
+**Kết quả thực tế:** vào được giao diện quản trị, góc trên ghi "(Khách hàng)", menu có Trang chủ, Vận hành, Quản lý đơn hàng, Chuyến xe.
+
+**Minh chứng:** [UI-QT01-01_20261209_khach-vao-quan-tri.png](artifacts/RUN-20261209-02/UI-QT01-01_20261209_khach-vao-quan-tri.png); ảnh lượt 07/12 khi còn đúng: [UI-QT01-01_20261207_khach-bi-tu-choi.png](artifacts/RUN-20261207-01/UI-QT01-01_20261207_khach-bi-tu-choi.png).
+
+**Nguyên nhân:** 2 commit ngày 08/12/2026 trên `develop`: `a22b547` bỏ kiểm tra vai trò trong `web-admin/src/Login.jsx`; `4ff725e` thêm `CUSTOMER` vào `ALLOWED_ROLES` trong `web-admin/src/App.jsx`.
+
+**Ghi chú sửa lỗi:** ngày 10/12/2026, PR #11 (`8dafea3`) đưa `develop` về bản `599a52b`, gỡ 2 commit gây lỗi (`a22b547`, `4ff725e`). Web quản trị chỉ cho `ADMIN`, `MANAGER`, `STAFF` ở cả bước đăng nhập (`Login.jsx`) và khôi phục phiên (`App.jsx`, `ALLOWED_ROLES`).
+
+**Kiểm thử lại:** 10/12/2026, `develop` `ae89154`: tài khoản khách hàng bị từ chối khi đăng nhập web quản trị, phiên khách cũ bị loại khi tải lại. Pass, Ninh. Đóng lỗi.

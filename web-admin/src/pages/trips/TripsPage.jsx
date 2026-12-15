@@ -71,7 +71,7 @@ export default function TripsPage({ user }) {
         const next = NEXT_STATUS[r.status];
         return (
           <Space size={0}>
-            <Button type="link" onClick={() => setOpenTripId(r.id)}>Manifest</Button>
+            <Button type="link" onClick={() => setOpenTripId(r.id)}>Phiếu kê</Button>
             {isManager && next && (
               <Popconfirm title={`${next.label}?`} okText="Đồng ý" cancelText="Hủy" onConfirm={() => changeStatus(r, next.status)}>
                 <Button type="link">{next.label}</Button>
